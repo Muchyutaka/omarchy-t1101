@@ -21,13 +21,15 @@ jobs:
           sudo apt-get install -y build-essential bc bison flex libssl-dev libelf-dev curl cpio lz4 kmod fakeroot e2fsprogs android-sdk-libsparse-utils zstd qemu-user-binfmt
       - name: Fetch mkbootimg
         run: boot/fetch-mkbootimg.sh
+      - name: Fetch pinned GKI and initialize toolchain
+        run: kernel/build.sh fetch
       - name: Build initramfs pieces
         run: |
           initramfs/fetch-alpine.sh
           initramfs/build-reboot-bootloader.sh
           python3 -I initramfs/build-initramfs.py
       - name: Build pinned GKI kernel
-        run: kernel/build.sh
+        run: kernel/build.sh config build verify dist
       - name: Build Linux and stock boot images
         run: |
           boot/mkboot.sh linux
