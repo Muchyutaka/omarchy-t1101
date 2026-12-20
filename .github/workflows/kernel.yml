@@ -19,6 +19,18 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y build-essential bc bison flex libssl-dev libelf-dev curl cpio lz4 kmod fakeroot e2fsprogs android-sdk-libsparse-utils zstd qemu-user-binfmt
+      - name: Cache kernel source, toolchain and work
+        uses: actions/cache@v4
+        with:
+          path: |
+            work/kernel/src
+            work/kernel/clang
+            work/kernel/out
+            work/kernel/ci
+            work/initramfs
+          key: t1101-gki-${{ runner.os }}-5.10.237-14119954-v2
+          restore-keys: |
+            t1101-gki-${{ runner.os }}-5.10.237-14119954-
       - name: Fetch mkbootimg
         run: boot/fetch-mkbootimg.sh
       - name: Fetch pinned GKI and initialize toolchain
