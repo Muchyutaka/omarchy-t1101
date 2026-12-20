@@ -13,7 +13,7 @@ CLANG_REV=6e3223f76384455acde43affde3df0ea9df66c0d
 CLANG_URL=https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/$CLANG_REV/clang-r416183b.tar.gz
 CI_URL=https://ci.android.com/builds/submitted/14119954/kernel_aarch64/latest/raw
 SCMVERSION=-android12-9-00014-gf82f7360927e
-CI_SUMS="e7aafdb6a16db1b3ace3b09f673315deafeccf47064404d6ef4045ffc56e766e  abi_symbollist
+CI_SUMS="e7aafdb6a16db1bace3b09f673315deafeccf47064404d6ef4045ffc56e766e  abi_symbollist
 c810f9d5c9547780c60b9c9d5bbbd58baf841bf5190aadadadbbd38c926a0ca  vmlinux.symvers
 613741de45721f4e8e27eeb02f7b1cac8e5e5e938fc1f5f5495e43f9c2715fbb  Image"
 setup_env() {
