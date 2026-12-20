@@ -10,7 +10,7 @@ root = os.path.dirname(os.path.abspath(__file__))                       # <repo>
 WORK = os.environ.get("WORK", f"{os.path.dirname(root)}/work/initramfs")  # downloads + outputs (not in git)
 SRC = f"{root}/initramfs-src"
 EXT = os.environ.get("ALPINE_EXT", f"{WORK}/alpine/ext")                # from initramfs/fetch-alpine.sh
-BBS = f"{EXT}/busybox-static-1.37.0-r31/bin/busybox.static"
+BBS = f"{EXT}/busybox-static-1.37.0-r32/bin/busybox.static"
 OUT = os.environ.get("OUT", f"{WORK}/out")
 RBH = os.environ.get("REBOOT_HELPER", f"{WORK}/reboot-bootloader")     # build-reboot-bootloader.sh; tests: a stub (the real one would really reboot!)
 MTIME = 1700000000
@@ -26,7 +26,7 @@ if not any(os.access(c, os.X_OK) for c in ([qemu] if os.sep in qemu else [os.pat
     qemu = "qemu-aarch64-static" if any(os.access(os.path.join(d, "qemu-aarch64-static"), os.X_OK) for d in os.environ.get("PATH", "").split(os.pathsep)) else qemu
 applets = subprocess.run([qemu, BBS, "--list"], capture_output=True, text=True, check=True).stdout.split()
 own = {"busybox", "busybox-extras", "usb-gadget", "rescue-shell", "continue-boot", "reboot-bootloader"}
-BBE = f"{EXT}/busybox-extras-1.37.0-r31/bin/busybox-extras"
+BBE = f"{EXT}/busybox-extras-1.37.0-r32/bin/busybox-extras"
 MUSL = f"{EXT}/musl-1.2.6-r3/lib/ld-musl-aarch64.so.1"
 
 d("dev"); c("dev/console", 0o600, 5, 1); c("dev/null", 0o666, 1, 3)
@@ -37,7 +37,7 @@ f("omarchy/libexec/init-main", f"{SRC}/init-main")        # built-in full init (
 f("omarchy/bin/busybox", BBS)
 for a in sorted(applets):
     if a not in own: l(f"omarchy/bin/{a}", "busybox")
-f("omarchy/bin/busybox-extras", f"{EXT}/busybox-extras-1.37.0-r31/bin/busybox-extras")
+f("omarchy/bin/busybox-extras", f"{EXT}/busybox-extras-1.37.0-r32/bin/busybox-extras")
 f("omarchy/bin/reboot-bootloader", RBH)
 for s in ["usb-gadget", "rescue-shell", "continue-boot"]: f(f"omarchy/bin/{s}", f"{SRC}/bin/{s}")
 f("omarchy/lib/ld-musl-aarch64.so.1", f"{EXT}/musl-1.2.6-r3/lib/ld-musl-aarch64.so.1")

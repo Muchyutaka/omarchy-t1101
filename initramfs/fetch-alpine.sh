@@ -13,10 +13,10 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 REPO=$(cd "$HERE/.." && pwd)
 W=${WORK:-$REPO/work/initramfs}/alpine
 ALPINE_BASE=${ALPINE_BASE:-https://dl-cdn.alpinelinux.org/alpine/v3.24/main/aarch64}
-SUMS="883cfeda387f655cfc2c466995036b82abd77f8f78e1b23dc70e5154bcf9cc0b  alpine-keys-2.6-r0.apk
-64a2c66f44f2218473f56dd63355d988c3da0bdae6384d6d94d32587328ccea3  busybox-extras-1.37.0-r31.apk
-965777e06b94bf11981d5f4ecdfcd577879f4b0dda544294d1dd3f72b217bc75  busybox-static-1.37.0-r31.apk
-2e17864102278d9049c3a56f1bceed9e8cf287065617e579325123443daed8a5  musl-1.2.6-r3.apk"
+SUMS="6639907b8f56df44fa49efae5f28bdccd51af63db3b8e829d14ae480901a23bb  busybox-extras-1.37.0-r32.apk
+677be92640c267bb276d96701dbda9c771fcfea7a08a8b7b43d3b2c67e520834  busybox-static-1.37.0-r32.apk
+2e17864102278d9049c3a56f1bceed9e8cf287065617e579325123443daed8a5  musl-1.2.6-r3.apk
+883cfeda387f655cfc2c466995036b82abd77f8f78e1b23dc70e5154bcf9cc0b  alpine-keys-2.6-r0.apk"
 mkdir -p "$W/ext"
 cd "$W"
 for f in $(echo "$SUMS" | awk '{print $2}'); do
