@@ -1,0 +1,13 @@
+work/
+*.ko
+*.img
+*.bin
+*.cpio
+*.ext4
+*.sparse.img
+*.tar.gz
+known_hosts
+*_key
+*_key.pub
+__pycache__/
+*.pyc
