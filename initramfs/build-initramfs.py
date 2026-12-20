@@ -42,7 +42,7 @@ f("omarchy/bin/reboot-bootloader", RBH)
 for s in ["usb-gadget", "rescue-shell", "continue-boot"]: f(f"omarchy/bin/{s}", f"{SRC}/bin/{s}")
 f("omarchy/lib/ld-musl-aarch64.so.1", f"{EXT}/musl-1.2.6-r3/lib/ld-musl-aarch64.so.1")
 l("omarchy/lib/libc.musl-aarch64.so.1", "ld-musl-aarch64.so.1")
-fd("omarchy/etc/VERSION", b"omarchy-tablet initramfs; busybox 1.37.0-r31 (Alpine), musl 1.2.6-r3\n")
+fd("omarchy/etc/VERSION", b"omarchy-tablet initramfs; busybox 1.37.0-r32 (Alpine), musl 1.2.6-r3\n")
 if os.environ.get("NO_AUTOREBOOT") == "1": fd("omarchy/etc/no-autoreboot", b"")
 
 

@@ -27,8 +27,8 @@ echo "$SUMS" | sha256sum -c -
 mkdir -p keys
 tar --warning=no-unknown-keyword -xzif alpine-keys-2.6-r0.apk -C keys
 KEY=keys/usr/share/apk/keys/aarch64/alpine-devel@lists.alpinelinux.org-616ae350.rsa.pub
-for p in alpine-keys-2.6-r0 busybox-static-1.37.0-r31 busybox-extras-1.37.0-r31 musl-1.2.6-r3; do
+for p in alpine-keys-2.6-r0 busybox-static-1.37.0-r32 busybox-extras-1.37.0-r32 musl-1.2.6-r3; do
 	python3 -I "$HERE/tools/apkfetch.py" "$p.apk" "$KEY" "ext/$p"
 done
-ls -l ext/busybox-static-1.37.0-r31/bin/busybox.static ext/busybox-extras-1.37.0-r31/bin/busybox-extras \
+ls -l ext/busybox-static-1.37.0-r32/bin/busybox.static ext/busybox-extras-1.37.0-r32/bin/busybox-extras \
 	ext/musl-1.2.6-r3/lib/ld-musl-aarch64.so.1
