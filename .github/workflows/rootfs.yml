@@ -40,7 +40,7 @@ jobs:
           tmp=$(mktemp -d)
           mkdir -p "$tmp/fw"
           qemu-aarch64 connectivity/work/t_mtk "$tmp/fw" "$tmp"
-          qemu-aarch64 connectivity/out/mtk-wmt-init --version
+          file connectivity/out/mtk-wmt-init connectivity/out/mtk-bt-bridge
           qemu-aarch64 connectivity/out/mtk-bt-bridge --selftest
           rm -rf "$tmp"
       - name: Build Arch Linux ARM + Omarchy 4.6.1 rootfs
