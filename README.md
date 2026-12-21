@@ -19,7 +19,7 @@ See [`docs/T1101-SAFETY.md`](docs/T1101-SAFETY.md) before any device-side step. 
 - Device: TECNO MegaPad 11, T1101, MediaTek MT6789/MT8781.
 - Kernel: Android common GKI 5.10.237, build `14119954`, common revision `f82f7360927ec011a4510c0e503d1aafd6d10df9`, clang `r416183b`.
 - The rebuilt kernel passed the stock ABI comparison: 7,261 symbols identical; all 2,336 vendor-module oracle symbols matched.
-- Kernel GitHub Actions run `50733097321` completed successfully. Its verified artifact was downloaded locally to `../work/kernel-artifact/`.
+- Kernel GitHub Actions run `50753853781` completed successfully. Its verified artifact (including `.config`) was downloaded locally to `../work/kernel-artifact-latest/`.
 - The ALARM bootstrap archive has been downloaded and verified against SHA-256, MD5, and the pinned Arch Linux ARM signing-key fingerprint. Omarchy 4.6.1 packages/signing key were inspected; the rootfs workflow is being validated.
 
 ## Builds and outputs
@@ -42,3 +42,7 @@ The workflows are under validation. No rootfs or final transfer artifact should 
 - `connectivity/` — authenticated static helper build and MediaTek Wi-Fi/Bluetooth scripts.
 - `docs/` — build and T1101 safety status; older carryover docs require review.
 - `tools/` — USB and SSH host utilities.
+
+## Unvalidated carryover
+
+The directories `audio/`, `gps/`, `graphics/`, `haptics/`, `perf/`, `power/`, `sensors/`, `shell-plugin/`, `touch-ui/`, `video/`, and `omarchy/` contain experiments or user-interface work carried over from the iPlay project. They are **not installed by the current T1101 rootfs workflow** and are not validated for this device. The old detailed docs 06–13 are prominently marked unverified; do not install those files or infer hardware support from their prior-device test results.

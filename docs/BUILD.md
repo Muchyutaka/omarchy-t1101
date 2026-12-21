@@ -4,14 +4,14 @@ Build components through GitHub Actions. Local scripts are for inspection or con
 
 ## Kernel
 
-Dispatch `.github/workflows/kernel.yml`. The successful kernel run `50733097321` passed:
+Dispatch `.github/workflows/kernel.yml`. The successful kernel run `50753853781` passed:
 
 - exact pinned GKI source/toolchain checks;
 - stock-vs-built symbol ABI comparison (7,261 identical, no missing/changed symbols);
 - vendor module CRC oracle (2,336 symbols, no missing/changed CRCs);
 - Android boot image and stage1 size checks.
 
-The local copy of that action artifact is currently `../work/kernel-artifact/`. Verify `SHA256SUMS` before using any item. The image is a **kernel candidate**, not yet hardware-validated.
+The local copy of that action artifact is currently `../work/kernel-artifact-latest/`. Verify `SHA256SUMS` before using any item. The image is a **kernel candidate**, not yet hardware-validated.
 
 ## Omarchy 4.6.1 root filesystem
 
