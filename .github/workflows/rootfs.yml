@@ -23,8 +23,9 @@ jobs:
           nproc
           free -h
           df -h /
-      - name: Cache pinned compilers and verified source archives
-        uses: actions/cache@v4
+      - name: Restore pinned compilers and verified source archives
+        id: rootfs-cache
+        uses: actions/cache/restore@v4
         with:
           path: |
             work/kernel/clang/r416183b
@@ -39,7 +40,7 @@ jobs:
           CLANG_DIR="$GITHUB_WORKSPACE/work/kernel/clang/r416183b" connectivity/tests/build-test.sh
           tmp=$(mktemp -d)
           mkdir -p "$tmp/fw"
-          qemu-aarch64 connectivity/work/t_mtk "$tmp/fw" "$tmp"
+          python3 connectivity/tests/daemon-test.py connectivity/work/t_mtk "$tmp/fw" "$tmp"
           file connectivity/out/mtk-wmt-init connectivity/out/mtk-bt-bridge
           qemu-aarch64 connectivity/out/mtk-bt-bridge --selftest
           rm -rf "$tmp"
@@ -47,6 +48,17 @@ jobs:
         env:
           ROOTFS_SIZE: 16G
         run: sudo --preserve-env=ROOTFS_SIZE rootfs/build-rootfs.sh
+      - name: Save pinned compilers and verified source archives
+        if: always() && steps.rootfs-cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            work/kernel/clang/r416183b
+            work/rootfs/dl
+            connectivity/work/alpine
+            connectivity/work/musl-sysroot
+          key: t1101-rootfs-omarchy-4.6.1-alarm-42a4eeaa-musl-1.2.6-r3-clang-r416183b-v1
       - name: Verify image and package manifest
         run: |
           test -s work/rootfs/out/omarchy-t1101-rootfs.sparse.img
