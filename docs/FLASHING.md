@@ -134,6 +134,8 @@ fastboot flash boot_a main-boot_a-rollback.img
 fastboot reboot
 ```
 
-Main's userdata remains the Linux ext4 image until you restore it from the
-full backup; that is a separate, device-specific operation and is not
-automated here. ROM 2 / HyperOS (`m2_*`) is never involved.
+Main's userdata remains the Linux ext4 image, so Android on Main will not boot
+normally until Main's data is reset. With Main active, use TECNO recovery's
+"Wipe data/factory reset" (it formats Main's `userdata`/`metadata` only), or
+restore a full backup if you made one. Never wipe or format from ROM 2, and
+never touch any `m2_*` partition: ROM 2 / HyperOS is not involved.
