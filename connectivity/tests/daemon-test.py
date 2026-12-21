@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Functional test of the daemon loop under qemu-user: pty stands in for /dev/stpwmt.  usage: daemon-test.py <test-binary> <fwdir> <tmpdir>
-import os, pty, sys, time, subprocess, tty, select
+import os, pty, sys, time, subprocess, tty, select, shutil
 binp, fw, tmp = sys.argv[1:4]
 dev = os.path.join(tmp, "dev"); st = os.path.join(tmp, "state"); os.makedirs(dev, exist_ok=True)
 m, s = pty.openpty(); tty.setraw(m); tty.setraw(s)
@@ -8,7 +8,9 @@ for n in ("wmtdetect", "stpwmt"):
     p = os.path.join(dev, n)
     if os.path.lexists(p): os.unlink(p)
     os.symlink(os.ttyname(s), p)
-qemu = os.environ.get("QEMU_AARCH64", "qemu-aarch64")
+qemu = os.environ.get("QEMU_AARCH64") or shutil.which("qemu-aarch64") or shutil.which("qemu-aarch64-static")
+if not qemu:
+    raise SystemExit("qemu-aarch64 or qemu-aarch64-static is required")
 r = subprocess.run([qemu, binp, "-p", fw, "--devdir", dev, "--state", st, "--wait", "20"], capture_output=True, text=True)
 print("parent rc", r.returncode); print(r.stderr[-1500:])
 def txrx(cmd):
