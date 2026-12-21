@@ -23,7 +23,13 @@ Dispatch `.github/workflows/rootfs.yml`. It:
 4. Creates an ext4 root filesystem and Android sparse image. `orphan_file` and `metadata_csum_seed` are disabled for the target 5.10 kernel; the first Linux boot grows the filesystem to the userdata partition.
 5. Uploads the rootfs image, metadata, package manifest, connectivity binaries, and SHA-256 manifest as `omarchy-t1101-rootfs`.
 
-The rootfs workflow has not yet completed successfully. Do not treat artifacts as ready until the workflow is green, checksums pass, the image label/type/features are checked, and the resulting files are reviewed.
+The rootfs workflow has not yet completed successfully. Do not treat artifacts as ready until the workflow is green, checksums pass, the image label/type/features are checked, and the resulting files are reviewed. After downloading the artifact, run:
+
+```sh
+rootfs/verify-artifact.sh /path/to/downloaded/omarchy-t1101-rootfs
+```
+
+It checks the manifest, image metadata/features, and key users, services, and configuration files with read-only `debugfs`. It does not mount or modify the image.
 
 ## Local verification notes
 

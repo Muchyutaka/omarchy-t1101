@@ -12,7 +12,7 @@ This repository adapts the boot architecture of [`snowopsdev/omarchy-iplay50-min
 - Never write `m2_super`, `m2_vendor_boot`, `m2_dtbo`, `m2_metadata`, `m2_vbmeta*`, Morpheus LK, `preloader`, or any other shared partition. Keep HyperOS and all other A/B partitions untouched.
 - The stock `super.img` from the TECNO ROM archive was audited: its slot-0 LP metadata places `vendor_a` at `0xfb400000` and `vendor_dlkm_a` at `0x135700000`, matching the read-only mount offsets used by the port. The **live** `m2_super` still has to be checked during preflight. Linux only reads `super` at runtime and never writes it.
 
-See [`docs/T1101-SAFETY.md`](docs/T1101-SAFETY.md) before any device-side step. Do not flash based on archived/reference notes.
+See [`docs/T1101-SAFETY.md`](docs/T1101-SAFETY.md) before any device-side step, then [`docs/FLASHING.md`](docs/FLASHING.md) for the exact gated procedure. Do not flash based on archived/reference notes.
 
 ## Verified build baseline
 
@@ -40,7 +40,7 @@ The workflows are under validation. No rootfs or final transfer artifact should 
 - `boot/` — Android boot-image tools and read-only preflight/backup script.
 - `rootfs/` — ALARM extraction, Omarchy installation, image creation, and T1101 vendor-module bring-up.
 - `connectivity/` — authenticated static helper build and MediaTek Wi-Fi/Bluetooth scripts.
-- `docs/` — build and T1101 safety status; older carryover docs require review.
+- `docs/` — build, safety, and the gated flashing procedure; older carryover docs require review.
 - `tools/` — USB and SSH host utilities.
 
 ## Unvalidated carryover
