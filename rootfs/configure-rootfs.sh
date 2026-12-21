@@ -137,12 +137,26 @@ chroot_target /usr/bin/omarchy-system-login hypr --autologin
 
 # Complete Omarchy's normal first-install user provisioning against /etc/skel.
 # Its iso-chroot context seeds configs but avoids desktop-only retint/IPC work.
+# The user finalizer includes a VM tuning leaf; mask only that detector while it
+# runs so the GitHub runner's virtualization is never baked into the tablet.
+HWVM_STUB_DIR=$(mktemp -d "${TMPDIR:-/tmp}/t1101-hwvm-stub.XXXXXX")
+HWVM_STUB=$HWVM_STUB_DIR/omarchy-hw-vm
+printf '#!/bin/sh\nexit 1\n' >"$HWVM_STUB"
+chmod 0755 "$HWVM_STUB"
+restore_hwvm_detector() {
+  umount "$ROOT/usr/bin/omarchy-hw-vm" 2>/dev/null || true
+  rm -rf "$HWVM_STUB_DIR"
+}
+trap restore_hwvm_detector EXIT
+mount --bind "$HWVM_STUB" "$ROOT/usr/bin/omarchy-hw-vm"
 chroot_target /usr/bin/runuser -u hypr -- /usr/bin/env \
   HOME=/home/hypr USER=hypr LOGNAME=hypr SHELL=/usr/bin/bash \
   OMARCHY_PATH=/usr/share/omarchy OMARCHY_INSTALL=/usr/share/omarchy/install \
   OMARCHY_SETUP_CONTEXT=iso-chroot MISE_OFFLINE=1 \
   PATH=/usr/share/omarchy/bin:/usr/local/sbin:/usr/local/bin:/usr/bin \
   /usr/bin/omarchy-provision-user --force --first-install
+restore_hwvm_detector
+trap - EXIT
 
 # This first boot is headless with respect to user authentication: no account
 # password is baked into the image, so turn off idle lock/saver until the owner
