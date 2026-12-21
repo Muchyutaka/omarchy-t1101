@@ -26,6 +26,9 @@ chroot_target /usr/bin/groupadd --force wheel
 chroot_target /usr/bin/useradd --create-home --uid 1001 --user-group \
   --groups wheel,video,render,input,audio,seat --shell /usr/bin/bash hypr
 chroot_target /usr/bin/passwd --lock hypr >/dev/null
+# useradd copies /etc/skel; assert the brand-new home belongs to hypr before it
+# is used as HOME below.
+chown -R 1001:1001 "$ROOT/home/hypr"
 
 # No desktop password is baked into the image. The account autologins for
 # first setup, but sudo and the lock screen remain unavailable until the owner
@@ -145,12 +148,25 @@ restore_hwvm_detector() {
 }
 trap restore_hwvm_detector EXIT
 mount --bind "$HWVM_STUB" "$ROOT/usr/bin/omarchy-hw-vm"
-chroot_target /usr/bin/runuser -u hypr -- /usr/bin/env \
+# Run in a clean, explicit environment: the build host's XDG/TMP variables
+# must never reach the target user's provisioning scripts. Drop root with
+# chroot --userspec so no su/runuser PAM session (or environment) is involved.
+if ! chroot --userspec=1001:1001 "$ROOT" /usr/bin/env -i \
   HOME=/home/hypr USER=hypr LOGNAME=hypr SHELL=/usr/bin/bash \
+  LANG=en_US.UTF-8 \
+  XDG_CONFIG_HOME=/home/hypr/.config \
+  XDG_DATA_HOME=/home/hypr/.local/share \
+  XDG_STATE_HOME=/home/hypr/.local/state \
+  XDG_CACHE_HOME=/home/hypr/.cache \
+  PATH=/usr/share/omarchy/bin:/usr/local/sbin:/usr/local/bin:/usr/bin \
   OMARCHY_PATH=/usr/share/omarchy OMARCHY_INSTALL=/usr/share/omarchy/install \
   OMARCHY_SETUP_CONTEXT=iso-chroot MISE_OFFLINE=1 \
-  PATH=/usr/share/omarchy/bin:/usr/local/sbin:/usr/local/bin:/usr/bin \
-  /usr/bin/omarchy-provision-user --force --first-install
+  /usr/bin/omarchy-provision-user --force --first-install; then
+  echo "omarchy-provision-user failed; target home state:" >&2
+  stat -c '%U:%G %a %n' "$ROOT/home/hypr" "$ROOT/home/hypr/.config" \
+    "$ROOT/home/hypr/.config/user-dirs.dirs" 2>&1 >&2 || true
+  exit 1
+fi
 restore_hwvm_detector
 trap - EXIT
 

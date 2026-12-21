@@ -53,9 +53,11 @@ probe=$(chroot "$TREE" /usr/bin/uname -m 2>&1) || {
 
 mounted=()
 cleanup_mounts() {
-  local i
+  local i target
   for ((i=${#mounted[@]}-1; i>=0; i--)); do
-    mountpoint -q "${mounted[i]}" && umount -R "${mounted[i]}" || true
+    target=${mounted[i]}
+    mountpoint -q "$target" || continue
+    umount -R "$target" 2>/dev/null || umount -R -l "$target" 2>/dev/null || true
   done
 }
 trap cleanup_mounts EXIT
@@ -64,7 +66,7 @@ trap cleanup_mounts EXIT
 # explicitly because this workflow uses chroot directly for QEMU binfmt.
 mount --bind "$TREE" "$TREE"
 mounted+=("$TREE")
-for name in proc sys dev dev/pts; do
+for name in proc sys dev; do
   dest=$TREE/$name
   mkdir -p "$dest"
   if ! mountpoint -q "$dest"; then
@@ -72,7 +74,6 @@ for name in proc sys dev dev/pts; do
       proc) mount -t proc proc "$dest" ;;
       sys) mount --rbind /sys "$dest"; mount --make-rslave "$dest" ;;
       dev) mount --rbind /dev "$dest"; mount --make-rslave "$dest" ;;
-      dev/pts) mount --bind /dev/pts "$dest" ;;
     esac
     mounted+=("$dest")
   fi
