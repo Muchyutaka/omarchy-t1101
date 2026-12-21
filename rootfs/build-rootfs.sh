@@ -122,6 +122,21 @@ chroot "$TREE" /usr/bin/pacman-key --add /root/omarchy.gpg
 chroot "$TREE" /usr/bin/pacman-key --lsign-key "$OMARCHY_FINGERPRINT"
 chroot "$TREE" /usr/bin/pacman -Sy --noconfirm archlinuxarm-keyring omarchy-keyring
 chroot "$TREE" /usr/bin/pacman-key --populate archlinuxarm omarchy
+
+# The ALARM tarball ships the generic linux-aarch64 kernel (and its initramfs)
+# plus ex-vi-compat. T1101 boots the rebuilt stock GKI image from boot_a, so the
+# ALARM kernel is unused and would run Omarchy's btrfs initramfs hooks.
+# ex-vi-compat also conflicts with Omarchy's vi package, which unattended
+# pacman cannot resolve with a removal prompt. Remove both before any package
+# transactions so resolving the Omarchy desktop set is deterministic.
+chroot "$TREE" /usr/bin/pacman -R --noconfirm linux-aarch64 ex-vi-compat
+rm -f "$TREE"/etc/mkinitcpio.d/linux-aarch64.preset* \
+  "$TREE"/boot/initramfs-linux.img "$TREE"/boot/initramfs-linux-fallback.img
+if chroot "$TREE" /usr/bin/pacman -Q linux-aarch64 ex-vi-compat >/dev/null 2>&1; then
+  echo "Failed to remove stock ALARM linux-aarch64 or ex-vi-compat" >&2
+  exit 1
+fi
+
 chroot "$TREE" /usr/bin/pacman -Syu --noconfirm --ignore linux-aarch64
 
 # Pin the desktop runtime to the requested Omarchy release. Its pkg defaults
