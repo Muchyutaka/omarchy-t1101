@@ -66,8 +66,14 @@ unmount_tree() {
 }
 cleanup_mounts() {
   local i target mounts=()
+  # The self-bind at $TREE holds a second mount instance: proc/sys/dev mounted
+  # below it remain visible through that path even after their own unmount.
+  # Detach the self-bind FIRST, then the pseudo filesystems become unreachable.
+  unmount_tree "$TREE" || true
   for ((i=${#mounted[@]}-1; i>=0; i--)); do
-    unmount_tree "${mounted[i]}" || true
+    target=${mounted[i]}
+    [ "$target" = "$TREE" ] && continue
+    unmount_tree "$target" || true
   done
   # Package/user helper scripts may leave extra bind mounts below the tree
   # (the Omarchy hardware-VM detector stub is one). Catch everything, not only
