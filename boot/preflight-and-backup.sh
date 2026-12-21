@@ -7,11 +7,12 @@
 #   boot/preflight-and-backup.sh --local [local-output-dir]
 #
 # It NEVER writes to a block device. It reads partition metadata, runs lpdump/blkid,
-# dumps small critical partitions, saves m2_super head/tail + full sha256, and copies
+# dumps small critical partitions (Main's boot_a etc. plus ROM 2's m2_* for reference), saves super
+# head/tail + full sha256, and copies
 # the backup to /sdcard/Download/t1101-backup-<stamp>/ on the device.
 #
 # Root is required (KernelSU/Magisk su, or adb root on userdebug). If the device is not
-# in the expected Morpheus state (m2_boot/m2_userdata/m2_super missing) it still saves
+# in the expected state (Main running with normal names; ROM 2 as m2_*) it still saves
 # the evidence and exits 3 so you can inspect before flashing anything.
 set -euo pipefail
 
@@ -100,7 +101,9 @@ case "$ID $MODEL" in
 esac
 
 missing=
-for p in m2_boot m2_userdata m2_super init_boot_b; do
+# Confirmed by the Morpheus author for this tablet: Main is running and owns the normal names
+# (boot_a, userdata, super); every m2_* partition belongs to ROM 2 (HyperOS) and is never a target.
+for p in boot_a userdata super init_boot_b m2_boot m2_userdata m2_super; do
 	exists "$p" || missing="$missing $p"
 done
 # T1101 Morpheus exposes LK/preloader with slot suffix and _raw names, not the
@@ -117,7 +120,7 @@ if [ -n "$missing" ]; then
 	say "MORPHEUS STATE INCOMPLETE: missing$missing"
 	say "The device may not be running ROM2 with the Morpheus LK, or the m2_* names differ."
 else
-	say "Morpheus m2_* state present (m2_boot/m2_userdata/m2_super/init_boot_b, LK+preloader variants)"
+	say "Expected state present: Main normal names (boot_a/userdata/super) + init_boot_b; ROM 2 as m2_* (never written)"
 fi
 
 say "partition table (name dev size_bytes):"
@@ -198,7 +201,8 @@ head_tail() {
 
 say "DF space before dumps: $(df -Pk /data/local/tmp 2>/dev/null | tail -n 1 || true)"
 say "full dumps (critical small partitions, <= ${MAX_FULL_MB} MiB):"
-for p in m2_boot m2_init_boot m2_vendor_boot m2_dtbo m2_metadata \
+for p in boot_a init_boot_a vendor_boot_a dtbo_a vbmeta_a vbmeta_system_a vbmeta_vendor_a metadata \
+	m2_boot m2_init_boot m2_vendor_boot m2_dtbo m2_metadata \
 	m2_vbmeta m2_vbmeta_system m2_vbmeta_vendor \
 	lk lk_a lk_b preloader preloader_raw_a preloader_raw_b \
 	modem tee nvram nvdata logo misc persist \
@@ -211,15 +215,17 @@ for p in m2_super m2_userdata super userdata; do
 	head_tail "$p"
 done
 
-say "full sha256 of m2_super (read-only; ~9 GiB may take a minute):"
+say "full sha256 of super and m2_super (read-only; ~9 GiB each):"
+hash_dev super
 hash_dev m2_super
 
 {
 	echo "---- README ----"
 	echo "Stamp: $STAMP"
 	echo "This backup is READ-ONLY with respect to block devices: only dd if=/dev/block/... and sha256sum /dev/block/... were used."
-	echo "m2_super is NOT fully dumped (9 GiB): use m2_super.head1M.bin, m2_super.tail1M.bin + lpdump/blkid in state.txt + full sha256 in SHA256SUMS."
-	echo "m2_userdata is NOT fully dumped (93 GiB): only head1M/tail1M + metadata. It will be erased when Linux rootfs is written."
+	echo "super / m2_super are NOT fully dumped (9 GiB each): head/tail 1 MiB + lpdump/blkid in state.txt + full sha256 in SHA256SUMS."
+	echo "userdata (Main) is NOT fully dumped: only head/tail + metadata. It will be erased when the Linux rootfs is written; back it up separately."
+	echo "m2_* partitions belong to ROM 2 (HyperOS). They are recorded for reference only and are never written."
 	echo "Full small-partition images are in *.img. dd stderr is in dd.log. Full log is preflight.log."
 	echo "Before writing any partition, keep this directory off-device as well (/sdcard/Download/$NAME)."
 } > "$OUT/README.txt"

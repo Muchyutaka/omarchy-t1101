@@ -8,9 +8,9 @@ This repository adapts the boot architecture of [`snowopsdev/omarchy-iplay50-min
 
 - **No device flashing or hardware validation has occurred in this work session.** No tablet is connected.
 - Before any future write, run `boot/preflight-and-backup.sh` and retain its output off-device.
-- From ROM2/fastboot, the planned targets are `m2_boot`, `m2_userdata`, and shared `init_boot_b` only, after checking live partition names, sizes, slots, and hashes.
-- Never write `m2_super`, `m2_vendor_boot`, `m2_dtbo`, `m2_metadata`, `m2_vbmeta*`, Morpheus LK, `preloader`, or any other shared partition. Keep HyperOS and all other A/B partitions untouched.
-- The stock `super.img` from the TECNO ROM archive was audited: its slot-0 LP metadata places `vendor_a` at `0xfb400000` and `vendor_dlkm_a` at `0x135700000`, matching the read-only mount offsets used by the port. The **live** `m2_super` still has to be checked during preflight. Linux only reads `super` at runtime and never writes it.
+- **Confirmed by the Morpheus author:** every `m2_*` partition belongs to ROM 2 (HyperOS). Main (TECNO) is the running ROM and owns the normal names. With Main active in fastboot, the only planned targets are Main's `boot_a`, Main's `userdata`, and shared `init_boot_b`.
+- Never write **any** `m2_*` partition (ROM 2 / HyperOS), Morpheus LK, `preloader`, or any other shared partition. Keep HyperOS and all other A/B partitions untouched.
+- The stock `super.img` from the TECNO ROM archive was audited: its slot-0 LP metadata places `vendor_a` at `0xfb400000` and `vendor_dlkm_a` at `0x135700000`, matching the read-only mount offsets used by the port. Live preflight confirmed the same offsets in Main's `super`. Linux only reads `super` at runtime and never writes it.
 
 See [`docs/T1101-SAFETY.md`](docs/T1101-SAFETY.md) before any device-side step, then [`docs/FLASHING.md`](docs/FLASHING.md) for the exact gated procedure. Do not flash based on archived/reference notes.
 
