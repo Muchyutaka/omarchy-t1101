@@ -206,7 +206,7 @@ for p in boot_a init_boot_a vendor_boot_a dtbo_a vbmeta_a vbmeta_system_a vbmeta
 	m2_vbmeta m2_vbmeta_system m2_vbmeta_vendor \
 	lk lk_a lk_b preloader preloader_raw_a preloader_raw_b \
 	modem tee nvram nvdata logo misc persist \
-	init_boot_a init_boot_b vendor_boot_a vendor_boot_b boot dtbo vendor_boot; do
+	init_boot_b vendor_boot_b boot dtbo vendor_boot; do
 	dump_full "$p"
 done
 

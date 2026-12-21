@@ -34,7 +34,7 @@ The transfer bundle at `work/transfer/t1101-linux/` contains:
 | `boot-linux.img` | `boot_a` | Rebuilt GKI 5.10.237 Image.gz with embedded stage0 |
 | `stage1.cpio` | `init_boot_b` | Raw uncompressed newc cpio (≤ 8 MiB) |
 | `rootfs.sparse.img` | `userdata` | 16 GiB ext4 Omarchy root as an Android sparse image |
-| `stock-boot.img` | rollback only | Original TECNO `boot.img` from the stock ROM |
+| `main-boot_a-rollback.img` | rollback only | Main's live `boot_a` (current custom kernel), from preflight |
 | `SHA256SUMS` | not flashed | Hashes of every transfer file |
 | `KERNEL-SHA256SUMS.txt` | not flashed | Kernel CI manifest |
 | `preflight-and-backup.sh` | not flashed | The read-only preflight script |
@@ -77,7 +77,7 @@ adb shell mkdir -p /sdcard/Download/t1101-linux
 adb push boot-linux.img    /sdcard/Download/t1101-linux/
 adb push stage1.cpio       /sdcard/Download/t1101-linux/
 adb push rootfs.sparse.img /sdcard/Download/t1101-linux/
-adb push stock-boot.img    /sdcard/Download/t1101-linux/
+adb push main-boot_a-rollback.img /sdcard/Download/t1101-linux/
 adb push SHA256SUMS        /sdcard/Download/t1101-linux/
 ```
 
@@ -126,11 +126,11 @@ SSH host keys.
 
 ## 6. Rollback to TECNO Main
 
-From fastboot with Main active, restore only Main's boot from the original
-stock ROM image:
+From fastboot with Main active, restore only Main's boot from the live backup
+taken during preflight (Main's current custom kernel):
 
 ```sh
-fastboot flash boot_a stock-boot.img
+fastboot flash boot_a main-boot_a-rollback.img
 fastboot reboot
 ```
 
