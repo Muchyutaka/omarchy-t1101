@@ -4,7 +4,7 @@ Build components through GitHub Actions. Local scripts are for inspection or con
 
 ## Kernel
 
-Dispatch `.github/workflows/kernel.yml`. The successful kernel run `50753853781` passed:
+Dispatch `.github/workflows/kernel.yml`. The successful kernel run `50810578535` passed:
 
 - exact pinned GKI source/toolchain checks;
 - stock-vs-built symbol ABI comparison (7,261 identical, no missing/changed symbols);
