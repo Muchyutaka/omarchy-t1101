@@ -14,7 +14,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y \
             build-essential bc bison flex libssl-dev libelf-dev curl cpio lz4 kmod \
-            e2fsprogs android-sdk-libsparse-utils libarchive-tools qemu-user-static \
+            e2fsprogs android-sdk-libsparse-utils libarchive-tools qemu-user-binfmt \
             binfmt-support openssl gnupg ca-certificates zstd python3
       - name: Enable aarch64 binfmt
         run: |
@@ -39,9 +39,9 @@ jobs:
           CLANG_DIR="$GITHUB_WORKSPACE/work/kernel/clang/r416183b" connectivity/tests/build-test.sh
           tmp=$(mktemp -d)
           mkdir -p "$tmp/fw"
-          qemu-aarch64-static connectivity/work/t_mtk "$tmp/fw" "$tmp"
-          qemu-aarch64-static connectivity/out/mtk-wmt-init --version
-          qemu-aarch64-static connectivity/out/mtk-bt-bridge --selftest
+          qemu-aarch64 connectivity/work/t_mtk "$tmp/fw" "$tmp"
+          qemu-aarch64 connectivity/out/mtk-wmt-init --version
+          qemu-aarch64 connectivity/out/mtk-bt-bridge --selftest
           rm -rf "$tmp"
       - name: Build Arch Linux ARM + Omarchy 4.6.1 rootfs
         env:
