@@ -62,22 +62,25 @@ step_config(){
   done < "$HERE/omarchy-t1101.config"
  fi
  cmdline=$(sed -n 's/^CONFIG_CMDLINE="\(.*\)"$/\1/p' "$WORK/stock-config")
- # Build-resource reductions: KASAN and debug info are not ABI-affecting and the stock
- # KASAN+DEBUG_INFO+LTO_FULL combination OOMs a 16 GB GitHub-hosted runner.
+ # Build-resource reduction: disable only DWARF debug info, which is ABI-neutral and the
+ # main memory cost of the stock LTO_FULL link on a 16 GB GitHub-hosted runner.
+ # KASAN (KASAN_HW_TAGS) MUST stay enabled: turning it off changes CRCs of 16 exported
+ # slab/memcg symbols (kmem_cache_*, kmalloc_caches, mem_cgroup_*, ...), breaking exact
+ # stock ABI. Full LTO + CFI also stay on exactly as in stock.
  "$SRC/scripts/config" --file "$O/.config" \
-  -d KASAN -d KASAN_HW_TAGS \
-  -d DEBUG_INFO -d DEBUG_INFO_DWARF4 -d DEBUG_INFO_BTF -d GDB_SCRIPTS \
+  -d DEBUG_INFO -d GDB_SCRIPTS \
   -e INITRAMFS_COMPRESSION_GZIP -d INITRAMFS_COMPRESSION_NONE \
   --set-str UNUSED_KSYMS_WHITELIST "$WORK/abi_symbollist.raw" \
   --set-str INITRAMFS_SOURCE "$(readlink -f "$INITRAMFS")" \
   --set-str CMDLINE "$cmdline rdinit=/linuxinit"
  mk olddefconfig >/dev/null
  for c in INITRAMFS_SOURCE CMDLINE UNUSED_KSYMS_WHITELIST; do grep -q "^CONFIG_$c=" "$O/.config" || { echo "missing CONFIG_$c" >&2; exit 1; }; done
- grep -q '^# CONFIG_KASAN is not set$' "$O/.config" || { echo 'KASAN still enabled' >&2; exit 1; }
+ grep -q '^CONFIG_KASAN=y$' "$O/.config" || { echo 'KASAN was disabled (changes stock ABI)' >&2; exit 1; }
+ grep -q '^CONFIG_LTO_CLANG_FULL=y$' "$O/.config" || { echo 'full LTO was disabled' >&2; exit 1; }
  grep -q '^# CONFIG_DEBUG_INFO is not set$' "$O/.config" || { echo 'DEBUG_INFO still enabled' >&2; exit 1; }
  grep -q '^CONFIG_INITRAMFS_COMPRESSION_GZIP=y$' "$O/.config" || { echo 'initramfs compression is not GZIP' >&2; exit 1; }
  grep -q 'rdinit=/linuxinit' "$O/.config" || { echo 'cmdline missing rdinit=/linuxinit' >&2; exit 1; }
- echo "config ok: $(grep -c . "$O/.config") lines; KASAN/DEBUG_INFO off; initramfs=$(readlink -f "$INITRAMFS")"
+ echo "config ok: $(grep -c . "$O/.config") lines; DEBUG_INFO off, KASAN/LTO_FULL/CFI on; initramfs=$(readlink -f "$INITRAMFS")"
 }
 step_build(){
  setup_env

@@ -46,8 +46,8 @@ jobs:
       - name: Show ABI and config summary
         run: |
           cat work/kernel/abi-compare.txt
-          grep -E '^CONFIG_(KASAN|DEBUG_INFO|CMDLINE|INITRAMFS_SOURCE|INITRAMFS_COMPRESSION_GZIP|LTO_CLANG_FULL|LTO_CLANG_THIN|CFI_CLANG)=' work/kernel/dist/config || true
-          grep -E '^# CONFIG_(KASAN|DEBUG_INFO) is not set' work/kernel/dist/config || true
+          grep -E '^CONFIG_(KASAN|KASAN_HW_TAGS|CMDLINE|INITRAMFS_SOURCE|INITRAMFS_COMPRESSION_GZIP|LTO_CLANG_FULL|LTO_CLANG_THIN|CFI_CLANG)=' work/kernel/dist/config || true
+          grep -E '^# CONFIG_DEBUG_INFO is not set' work/kernel/dist/config || true
       - name: Verify vendor module ABI oracle
         run: python3 -I kernel/check-oracle.py work/kernel/dist/vmlinux.symvers kernel/oracle/vendor-symbol-crcs.txt
       - name: Build Linux boot image
