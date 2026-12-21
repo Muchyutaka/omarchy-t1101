@@ -12,7 +12,7 @@ The T1101 image does not blindly run `omarchy-apply-system`: that upstream insta
 
 - Desktop user is `hypr` (UID 1001), seeded from Omarchy's packaged `/etc/skel` and finalized with `omarchy-provision-user --first-install` in its image-build context.
 - It autologins for initial setup. No account password is baked into the image; idle lock/saver are disabled until the owner sets a password and opts in.
-- The image contains a single public key for root SSH access over the USB gadget. The private key is generated locally and must remain private. SSH server host keys are generated uniquely on first boot; the helper uses trust-on-first-use rather than a shared host key.
+- The image contains a single public key for root SSH access over the USB gadget. The private key is generated locally and must remain private. SSH server host keys and the pacman master keyring are generated uniquely on first boot; the SSH helper uses trust-on-first-use rather than a shared host key.
 - `hypr` is in the wheel group but has no password at image build time. Autologin is enabled and idle lock/saver are disabled until the owner sets a password. Sudo requires that password and is intentionally unavailable until then; set it over the private USB SSH link before enabling the lock screen or exposing the tablet to another network.
 
 These are build-time choices, not hardware-validated behavior. See `README.md` and `docs/T1101-SAFETY.md` for current status and boundaries.

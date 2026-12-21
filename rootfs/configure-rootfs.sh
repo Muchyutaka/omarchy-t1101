@@ -106,6 +106,8 @@ install -m 0644 "$REPO/rootfs/overlay/etc/systemd/system/greetd.service.d/10-tab
   "$ROOT/etc/systemd/system/greetd.service.d/10-tablet-charger.conf"
 install -m 0644 "$REPO/rootfs/overlay/etc/systemd/system/systemd-zram-setup@.service.d/10-tablet-charger.conf" \
   "$ROOT/etc/systemd/system/systemd-zram-setup@.service.d/10-tablet-charger.conf"
+install -m 0644 "$ROOT/usr/share/omarchy/install/provisioning/omarchy-provision-hardware.service" \
+  "$ROOT/etc/systemd/system/omarchy-provision-hardware.service"
 
 install -d -m 0755 "$ROOT/etc/systemd/system/multi-user.target.wants"
 # Enable services in the offline target, without trying to start services on the
@@ -113,7 +115,8 @@ install -d -m 0755 "$ROOT/etc/systemd/system/multi-user.target.wants"
 for unit in NetworkManager.service systemd-resolved.service systemd-timesyncd.service sshd.service \
   bluetooth.service greetd.service cups.socket cups.path avahi-daemon.service docker.socket \
   systemd-oomd.service power-profiles-daemon.service omarchy-usb-gadget.service omarchy-hw.service \
-  omarchy-tablet-grow-root.service omarchy-tablet-ssh-hostkeys.service; do
+  omarchy-tablet-grow-root.service omarchy-tablet-ssh-hostkeys.service \
+  omarchy-provision-hardware.service; do
   systemctl --root="$ROOT" enable "$unit"
 done
 for unit in iwd.service systemd-networkd.service systemd-networkd.socket \

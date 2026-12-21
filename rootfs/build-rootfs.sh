@@ -180,6 +180,15 @@ printf 'format=1\nplatform=aarch64\n' >"$TREE/var/lib/omarchy/image/target"
 chmod 0644 "$TREE/var/lib/omarchy/image/target"
 "$HERE/configure-rootfs.sh" "$TREE" "$REPO"
 
+# Do not ship the builder's pacman master key. Omarchy's own first-boot
+# provisioner will create a unique trusted keyring on the tablet.
+rm -rf "$TREE/etc/pacman.d/gnupg"
+install -m 0644 /dev/null "$TREE/var/lib/omarchy/image/pacman-keyring"
+[[ ! -e $TREE/etc/pacman.d/gnupg && -f $TREE/var/lib/omarchy/image/pacman-keyring ]] || {
+  echo "Image must have no shared pacman master key and must request first-boot keyring setup" >&2
+  exit 1
+}
+
 # Do not let mke2fs traverse host-mounted /proc, /sys or /dev trees.
 cleanup_mounts
 mounted=()
