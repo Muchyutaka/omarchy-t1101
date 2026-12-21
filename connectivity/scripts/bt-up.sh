@@ -1,8 +1,8 @@
-#!/omarchy/bin/busybox sh
+#!/bin/sh
 # bt-up.sh - bring up Bluetooth (UNTESTED on hardware).  Needs wifi-up.sh's mtk-wmt-init daemon (or run it first), modules bt_drv_connac1x +
 # btif_drv loaded, /dev/stpbt present.  Starts mtk-bt-bridge in the background; it opens /dev/stpbt (BT function on, firmware already in EMI)
 # and attaches the BlueZ H4 line discipline to a pty -> hci0.  Then start bluetoothd (systemd: systemctl start bluetooth).
-PATH=/omarchy/bin:/usr/sbin:/usr/bin:/sbin:/bin:$PATH; export PATH
+PATH=/usr/sbin:/usr/bin:/sbin:/bin:$PATH; export PATH
 HERE=$(dirname "$0"); ST=/run/mtk-wmt; mkdir -p $ST
 INIT=${INIT:-$HERE/mtk-wmt-init}; BR=${BR:-$HERE/mtk-bt-bridge}
 say() { echo "bt-up: $*"; echo "<6>bt-up: $*" > /dev/kmsg 2>/dev/null; }

@@ -1,0 +1,75 @@
+name: Build T1101 Omarchy rootfs
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  rootfs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build and chroot tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential bc bison flex libssl-dev libelf-dev curl cpio lz4 kmod \
+            e2fsprogs android-sdk-libsparse-utils libarchive-tools qemu-user-binfmt \
+            binfmt-support openssl gnupg ca-certificates zstd python3
+      - name: Enable aarch64 binfmt
+        run: |
+          sudo update-binfmts --enable qemu-aarch64
+          update-binfmts --display qemu-aarch64 || true
+          nproc
+          free -h
+          df -h /
+      - name: Cache pinned compilers and verified source archives
+        uses: actions/cache@v4
+        with:
+          path: |
+            work/kernel/clang/r416183b
+            work/rootfs/dl
+            connectivity/work/alpine
+            connectivity/work/musl-sysroot
+          key: t1101-rootfs-omarchy-4.6.1-alarm-42a4eeaa-musl-1.2.6-r3-clang-r416183b-v1
+      - name: Prepare static connectivity helpers
+        run: |
+          connectivity/prepare-build.sh
+          CLANG_DIR="$GITHUB_WORKSPACE/work/kernel/clang/r416183b" connectivity/build.sh
+          CLANG_DIR="$GITHUB_WORKSPACE/work/kernel/clang/r416183b" connectivity/tests/build-test.sh
+          tmp=$(mktemp -d)
+          mkdir -p "$tmp/fw"
+          qemu-aarch64 connectivity/work/t_mtk "$tmp/fw" "$tmp"
+          qemu-aarch64 connectivity/out/mtk-wmt-init --version
+          qemu-aarch64 connectivity/out/mtk-bt-bridge --selftest
+          rm -rf "$tmp"
+      - name: Build Arch Linux ARM + Omarchy 4.6.1 rootfs
+        env:
+          ROOTFS_SIZE: 16G
+        run: sudo --preserve-env=ROOTFS_SIZE rootfs/build-rootfs.sh
+      - name: Verify image and package manifest
+        run: |
+          test -s work/rootfs/out/omarchy-t1101-rootfs.sparse.img
+          test "$(stat -c %s work/rootfs/out/omarchy-t1101-rootfs.sparse.img)" -lt $((16 * 1024 * 1024 * 1024))
+          grep -Fx 'Filesystem label: omarchy-root' work/rootfs/out/IMAGE-METADATA.txt
+          grep -Fx 'Filesystem type: ext4' work/rootfs/out/IMAGE-METADATA.txt
+          grep -Fx 'omarchy 4.6.1-1' work/rootfs/omarchy-versions.txt
+          grep -Fx 'omarchy-settings 4.6.1-1' work/rootfs/omarchy-versions.txt
+          grep -E '^(neovim|dotnet-runtime-bin)$' work/rootfs/omarchy-packages.txt
+      - name: Package transfer artifacts
+        run: |
+          mkdir -p dist-t1101-rootfs
+          cp work/rootfs/out/omarchy-t1101-rootfs.sparse.img \
+            work/rootfs/out/IMAGE-METADATA.txt \
+            work/rootfs/omarchy-packages.txt work/rootfs/omarchy-versions.txt \
+            dist-t1101-rootfs/
+          cp connectivity/out/mtk-wmt-init connectivity/out/mtk-bt-bridge \
+            dist-t1101-rootfs/
+          (cd dist-t1101-rootfs && sha256sum * > SHA256SUMS)
+          ls -lh dist-t1101-rootfs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: omarchy-t1101-rootfs
+          path: dist-t1101-rootfs/
+          compression-level: 0
+          retention-days: 30

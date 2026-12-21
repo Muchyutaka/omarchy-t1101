@@ -103,7 +103,8 @@ step_dist(){
  mkdir -p "$DIST"
  cp "$O/arch/arm64/boot/Image" "$DIST/Image"
  gzip -9 -n -c "$O/arch/arm64/boot/Image" > "$DIST/Image.gz"
- cp "$O/vmlinux.symvers" "$O/System.map" "$O/.config" "$DIST/"
+ cp "$O/vmlinux.symvers" "$O/System.map" "$DIST/"
+ cp "$O/.config" "$DIST/config"
  diff -u "$WORK/stock-config" "$O/.config" > "$DIST/config-vs-stock.diff" || true
  rm -f "$DIST/SHA256SUMS"
  (cd "$DIST" && sha256sum * > SHA256SUMS)

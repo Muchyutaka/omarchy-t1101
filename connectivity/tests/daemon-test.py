@@ -8,7 +8,8 @@ for n in ("wmtdetect", "stpwmt"):
     p = os.path.join(dev, n)
     if os.path.lexists(p): os.unlink(p)
     os.symlink(os.ttyname(s), p)
-r = subprocess.run(["qemu-aarch64-static", binp, "-p", fw, "--devdir", dev, "--state", st, "--wait", "20"], capture_output=True, text=True)
+qemu = os.environ.get("QEMU_AARCH64", "qemu-aarch64")
+r = subprocess.run([qemu, binp, "-p", fw, "--devdir", dev, "--state", st, "--wait", "20"], capture_output=True, text=True)
 print("parent rc", r.returncode); print(r.stderr[-1500:])
 def txrx(cmd):
     os.write(m, cmd.encode()); out = b""; t = time.time()

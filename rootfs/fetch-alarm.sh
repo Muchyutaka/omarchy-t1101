@@ -1,14 +1,37 @@
-#!/bin/bash
-# Download the generic Arch Linux ARM aarch64 root tarball and verify it (md5 + GPG signature of the
-# "Arch Linux ARM Build System" key 68B3537F39A313B3E574D06777193F152BDBE6A6), into <repo>/work/rootfs/dl.
-# Commands as recorded in the project's poc/NOTES.md (2026-10-27). "latest" moves: you will get a newer tarball.
-# If --recv-keys fails on your default keyserver, add e.g. --keyserver hkps://keyserver.ubuntu.com (not what the notes used).
+#!/usr/bin/env bash
+# Fetch and authenticate the pinned Arch Linux ARM aarch64 bootstrap archive.
 set -euo pipefail
-REPO=$(cd "$(dirname "$0")/.." && pwd)
-W=$REPO/work/rootfs/dl; mkdir -p "$W"; cd "$W"
-T=ArchLinuxARM-aarch64-latest.tar.gz
-for f in $T $T.md5 $T.sig; do [ -s "$f" ] || curl -fLO "http://os.archlinuxarm.org/os/$f"; done
-[ "$(md5sum < $T | cut -d' ' -f1)" = "$(cut -d' ' -f1 $T.md5)" ] && echo "md5 OK" || { echo "md5 MISMATCH" >&2; exit 1; }
-export GNUPGHOME=$W/gnupg; mkdir -p -m 700 "$GNUPGHOME"
-gpg --recv-keys 68B3537F39A313B3E574D06777193F152BDBE6A6
-gpg --verify $T.sig $T
+
+REPO=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+DL=${ROOTFS_DL_DIR:-$REPO/work/rootfs/dl}
+BASE=${ALARM_BASE:-https://ca.us.mirror.archlinuxarm.org/os}
+ARCHIVE=ArchLinuxARM-aarch64-latest.tar.gz
+EXPECTED_SHA256=42a4eeaa038994ffd31fa173256ef2f0ef511358eeb41b9ea1f8626391b9b319
+KEY=$REPO/rootfs/keys/archlinuxarm-build-system.asc
+
+mkdir -p "$DL"
+cd "$DL"
+for suffix in '' .md5 .sig; do
+  file=$ARCHIVE$suffix
+  if [[ ! -s $file ]]; then
+    curl --fail --location --retry 4 --retry-all-errors --connect-timeout 30 \
+      --output "$file" "$BASE/$file"
+  fi
+done
+
+printf '%s  %s\n' "$EXPECTED_SHA256" "$ARCHIVE" | sha256sum --check --status || {
+  echo "SHA-256 mismatch for $DL/$ARCHIVE" >&2
+  exit 1
+}
+md5sum --check "$ARCHIVE.md5"
+
+GNUPGHOME=$(mktemp -d "${TMPDIR:-/tmp}/t1101-alarm-gpg.XXXXXX")
+trap 'rm -rf "$GNUPGHOME"' EXIT
+chmod 0700 "$GNUPGHOME"
+gpg --homedir "$GNUPGHOME" --batch --import "$KEY" >/dev/null
+status=$(gpg --homedir "$GNUPGHOME" --batch --status-fd=1 --verify "$ARCHIVE.sig" "$ARCHIVE" 2>/dev/null)
+awk '$2 == "VALIDSIG" && ($3 == "68B3537F39A313B3E574D06777193F152BDBE6A6" || $NF == "68B3537F39A313B3E574D06777193F152BDBE6A6") { found=1 } END { exit !found }' <<<"$status" || {
+  echo "ALARM signature was not made by pinned key 68B3537F39A313B3E574D06777193F152BDBE6A6" >&2
+  exit 1
+}
+echo "Verified $ARCHIVE (sha256=$EXPECTED_SHA256; Arch Linux ARM signing key 68B3537F39A313B3E574D06777193F152BDBE6A6)"

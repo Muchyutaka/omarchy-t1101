@@ -1,2 +1,8 @@
 hf_manager.ko
+line_hall.ko
+mtk-afe-external.ko
+mtk-mbox.ko
+mtk_rpmsg_mbox.ko
+mtk_tinysys_ipi.ko
+scp.ko
 sensorhub.ko

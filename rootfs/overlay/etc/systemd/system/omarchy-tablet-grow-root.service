@@ -1,0 +1,13 @@
+[Unit]
+Description=Grow the Omarchy root filesystem to the Main userdata partition
+After=local-fs.target
+Before=multi-user.target
+ConditionPathExists=!/var/lib/omarchy-tablet/rootfs-grown
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/omarchy-tablet-grow-root
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

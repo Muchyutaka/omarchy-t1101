@@ -1,4 +1,3 @@
-middle_misc_v.ko
 mtk-ssc.ko
 mtk_battery_oc_throttling.ko
 mtk_low_battery_throttling.ko
@@ -29,3 +28,17 @@ mtk_cm_ipi.ko
 mtk_cm_mgr.ko
 mtk_cm_mgr_mt6789.ko
 spmtwam.ko
+thermal-generic-adc.ko
+thermal_trace.ko
+rps_perf.ko
+ccmni.ko
+ccci_util_lib.ko
+ccci_auxadc.ko
+transsion_tranlog.ko
+ccci_md_all.ko
+md_cooling_all.ko
+charger_cooling.ko
+backlight_cooling.ko
+mtk_cpu_power_throttling.ko
+mtk_gpu_power_throttling.ko
+mtk_md_power_throttling.ko

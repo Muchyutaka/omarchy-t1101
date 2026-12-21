@@ -9,8 +9,11 @@ set -euo pipefail
 REPO=$(cd "$(dirname "$0")/.." && pwd)
 TAB=$REPO/tools/tablet
 HOST=${TABLET_ADDRESS:-172.16.42.1}
-SO=(-o ConnectTimeout=5 -o BatchMode=yes -o HostKeyAlias=172.16.42.1 -i "${TABLET_SSH_KEY:-$HOME/.ssh/omarchy-tablet_ed25519}"
-    -o UserKnownHostsFile="${TABLET_KNOWN_HOSTS:-$HOME/.ssh/omarchy-tablet_known_hosts}")
+DEFAULT_KEY=$(dirname -- "$REPO")/work/keys/omarchy-tablet_ed25519
+[[ -f $DEFAULT_KEY ]] || DEFAULT_KEY=$HOME/.ssh/omarchy-tablet_ed25519
+SO=(-o ConnectTimeout=5 -o BatchMode=yes -o HostKeyAlias=172.16.42.1 -o StrictHostKeyChecking=accept-new
+    -i "${TABLET_SSH_KEY:-$DEFAULT_KEY}"
+    -o UserKnownHostsFile="${TABLET_KNOWN_HOSTS:-$HOME/.ssh/known_hosts}")
 "$TAB" 'mkdir -p /opt/omarchy-tablet'
 STAGE=$("$TAB" 'mktemp -d /opt/omarchy-tablet/.deploy.XXXXXXXX')
 [[ $STAGE == /opt/omarchy-tablet/.deploy.* ]] || exit 1

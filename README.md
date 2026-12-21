@@ -1,48 +1,44 @@
-<h1 align="center">Omarchy on the TECNO MegaPad 11 (T1101)</h1>
+# Omarchy on the TECNO MegaPad 11 (T1101)
 
-<p align="center"><b>Arch Linux ARM + Omarchy with the stock Android 12 GKI 5.10.237 vendor stack</b></p>
+**Target:** Arch Linux ARM with Omarchy 4.6.1 on Main, using the stock Android 12 GKI 5.10.237 kernel and vendor modules. ROM 2 / HyperOS is to remain untouched.
 
-This repository ports the Omarchy-on-Android-tablet boot architecture to the TECNO MegaPad 11 (T1101, MT6789/MT8781). It is adapted from [`snowopsdev/omarchy-iplay50-mini-pro`](https://github.com/snowopsdev/omarchy-iplay50-mini-pro), MIT licensed and preserved under `LICENSE` / `LICENSING.md`.
+This repository adapts the boot architecture of [`snowopsdev/omarchy-iplay50-mini-pro`](https://github.com/snowopsdev/omarchy-iplay50-mini-pro). The MIT attribution is retained in `LICENSE` and `LICENSING.md`. IPlay-specific instructions and hardware files are not validated for this device; consult only the T1101 safety/build docs until the audit is complete.
 
-## Safety model
+## Safety status
 
-- The Linux installation targets **Main** under Morpheus by using `m2_boot`, `m2_userdata`, and shared `init_boot_b`.
-- It does **not** modify `m2_super`, `m2_vendor_boot`, `m2_dtbo`, `m2_metadata`, or Morpheus/vbmeta partitions.
-- ROM 2 / HyperOS is left untouched.
-- No flashing scripts are run against a device by this repository build stage.
-- Live partition backups and preflight checks are mandatory before any later flash step.
+- **No device flashing or hardware validation has occurred in this work session.** No tablet is connected.
+- Before any future write, run `boot/preflight-and-backup.sh` and retain its output off-device.
+- From ROM2/fastboot, the planned targets are `m2_boot`, `m2_userdata`, and shared `init_boot_b` only, after checking live partition names, sizes, slots, and hashes.
+- Never write `m2_super`, `m2_vendor_boot`, `m2_dtbo`, `m2_metadata`, `m2_vbmeta*`, Morpheus LK, `preloader`, or any other shared partition. Keep HyperOS and all other A/B partitions untouched.
+- The current `m2_super` metadata evidence is unresolved. The new port does not write or depend on `m2_super` while booting from ROM2.
 
-## Kernel baseline
+See [`docs/T1101-SAFETY.md`](docs/T1101-SAFETY.md) before any device-side step. Do not flash based on archived/reference notes.
 
-- Android 12 GKI 5.10.237
-- Google build `14119954`
-- common commit `f82f7360927ec011a4510c0e503d1aafd6d10df9`
-- branch `common-android12-5.10-2025-06`
-- clang r416183b / clang 12.0.5
-- `.scmversion=-android12-9-00014-gf82f7360927e`
-- `BUILD_NUMBER=14119954`
-- stock banner timestamp: `Wed Sep 17 09:13:52 UTC 2025`
-- stock `Image` is verified byte-identical to Google's CI artifact for build 14119954
+## Verified build baseline
 
-## Build outputs
+- Device: TECNO MegaPad 11, T1101, MediaTek MT6789/MT8781.
+- Kernel: Android common GKI 5.10.237, build `14119954`, common revision `f82f7360927ec011a4510c0e503d1aafd6d10df9`, clang `r416183b`.
+- The rebuilt kernel passed the stock ABI comparison: 7,261 symbols identical; all 2,336 vendor-module oracle symbols matched.
+- Kernel GitHub Actions run `50733097321` completed successfully. Its verified artifact was downloaded locally to `../work/kernel-artifact/`.
+- The ALARM bootstrap archive has been downloaded and verified against SHA-256, MD5, and the pinned Arch Linux ARM signing-key fingerprint. Omarchy 4.6.1 packages/signing key were inspected; the rootfs workflow is being validated.
 
-GitHub Actions builds:
+## Builds and outputs
 
-- embedded-stage0 kernel `boot.img` for T1101
-- raw stage1 cpio for `init_boot_b` / shared `init_boot_b`
-- stock rollback `boot.img`
-- ABI / CRC verification reports
-- SHA-256 manifests
+Builds must run in GitHub Actions; do not build the kernel, root filesystem, or connectivity binaries on the tablet.
 
-## Repository layout
+- `.github/workflows/kernel.yml` builds the GKI kernel, boot image, and initramfs artifacts.
+- `.github/workflows/rootfs.yml` builds static MediaTek connectivity helpers and the Omarchy 4.6.1 aarch64 root filesystem.
+- Rootfs image generation disables ext4 `orphan_file` and `metadata_csum_seed`, which are not supported by this 5.10 kernel.
+- Proprietary vendor modules, firmware, and `super.img` are not published or bundled.
 
-- `kernel/` - pinned GKI rebuild and ABI verification
-- `initramfs/` - stage0/stage1 rescue chain
-- `boot/` - Android boot-image and read-only preflight/backup tools
-- `rootfs/` - ALARM and Omarchy root filesystem
-- `docs/` - T1101 adaptation notes
-- `tools/` - desktop USB/SSH helpers
+The workflows are under validation. No rootfs or final transfer artifact should be treated as ready until the Actions run succeeds and its checksums and image metadata are reviewed.
 
-## Status
+## Repository map
 
-Repository and workflow setup is in progress. Device flashing is blocked until the T1101 is connected and live `m2_*` preflight, backups, and Morpheus slot state are verified.
+- `kernel/` — pinned GKI rebuild and ABI verification.
+- `initramfs/` — embedded stage0 and stage1 boot/rescue chain.
+- `boot/` — Android boot-image tools and read-only preflight/backup script.
+- `rootfs/` — ALARM extraction, Omarchy installation, image creation, and T1101 vendor-module bring-up.
+- `connectivity/` — authenticated static helper build and MediaTek Wi-Fi/Bluetooth scripts.
+- `docs/` — build and T1101 safety status; older carryover docs require review.
+- `tools/` — USB and SSH host utilities.

@@ -2,7 +2,7 @@
 Description=Omarchy tablet vendor hardware bring-up (modules, Wi-Fi, Bluetooth)
 DefaultDependencies=no
 After=local-fs.target systemd-udevd.service
-Before=network-pre.target bluetooth.service wpa_supplicant@wlan0.service sysinit.target
+Before=network-pre.target bluetooth.service wpa_supplicant@wlan0.service sysinit.target systemd-zram-setup@zram0.service
 Wants=network-pre.target
 
 [Service]

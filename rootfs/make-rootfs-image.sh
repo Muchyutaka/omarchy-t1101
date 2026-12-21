@@ -1,17 +1,50 @@
-#!/bin/bash
-# Build work/rootfs/out/rootfs.ext4 (raw, default 4 GiB) + rootfs.sparse.img from work/rootfs/tree, preserving the
-# fakeroot ownership. (Adapted from the project's poc/make-rootfs-image.sh: paths; img2simg taken from $IMG2SIMG or PATH.)
+#!/usr/bin/env bash
+# Create a T1101-compatible ext4 filesystem and Android sparse image from work/rootfs/tree.
 set -euo pipefail
-REPO=$(cd "$(dirname "$0")/.." && pwd)
-W=$REPO/work/rootfs
-SIZE=${SIZE:-4G}
+
+HERE=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+REPO=$(cd -- "$HERE/.." && pwd)
+WORK=${ROOTFS_WORK_DIR:-$REPO/work/rootfs}
+TREE=${ROOTFS_TREE_DIR:-$WORK/tree}
+OUT=${ROOTFS_OUT_DIR:-$WORK/out}
+SIZE=${ROOTFS_SIZE:-16G}
 IMG2SIMG=${IMG2SIMG:-img2simg}
-mkdir -p "$W/out"
-rm -f "$W/out/rootfs.ext4" "$W/out/rootfs.sparse.img"
-cd "$W"
-# orphan_file (default in e2fsprogs >= 1.47) is unsupported by the 5.10 kernel -> disable explicitly
-fakeroot -i state.db -- mke2fs -q -t ext4 -b 4096 -L omarchy-root -m 1 \
-	-O ^orphan_file,^metadata_csum_seed -E root_owner=0:0,lazy_itable_init=1,lazy_journal_init=1 \
-	-d "$PWD/tree" "$W/out/rootfs.ext4" "$SIZE"
-"$IMG2SIMG" "$W/out/rootfs.ext4" "$W/out/rootfs.sparse.img"
-ls -ls "$W/out/rootfs.ext4" "$W/out/rootfs.sparse.img"
+
+[[ $EUID -eq 0 ]] || { echo "make-rootfs-image.sh must run as root" >&2; exit 1; }
+[[ -f $TREE/usr/lib/systemd/systemd && -f $TREE/etc/omarchy-tablet-release ]] || {
+  echo "Target root tree is missing systemd or T1101 configuration: $TREE" >&2
+  exit 1
+}
+command -v mke2fs >/dev/null
+command -v e2fsck >/dev/null
+command -v "$IMG2SIMG" >/dev/null
+mkdir -p "$OUT"
+RAW=$OUT/omarchy-t1101-rootfs.ext4
+SPARSE=$OUT/omarchy-t1101-rootfs.sparse.img
+rm -f "$RAW" "$SPARSE"
+
+# Android GKI 5.10 does not support newer ext4 orphan_file / metadata_csum_seed
+# features. Preserve numeric ownership/capabilities from the root tree.
+mke2fs -q -t ext4 -b 4096 -L omarchy-root -m 1 \
+  -O ^orphan_file,^metadata_csum_seed \
+  -E root_owner=0:0,lazy_itable_init=1,lazy_journal_init=1 \
+  -d "$TREE" "$RAW" "$SIZE"
+e2fsck -fn "$RAW"
+"$IMG2SIMG" "$RAW" "$SPARSE"
+
+raw_bytes=$(stat -c %s "$RAW")
+sparse_bytes=$(stat -c %s "$SPARSE")
+(( sparse_bytes > 0 && sparse_bytes < raw_bytes )) || {
+  echo "Sparse conversion did not reduce the image: raw=$raw_bytes sparse=$sparse_bytes" >&2
+  exit 1
+}
+
+{
+  echo "Filesystem label: $(blkid -s LABEL -o value "$RAW")"
+  echo "Filesystem type: $(blkid -s TYPE -o value "$RAW")"
+  echo "Raw bytes: $raw_bytes"
+  echo "Android sparse bytes: $sparse_bytes"
+  echo "Rootfs format: ext4; features omit orphan_file and metadata_csum_seed"
+} >"$OUT/IMAGE-METADATA.txt"
+(cd "$OUT" && sha256sum omarchy-t1101-rootfs.ext4 omarchy-t1101-rootfs.sparse.img IMAGE-METADATA.txt > SHA256SUMS)
+ls -lh "$RAW" "$SPARSE" "$OUT/IMAGE-METADATA.txt" "$OUT/SHA256SUMS"

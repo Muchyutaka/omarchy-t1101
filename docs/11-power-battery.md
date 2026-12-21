@@ -1,3 +1,5 @@
+> **UNVERIFIED CARRYOVER — NOT T1101 INSTRUCTIONS.** These charger, battery, and sleep measurements are from another device and are not validated for TECNO T1101. See [`T1101-SAFETY.md`](T1101-SAFETY.md).
+
 # 11 - Power, charging and battery
 
 What the battery gauge, charger and sleep paths do on this tablet under the stock

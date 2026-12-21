@@ -1,40 +1,59 @@
-#!/bin/bash
-# boot/unpack-firmware.sh <iPlay50_mini_Pro_*.zip>: extract and unpack the vendor firmware package for reference.
-# Output in <repo>/work/firmware/ (same layout the project used):
-#   extract/                 boot.img vendor_boot.img dtbo.img vbmeta*.img lk.img preloader + scatter files
-#   unpack-boot/             unpack_bootimg output (kernel, ramdisk) + mkbootimg-args.txt
-#   unpack-vendor_boot/      vendor_ramdisk00, dtb, bootconfig ...
-#   work-boot-kernel/Image, work-boot-ramdisk/ramdisk.cpio, work-vendor-ramdisk/vendor_ramdisk.cpio
-#   vendor-ramdisk-list.txt  listing of the vendor ramdisk (nothing executed)
-# Scripted from the commands in the project's firmware/NOTES.md. The real zip was deleted after extraction there, so this
-# script was only tested (2026-10-30) on a stand-in zip holding the same extracted files under one folder.
-#
-# NOTE: the 2026-03-02 package (iPlay50_mini_Pro_V1.0_20260302) carries kernel 5.10.177 (ab10731447) and
-# matching vendor modules. The project's tablet ran 5.10.149 (ab9703858). The notes record no flash of anything from it;
-# it is reference material (partition table, boot header values, ramdisk layout for the test harness).
+#!/usr/bin/env bash
+# Extract T1101 stock boot/vendor_boot/dtbo images for local inspection only.
+# Usage: boot/unpack-firmware.sh <TECNO-T1101-ROM.zip>
+# No command in this script flashes, modifies, or publishes firmware.
 set -euo pipefail
-ZIP=${1:?usage: unpack-firmware.sh <firmware.zip>}
-REPO=$(cd "$(dirname "$0")/.." && pwd)
-W=$REPO/work/firmware
-U=${UNPACK_BOOTIMG:-$REPO/work/mkbootimg/unpack_bootimg.py}
-mkdir -p "$W/extract"
-unzip -j -o "$ZIP" '*/boot.img' '*/vendor_boot.img' '*/dtbo.img' '*/vbmeta.img' '*/vbmeta_system.img' \
-	'*/vbmeta_vendor.img' '*/lk.img' '*/preloader_tb8781p1_64.bin' '*/MT6789_Android_scatter.xml' \
-	'*/MT6789_Android_scatter.txt' '*/scatter_checksum.xml' -d "$W/extract" \
-|| unzip -j -o "$ZIP" boot.img vendor_boot.img dtbo.img vbmeta.img vbmeta_system.img vbmeta_vendor.img lk.img \
-	preloader_tb8781p1_64.bin MT6789_Android_scatter.xml MT6789_Android_scatter.txt scatter_checksum.xml -d "$W/extract"
-(cd "$W/extract" && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt)
-cd "$W"
-mkdir -p unpack-boot
-python3 -I "$U" --boot_img extract/boot.img --out unpack-boot > unpack-boot/info.txt
-python3 -I "$U" --boot_img extract/boot.img --out unpack-boot --format mkbootimg > unpack-boot/mkbootimg-args.txt
-python3 -I "$U" --boot_img extract/vendor_boot.img --out unpack-vendor_boot
-mkdir -p work-boot-kernel work-boot-ramdisk work-vendor-ramdisk
-gzip -dc unpack-boot/kernel > work-boot-kernel/Image
-lz4 -dc unpack-boot/ramdisk > work-boot-ramdisk/ramdisk.cpio
-lz4 -dc unpack-vendor_boot/vendor_ramdisk00 > work-vendor-ramdisk/vendor_ramdisk.cpio
-bsdtar -tf work-vendor-ramdisk/vendor_ramdisk.cpio > vendor-ramdisk-list.txt
-echo "boot.img header:   $(cat unpack-boot/mkbootimg-args.txt)"
-echo "firmware kernel:   $(strings work-boot-kernel/Image | grep -m1 '^Linux version 5' | cut -c1-80)"
-echo "vendor module vermagic: $(grep -a -o -m1 'vermagic=5\.10\.[0-9a-z.-]*' work-vendor-ramdisk/vendor_ramdisk.cpio)"
-echo "Compare with your tablet's running kernel (uname -r). Only 5.10.149-...-ab9703858 is what this project rebuilt."
+ZIP=${1:?usage: unpack-firmware.sh <TECNO-T1101-ROM.zip>}
+REPO=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+WORK=$REPO/work/firmware-t1101
+UNPACK=${UNPACK_BOOTIMG:-$REPO/work/mkbootimg/unpack_bootimg.py}
+[[ -f $ZIP && -f $UNPACK ]] || { echo "Missing stock zip or unpack_bootimg.py" >&2; exit 1; }
+for cmd in python3 bsdtar gzip lz4 strings; do
+  command -v "$cmd" >/dev/null || { echo "Missing tool: $cmd" >&2; exit 1; }
+done
+mkdir -p "$WORK/images"
+
+python3 -I - "$ZIP" "$WORK/images" <<'PY'
+from pathlib import Path
+import sys
+import zipfile
+
+archive, out = Path(sys.argv[1]), Path(sys.argv[2])
+wanted = {"boot.img", "vendor_boot.img", "dtbo.img", "init_boot.img"}
+with zipfile.ZipFile(archive) as zf:
+    found = {}
+    for info in zf.infolist():
+        base = Path(info.filename).name
+        if base in wanted and not info.is_dir():
+            if base in found:
+                raise SystemExit(f"Ambiguous {base} entries in stock zip: {found[base]} and {info.filename}")
+            found[base] = info.filename
+    for required in ("boot.img", "vendor_boot.img"):
+        if required not in found:
+            raise SystemExit(f"Required T1101 image not found in zip: {required}")
+    for base, member in found.items():
+        with zf.open(member) as src, (out / base).open("wb") as dst:
+            while block := src.read(1024 * 1024):
+                dst.write(block)
+        print(f"extracted {member} -> {out / base}")
+PY
+
+mkdir -p "$WORK/unpack-boot" "$WORK/unpack-vendor-boot"
+python3 -I "$UNPACK" --boot_img "$WORK/images/boot.img" --out "$WORK/unpack-boot" \
+  >"$WORK/unpack-boot/info.txt"
+python3 -I "$UNPACK" --boot_img "$WORK/images/vendor_boot.img" --out "$WORK/unpack-vendor-boot"
+mkdir -p "$WORK/kernel" "$WORK/ramdisk" "$WORK/vendor-ramdisk"
+gzip -dc "$WORK/unpack-boot/kernel" >"$WORK/kernel/Image"
+if [[ -s $WORK/unpack-boot/ramdisk ]]; then
+  lz4 -dc "$WORK/unpack-boot/ramdisk" >"$WORK/ramdisk/ramdisk.cpio"
+fi
+if [[ -s $WORK/unpack-vendor-boot/vendor_ramdisk00 ]]; then
+  lz4 -dc "$WORK/unpack-vendor-boot/vendor_ramdisk00" >"$WORK/vendor-ramdisk/vendor_ramdisk.cpio"
+  bsdtar -tf "$WORK/vendor-ramdisk/vendor_ramdisk.cpio" >"$WORK/vendor-ramdisk-list.txt"
+fi
+{
+  echo "Stock T1101 ROM archive: $ZIP"
+  sha256sum "$WORK/images"/*.img
+  strings "$WORK/kernel/Image" | grep -m1 '^Linux version 5' || true
+} | tee "$WORK/summary.txt"
+echo "Inspection files are private local work files under $WORK; do not publish vendor firmware."

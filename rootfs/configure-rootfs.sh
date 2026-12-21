@@ -1,0 +1,163 @@
+#!/usr/bin/env bash
+# Configure the installed ALARM + Omarchy tree for the T1101 Android/GKI boot chain.
+set -euo pipefail
+
+ROOT=${1:?usage: configure-rootfs.sh <root-tree> <repository>}
+REPO=${2:?usage: configure-rootfs.sh <root-tree> <repository>}
+[[ $EUID -eq 0 ]] || { echo "configure-rootfs.sh must run as root" >&2; exit 1; }
+[[ -d $ROOT/usr/share/omarchy && -x $ROOT/usr/bin/pacman ]] || {
+  echo "Target tree is not a configured Arch Linux ARM + Omarchy root: $ROOT" >&2
+  exit 1
+}
+
+chroot_target() { chroot "$ROOT" "$@"; }
+
+# The factory account has a public default password in the ALARM tarball. Linux
+# boots from Main only; keep it unavailable and use the explicit root SSH key.
+chroot_target /usr/bin/passwd --lock root >/dev/null
+chroot_target /usr/bin/passwd --lock alarm >/dev/null
+chroot_target /usr/bin/usermod --shell /usr/bin/nologin alarm
+chroot_target /usr/bin/groupadd --force audio
+chroot_target /usr/bin/groupadd --force video
+chroot_target /usr/bin/groupadd --force input
+chroot_target /usr/bin/groupadd --force render
+chroot_target /usr/bin/groupadd --force seat
+chroot_target /usr/bin/groupadd --force wheel
+chroot_target /usr/bin/useradd --create-home --uid 1001 --user-group \
+  --groups wheel,video,render,input,audio,seat --shell /usr/bin/bash hypr
+chroot_target /usr/bin/passwd --lock hypr >/dev/null
+
+# Omarchy is a single-user tablet image. Autologin is intentional, so seed the
+# shipped configuration without a lock screen until the owner sets a password.
+install -d -m 0750 "$ROOT/etc/sudoers.d"
+chown 0:0 "$ROOT/etc/sudoers.d"
+cat >"$ROOT/etc/sudoers.d/10-omarchy-tablet" <<'EOF'
+hypr ALL=(ALL:ALL) NOPASSWD: ALL
+EOF
+chmod 0440 "$ROOT/etc/sudoers.d/10-omarchy-tablet"
+chroot_target /usr/bin/visudo -c -f /etc/sudoers.d/10-omarchy-tablet
+
+install -d -m 0755 "$ROOT/etc/ssh/sshd_config.d"
+install -d -m 0700 "$ROOT/root/.ssh"
+install -m 0600 "$REPO/rootfs/authorized_keys/omarchy-tablet.pub" "$ROOT/root/.ssh/authorized_keys"
+chown 0:0 "$ROOT/root/.ssh" "$ROOT/root/.ssh/authorized_keys"
+install -m 0644 "$REPO/rootfs/overlay/etc/ssh/sshd_config.d/10-omarchy-tablet.conf" \
+  "$ROOT/etc/ssh/sshd_config.d/10-omarchy-tablet.conf"
+
+printf '%s\n' omarchy-tablet >"$ROOT/etc/hostname"
+cat >"$ROOT/etc/hosts" <<'EOF'
+127.0.0.1 localhost
+::1       localhost
+127.0.1.1 omarchy-tablet
+EOF
+if ! grep -q '^en_US.UTF-8 UTF-8$' "$ROOT/etc/locale.gen"; then
+  printf '%s\n' 'en_US.UTF-8 UTF-8' >>"$ROOT/etc/locale.gen"
+fi
+printf '%s\n' 'LANG=en_US.UTF-8' >"$ROOT/etc/locale.conf"
+chroot_target /usr/bin/locale-gen
+
+# Arch Linux ARM's resolv.conf points at resolved's non-stub file. Omarchy uses
+# systemd-resolved's loopback stub, while NetworkManager owns wlan0.
+rm -f "$ROOT/etc/resolv.conf"
+ln -s ../run/systemd/resolve/stub-resolv.conf "$ROOT/etc/resolv.conf"
+install -d -m 0755 "$ROOT/etc/NetworkManager/conf.d"
+cat >"$ROOT/etc/NetworkManager/conf.d/20-omarchy-tablet-usb.conf" <<'EOF'
+[main]
+dns=systemd-resolved
+
+# The configfs gadget keeps the initramfs USB debug link across switch_root.
+# Leave that fixed-address link and vendor virtual interfaces outside NM.
+[keyfile]
+unmanaged-devices=mac:02:a1:b2:c3:d4:01;mac:02:a1:b2:c3:d4:11;interface-name:wlan1;interface-name:p2p0;interface-name:ap0;interface-name:dummy0;interface-name:ifb0;interface-name:ifb1
+EOF
+
+install -d -m 0755 "$ROOT/etc/systemd/journald.conf.d" \
+  "$ROOT/etc/systemd/system" "$ROOT/etc/systemd/system/sshd.service.d" \
+  "$ROOT/etc/systemd/system/greetd.service.d" \
+  "$ROOT/etc/systemd/system/systemd-zram-setup@.service.d" \
+  "$ROOT/etc/sysctl.d" "$ROOT/usr/local/sbin" "$ROOT/opt/omarchy-tablet"
+install -m 0755 "$REPO/rootfs/overlay/usr/local/sbin/omarchy-tablet-grow-root" \
+  "$ROOT/usr/local/sbin/omarchy-tablet-grow-root"
+install -m 0644 "$REPO/rootfs/overlay/etc/systemd/journald.conf.d/10-persistent.conf" \
+  "$ROOT/etc/systemd/journald.conf.d/10-persistent.conf"
+install -m 0644 "$REPO/rootfs/onboard/90-omarchy-quiet.conf" "$ROOT/etc/sysctl.d/90-omarchy-quiet.conf"
+
+# Move the vendor bring-up scripts and generated connectivity helpers into the
+# target. No vendor firmware or proprietary .ko files are copied into the image.
+for f in "$REPO"/rootfs/onboard/*.sh; do
+  install -m 0755 "$f" "$ROOT/opt/omarchy-tablet/${f##*/}"
+done
+for f in "$REPO"/rootfs/onboard/*.list; do
+  install -m 0644 "$f" "$ROOT/opt/omarchy-tablet/${f##*/}"
+done
+for f in "$REPO"/connectivity/scripts/*.sh; do
+  install -m 0755 "$f" "$ROOT/opt/omarchy-tablet/${f##*/}"
+done
+install -m 0755 "$REPO/connectivity/out/mtk-wmt-init" "$ROOT/opt/omarchy-tablet/mtk-wmt-init"
+install -m 0755 "$REPO/connectivity/out/mtk-bt-bridge" "$ROOT/opt/omarchy-tablet/mtk-bt-bridge"
+install -m 0644 "$REPO/rootfs/onboard/omarchy-hw.service" \
+  "$ROOT/etc/systemd/system/omarchy-hw.service"
+
+install -m 0755 "$REPO/initramfs/initramfs-src/bin/usb-gadget" "$ROOT/usr/local/sbin/omarchy-usb-gadget"
+install -m 0644 "$REPO/rootfs/overlay/etc/systemd/system/omarchy-usb-gadget.service" \
+  "$ROOT/etc/systemd/system/omarchy-usb-gadget.service"
+install -m 0644 "$REPO/rootfs/overlay/etc/systemd/system/omarchy-tablet-grow-root.service" \
+  "$ROOT/etc/systemd/system/omarchy-tablet-grow-root.service"
+install -m 0644 "$REPO/rootfs/overlay/etc/systemd/system/omarchy-tablet-ssh-hostkeys.service" \
+  "$ROOT/etc/systemd/system/omarchy-tablet-ssh-hostkeys.service"
+install -m 0644 "$REPO/rootfs/overlay/etc/systemd/system/sshd.service.d/10-tablet-hostkeys.conf" \
+  "$ROOT/etc/systemd/system/sshd.service.d/10-tablet-hostkeys.conf"
+install -m 0644 "$REPO/rootfs/overlay/etc/systemd/system/greetd.service.d/10-tablet-charger.conf" \
+  "$ROOT/etc/systemd/system/greetd.service.d/10-tablet-charger.conf"
+install -m 0644 "$REPO/rootfs/overlay/etc/systemd/system/systemd-zram-setup@.service.d/10-tablet-charger.conf" \
+  "$ROOT/etc/systemd/system/systemd-zram-setup@.service.d/10-tablet-charger.conf"
+
+install -d -m 0755 "$ROOT/etc/systemd/system/multi-user.target.wants"
+# Enable services in the offline target, without trying to start services on the
+# builder. The network gadget remains usable if Wi-Fi initialization fails.
+for unit in NetworkManager.service systemd-resolved.service systemd-timesyncd.service sshd.service \
+  bluetooth.service greetd.service cups.socket cups.path avahi-daemon.service docker.socket \
+  systemd-oomd.service power-profiles-daemon.service omarchy-usb-gadget.service omarchy-hw.service \
+  omarchy-tablet-grow-root.service omarchy-tablet-ssh-hostkeys.service; do
+  systemctl --root="$ROOT" enable "$unit"
+done
+for unit in iwd.service systemd-networkd.service systemd-networkd.socket \
+  systemd-networkd-varlink.socket systemd-networkd-varlink-metrics.socket \
+  systemd-networkd-resolve-hook.socket systemd-networkd-wait-online.service; do
+  systemctl --root="$ROOT" disable "$unit" 2>/dev/null || true
+done
+systemctl --root="$ROOT" mask NetworkManager-wait-online.service
+systemctl --root="$ROOT" mask systemd-networkd-wait-online.service
+
+# Set Omarchy's login screen to autologin to the tablet owner; this runs the
+# packaged helper so its greetd/PAM configuration follows Omarchy 4.6.1.
+chroot_target /usr/bin/omarchy-system-login hypr --autologin
+
+# Complete Omarchy's normal first-install user provisioning against /etc/skel.
+# Its iso-chroot context seeds configs but avoids desktop-only retint/IPC work.
+chroot_target /usr/bin/runuser -u hypr -- /usr/bin/env \
+  HOME=/home/hypr USER=hypr LOGNAME=hypr SHELL=/usr/bin/bash \
+  OMARCHY_PATH=/usr/share/omarchy OMARCHY_INSTALL=/usr/share/omarchy/install \
+  OMARCHY_SETUP_CONTEXT=iso-chroot MISE_OFFLINE=1 \
+  PATH=/usr/share/omarchy/bin:/usr/local/sbin:/usr/local/bin:/usr/bin \
+  /usr/bin/omarchy-provision-user --force --first-install
+
+# This first boot is headless with respect to user authentication: no account
+# password is baked into the image, so turn off idle lock/saver until the owner
+# sets a password and opts in. Do not edit the package-owned Omarchy defaults.
+chroot_target /usr/bin/python3 - <<'PY'
+import json
+from pathlib import Path
+p = Path('/home/hypr/.config/omarchy/shell.json')
+data = json.loads(p.read_text())
+data['idle'] = {'screensaver': 0, 'lock': 0}
+p.write_text(json.dumps(data, indent=2) + '\n')
+PY
+chroot_target /usr/bin/chown -R hypr:hypr /home/hypr
+
+# Log a precise package and release inventory for later audit.
+install -d -m 0755 "$ROOT/var/lib/omarchy-tablet"
+chroot_target /usr/bin/pacman -Q >"$ROOT/var/lib/omarchy-tablet/packages.txt"
+printf 'Omarchy 4.6.1 / TECNO T1101\n' >"$ROOT/etc/omarchy-tablet-release"
+chmod 0644 "$ROOT/etc/omarchy-tablet-release" "$ROOT/var/lib/omarchy-tablet/packages.txt"
+echo "Configured T1101 root at $ROOT"

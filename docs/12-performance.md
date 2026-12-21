@@ -1,3 +1,5 @@
+> **UNVERIFIED CARRYOVER — NOT T1101 INSTRUCTIONS.** These measurements and tuning files were made for another device and are not validated for TECNO T1101. See [`T1101-SAFETY.md`](T1101-SAFETY.md).
+
 # 12 - Performance and responsiveness
 
 Measured responsiveness work on the native Omarchy session, 2026-10-29: why the UI felt

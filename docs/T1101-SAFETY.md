@@ -1,35 +1,38 @@
-# TECNO T1101 Morpheus safety model
+# TECNO MegaPad 11 (T1101) / Morpheus safety rules
 
-## Must not change
+**No flashing has been authorized or performed.** These rules are the gate before any future device write. The connected ROM, active slot, partition labels, and partition sizes must be re-read live; old notes are not evidence of the tablet's current state.
 
-When ROM 2 (HyperOS) is running, Main is exposed by `m2_*` names:
+## Required before any write
 
-- `m2_boot`
-- `m2_userdata`
-- `m2_vendor_boot`
-- `m2_dtbo`
-- `m2_metadata`
-- `m2_vbmeta*`
-- `m2_super`
+1. Boot the tablet into ROM 2 / HyperOS with the expected Morpheus LK and root access available.
+2. Run `boot/preflight-and-backup.sh` (host ADB mode) or `boot/preflight-and-backup.sh --local` in rooted Termux.
+3. Copy the complete backup to a second, off-device location, and retain the generated `state.txt`, full `SHA256SUMS`, `preflight.log`, and partition table.
+4. Confirm the ROM2/Morpheus naming and exact live byte sizes for `m2_boot`, `m2_userdata`, and shared `init_boot_b`. Confirm Main is slot `a` and that the Linux root image fits `m2_userdata`.
+5. Resolve the known `m2_super` metadata discrepancy before relying on any super partition access. The T1101 image build does not require writes to `m2_super`.
+6. Review every flashing command against the live partition map. If any name or size differs, stop.
 
-Do not modify the `m2_*` super/vendor/dtbo/metadata/vbmeta partitions. ROM 2 and all `_b` partitions are also out of scope.
+Do not flash while any prerequisite is incomplete. Do not rely on the older IPlay documentation or its `boot_a`/`userdata` commands.
 
-## Linux writes
+## Planned write scope, only after the gate
 
-For a safe staged boot:
+From ROM2/fastboot, the planned Main Linux boot uses:
 
-1. Back up read-only partitions and preflight the live partition table.
-2. Place the uncompressed stage1 newc cpio on shared `init_boot_b`.
-3. Replace the ext4 `m2_userdata` image only after backup and live layout verification.
-4. Replace `m2_boot` last.
+- `m2_userdata` — ext4 Omarchy root filesystem; **this erases the data in that partition**.
+- `init_boot_b` — shared scratch partition containing the raw stage1 newc cpio. It is not ROM2's `m2_init_boot`; verify it is the expected 8 MiB shared partition before writing.
+- `m2_boot` — rebuilt GKI boot image, written last.
 
-Only write `m2_boot`, `m2_userdata`, and `init_boot_b` after live verification. Keep the first successful Linux boots recoverable from fastboot.
+No other partition is in scope. In particular, never write `m2_super`, `m2_vendor_boot`, `m2_dtbo`, `m2_metadata`, `m2_vbmeta*`, `boot_b`, `vendor_boot_b`, `dtbo_b`, `vbmeta*`, `lk`, `preloader`, modem, TEE, NVRAM/NVDATA, logo, persist, or misc. Preserve HyperOS, Morpheus LK, and all other A/B partitions.
 
-## Super layout evidence
+When Linux is booted as Main, Android partition labels may appear under normal names such as `super` and `userdata`. The `m2_*` names are for ROM2/fastboot context; never substitute names without fresh evidence.
 
-The active stock layout observed for T1101:
+## Recovery
 
-- `vendor_a`: `0xfb400000`, `0x3a243000`
-- `vendor_dlkm_a`: `0x135700000`, `0x23b5000`
+The preferred rollback source is the **original stock `boot.img` extracted from the stock TECNO ROM archive**, not an image rebuilt from the stock kernel. Keep a verified copy off-device. A rollback command must target the live Main boot partition name from fastboot and must not touch the Morpheus LK or other shared partitions.
 
-`m2_super` is nonzero but unreadable as liblp metadata in existing reports. Live first-1 MiB dumps and `lpdump.py` are required before any future logical-partition handling.
+No rollback command is supplied here until the live preflight confirms fastboot naming and the device backups are complete.
+
+## Known unresolved evidence
+
+- `m2_super` was nonzero but `lpdump` did not read valid metadata in the prior report. The first-megabyte hash alone is insufficient to identify its contents.
+- The partition table, hashes, active slot, and Morpheus mapping have not been re-captured on the presently connected device.
+- The kernel and root filesystem have not been boot-tested on a T1101 in this work session.

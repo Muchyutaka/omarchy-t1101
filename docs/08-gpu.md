@@ -1,3 +1,5 @@
+> **UNVERIFIED CARRYOVER — NOT T1101 INSTRUCTIONS.** The GPU/video experiments below describe another device/software stack and are not validated for TECNO T1101. See [`T1101-SAFETY.md`](T1101-SAFETY.md).
+
 # 08 — GPU: Hyprland compositor on the Mali-G57 (Zink + PanVK/kbase)
 
 The desktop compositor (Hyprland) renders on the GPU through Mesa's Zink

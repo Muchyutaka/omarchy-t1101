@@ -1,0 +1,11 @@
+[Unit]
+Description=Generate unique SSH server host keys on this T1101
+Before=sshd.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/ssh-keygen -A
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

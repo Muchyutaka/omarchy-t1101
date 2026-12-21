@@ -7,8 +7,8 @@ Before=systemd-networkd.service
 
 [Service]
 Type=simple
-# IP address is configured by systemd-networkd (10-usb-gadget.network); the initramfs gadget is adopted, not torn down.
-Environment=USB_GADGET_NET=0
+# The initramfs gadget is adopted, not torn down; the watcher configures its fixed IP.
+Environment=USB_GADGET_NET=1
 ExecStart=/usr/local/sbin/omarchy-usb-gadget watch
 Restart=always
 RestartSec=3

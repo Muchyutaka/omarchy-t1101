@@ -2,14 +2,14 @@
 # setup.sh: fresh merged tree = our kernel-embedded cpio (built with the STUB reboot helper) + Android vendor ramdisk
 # + generic ramdisk, unpacked in kernel order by sim-overlay.py; insmod/reboot replaced by tracing stubs.
 #   build the stub cpio first:  OUT=$HARNESS_WORK/out REBOOT_HELPER=initramfs/tools/test-harness/stub-rbh python3 -I initramfs/build-initramfs.py
-#   VENDOR_RAMDISK_CPIO / GENERIC_RAMDISK_CPIO: uncompressed cpios (boot/unpack-firmware.sh writes both to work/firmware/)
+#   VENDOR_RAMDISK_CPIO / GENERIC_RAMDISK_CPIO: uncompressed cpios from work/firmware-t1101/.
 # (Adapted from the project's poc/tools/test-harness/setup.sh: paths made configurable.)
 set -euo pipefail
 H=$(cd "$(dirname "$0")" && pwd)
 REPO=$(cd "$H/../../.." && pwd)
 T=${HARNESS_WORK:-$REPO/work/test-harness}
-VR=${VENDOR_RAMDISK_CPIO:-$REPO/work/firmware/work-vendor-ramdisk/vendor_ramdisk.cpio}
-GR=${GENERIC_RAMDISK_CPIO:-$REPO/work/firmware/work-boot-ramdisk/ramdisk.cpio}
+VR=${VENDOR_RAMDISK_CPIO:-$REPO/work/firmware-t1101/vendor-ramdisk/vendor_ramdisk.cpio}
+GR=${GENERIC_RAMDISK_CPIO:-$REPO/work/firmware-t1101/ramdisk/ramdisk.cpio}
 cd "$T"; rm -rf merged; mkdir merged
 python3 -I "$H/../sim-overlay.py" merged out/initramfs-builtin.cpio "$VR" "$GR"
 cd merged; rm omarchy/bin/insmod omarchy/bin/reboot

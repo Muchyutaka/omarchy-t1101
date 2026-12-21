@@ -1,22 +1,182 @@
-#!/bin/bash
-# rootfs/build-rootfs.sh: R1 + R2 of the project's poc/NOTES.md, unprivileged (fakeroot keeps ownership in state.db).
-#   R1  extract the ALARM tarball, dropping the mainline linux-aarch64 kernel/initramfs/dtbs/modules (useless here:
-#       the tablet boots its own GKI kernel and loads the vendor modules from its own partitions)
-#   R2  edit-rootfs.sh: hostname, USB-gadget network + service, key-only sshd with your key, fresh host keys,
-#       persistent journal mirrored to kmsg, fstab root by LABEL=omarchy-root
-# Then: rootfs/make-rootfs-image.sh (R3). Work dir: <repo>/work/rootfs (tree/ is ~2 GB).
+#!/usr/bin/env bash
+# Build the T1101 Arch Linux ARM + Omarchy root tree and ext4/sparse images.
+# Run as root on the x86_64 GitHub runner after connectivity binaries are built.
 set -euo pipefail
-HERE=$(cd "$(dirname "$0")" && pwd)
-REPO=$(cd "$HERE/.." && pwd)
-W=$REPO/work/rootfs
-cd "$W"
-if [ -e .tree-edited ]; then
-	echo "tree/ was already edited (edit-rootfs.sh is NOT idempotent: it appends to fstab, regenerates host keys)." >&2
-	echo "Remove $W/tree, $W/state.db and $W/.tree-edited to start over." >&2; exit 1
+
+HERE=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+REPO=$(cd -- "$HERE/.." && pwd)
+WORK=${ROOTFS_WORK_DIR:-$REPO/work/rootfs}
+DL=${ROOTFS_DL_DIR:-$WORK/dl}
+TREE=${ROOTFS_TREE_DIR:-$WORK/tree}
+OUT=${ROOTFS_OUT_DIR:-$WORK/out}
+ARCHIVE=$DL/ArchLinuxARM-aarch64-latest.tar.gz
+OMARCHY_KEY=$HERE/keys/omarchy.gpg
+OMARCHY_FINGERPRINT=40DFB630FF42BCFFB047046CF0134EE680CAC571
+
+[[ $EUID -eq 0 ]] || { echo "Run with sudo: sudo rootfs/build-rootfs.sh" >&2; exit 1; }
+for cmd in bsdtar chroot mount umount sha256sum mke2fs img2simg; do
+  command -v "$cmd" >/dev/null || { echo "Missing build tool: $cmd" >&2; exit 1; }
+done
+[[ -x $REPO/connectivity/out/mtk-wmt-init && -x $REPO/connectivity/out/mtk-bt-bridge ]] || {
+  echo "Build connectivity/out/mtk-wmt-init and mtk-bt-bridge first" >&2
+  exit 1
+}
+[[ -s $OMARCHY_KEY ]] || { echo "Missing Omarchy signing key: $OMARCHY_KEY" >&2; exit 1; }
+mkdir -p "$WORK" "$OUT"
+
+if [[ ! -s $ARCHIVE ]]; then
+  if [[ -s $REPO/ArchLinuxARM-aarch64-latest.tar.gz ]]; then
+    mkdir -p "$DL"
+    install -m 0644 "$REPO/ArchLinuxARM-aarch64-latest.tar.gz" "$ARCHIVE"
+  else
+    ROOTFS_DL_DIR=$DL "$HERE/fetch-alarm.sh"
+  fi
 fi
-rm -rf tree state.db .tree-edited; mkdir -p tree
-fakeroot -s state.db -- tar --warning=no-unknown-keyword -xpf dl/ArchLinuxARM-aarch64-latest.tar.gz --numeric-owner -C tree \
-	--exclude='./boot/Image*' --exclude='./boot/initramfs-linux.img' --exclude='./boot/dtbs/*' --exclude='./usr/lib/modules/*'
-fakeroot -i state.db -s state.db -- "$HERE/edit-rootfs.sh" "$W/tree" "$REPO"
-: > .tree-edited
-echo "rootfs tree ready: $W/tree   known_hosts line: ${HOSTKEY_DIR:-$REPO/work/rootfs/hostkeys}/known_hosts"
+ROOTFS_DL_DIR=$DL "$HERE/fetch-alarm.sh"
+
+if [[ -e $TREE ]]; then
+  echo "Refusing to overwrite existing tree: $TREE" >&2
+  echo "Move it aside yourself before starting a fresh image build." >&2
+  exit 1
+fi
+mkdir -p "$TREE"
+bsdtar --extract --preserve-permissions --numeric-owner --xattrs \
+  --file "$ARCHIVE" --directory "$TREE"
+
+# qemu-user-binfmt registers the static aarch64 interpreter in the kernel; a
+# failed probe here is much clearer than a later opaque chroot exec format error.
+probe=$(chroot "$TREE" /usr/bin/uname -m 2>&1) || {
+  echo "Cannot execute aarch64 binaries in the target chroot. Enable qemu-aarch64 binfmt first: $probe" >&2
+  exit 1
+}
+[[ $probe == aarch64 ]] || { echo "Expected aarch64 chroot, got: $probe" >&2; exit 1; }
+
+mounted=()
+cleanup_mounts() {
+  local i
+  for ((i=${#mounted[@]}-1; i>=0; i--)); do
+    mountpoint -q "${mounted[i]}" && umount -R "${mounted[i]}" || true
+  done
+}
+trap cleanup_mounts EXIT
+for name in proc sys dev dev/pts; do
+  dest=$TREE/$name
+  mkdir -p "$dest"
+  if ! mountpoint -q "$dest"; then
+    case $name in
+      proc) mount -t proc proc "$dest" ;;
+      sys) mount --rbind /sys "$dest"; mount --make-rslave "$dest" ;;
+      dev) mount --rbind /dev "$dest"; mount --make-rslave "$dest" ;;
+      dev/pts) mount --bind /dev/pts "$dest" ;;
+    esac
+    mounted+=("$dest")
+  fi
+done
+
+# ALARM's initial resolv.conf points into its own systemd-resolved runtime,
+# which does not exist in this build chroot. Restore the stub symlink after sync.
+rm -f "$TREE/etc/resolv.conf"
+install -m 0644 /etc/resolv.conf "$TREE/etc/resolv.conf"
+
+cat >"$TREE/etc/pacman.conf" <<'EOF'
+[options]
+Architecture = aarch64
+CheckSpace
+Color
+ParallelDownloads = 5
+DownloadUser = alpm
+DisableSandbox
+IgnorePkg = linux-aarch64
+SigLevel = Required DatabaseOptional
+LocalFileSigLevel = Optional
+
+[omarchy]
+Server = https://pkgs.omarchy.org/stable/$arch
+
+[core]
+Server = https://arm-stable-mirror.omarchy.org/$arch/$repo
+
+[extra]
+Server = https://arm-stable-mirror.omarchy.org/$arch/$repo
+
+[alarm]
+Server = https://arm-stable-mirror.omarchy.org/$arch/$repo
+EOF
+
+# Bootstrap official ALARM trust from the tarball and add the pinned Omarchy
+# repository key explicitly. All package signatures remain required.
+chroot "$TREE" /usr/bin/pacman-key --init
+chroot "$TREE" /usr/bin/pacman-key --populate archlinuxarm
+install -m 0644 "$OMARCHY_KEY" "$TREE/root/omarchy.gpg"
+chroot "$TREE" /usr/bin/pacman-key --add /root/omarchy.gpg
+chroot "$TREE" /usr/bin/pacman-key --lsign-key "$OMARCHY_FINGERPRINT"
+chroot "$TREE" /usr/bin/pacman -Sy --noconfirm archlinuxarm-keyring omarchy-keyring
+chroot "$TREE" /usr/bin/pacman-key --populate archlinuxarm omarchy
+chroot "$TREE" /usr/bin/pacman -Syu --noconfirm --ignore linux-aarch64
+
+# Pin the desktop runtime to the requested Omarchy release. Its pkg defaults
+# manifest is applied just below, with the two current repository-name aliases
+# resolved explicitly (nvim -> neovim, dotnet-runtime -> dotnet-runtime-bin).
+chroot "$TREE" /usr/bin/pacman -S --needed --noconfirm \
+  omarchy=4.6.1-1 omarchy-settings=4.6.1-1 openssh wpa_supplicant iw
+
+mapfile -t defaults < <(chroot "$TREE" /usr/bin/env OMARCHY_PATH=/usr/share/omarchy \
+  /usr/bin/omarchy-pkg-defaults aarch64)
+packages=()
+declare -A seen=()
+for package in "${defaults[@]}"; do
+  [[ -n $package ]] || continue
+  case $package in
+    nvim) package=neovim ;;
+    dotnet-runtime) package=dotnet-runtime-bin ;;
+  esac
+  [[ -n ${seen[$package]+x} ]] && continue
+  seen[$package]=1
+  packages+=("$package")
+done
+((${#packages[@]} >= 150)) || {
+  echo "Unexpectedly small Omarchy aarch64 package set (${#packages[@]} entries); refusing partial rootfs" >&2
+  exit 1
+}
+printf '%s\n' "${packages[@]}" >"$WORK/omarchy-packages.txt"
+chroot "$TREE" /usr/bin/pacman -S --needed --noconfirm "${packages[@]}"
+
+# Validate exact Omarchy runtime versions and verify the resulting local DB has
+# each package in the resolved architecture manifest.
+chroot "$TREE" /usr/bin/pacman -Q omarchy omarchy-settings | tee "$WORK/omarchy-versions.txt"
+grep -Fxq 'omarchy 4.6.1-1' "$WORK/omarchy-versions.txt"
+grep -Fxq 'omarchy-settings 4.6.1-1' "$WORK/omarchy-versions.txt"
+chroot "$TREE" /usr/bin/pacman -Q >"$WORK/installed-packages.txt"
+while IFS= read -r package; do
+  grep -q "^${package} " "$WORK/installed-packages.txt" || {
+    echo "Expected Omarchy package was not installed: $package" >&2
+    exit 1
+  }
+done <"$WORK/omarchy-packages.txt"
+
+# Remove pacman package payloads from the image but retain repository databases
+# so later online updates can begin with a coherent sync state.
+rm -f "$TREE/var/cache/pacman/pkg"/*
+rm -f "$TREE/root/omarchy.gpg"
+
+# The root package list is useful in the build artifact for audit/reproduction.
+install -d -m 0755 "$TREE/var/lib/omarchy-tablet"
+install -m 0644 "$WORK/omarchy-packages.txt" "$TREE/var/lib/omarchy-tablet/omarchy-packages.txt"
+
+# Omarchy user provisioning must see an aarch64 image build, not the host VM;
+# its own platform-specific user setup is intentionally deferred to first run.
+install -d -m 0755 "$TREE/var/lib/omarchy/image"
+printf 'format=1\nplatform=aarch64\n' >"$TREE/var/lib/omarchy/image/target"
+chmod 0644 "$TREE/var/lib/omarchy/image/target"
+"$HERE/configure-rootfs.sh" "$TREE" "$REPO"
+
+# Do not let mke2fs traverse host-mounted /proc, /sys or /dev trees.
+cleanup_mounts
+mounted=()
+trap - EXIT
+
+# Make the checked-in setup helpers safe for anyone to run directly too.
+"$HERE/make-rootfs-image.sh"
+
+echo "Rootfs build complete: $OUT"
+ls -lh "$OUT"

@@ -1,8 +1,9 @@
-#!/omarchy/bin/busybox sh
+#!/bin/sh
 # wifi-up.sh - bring up MT6789 connsys Wi-Fi from plain Linux userspace (replaces Android wmt_loader + wmt_launcher + wlan_assistant).
 #
-# Run on the tablet as root, with the vendor modules already loaded (wmt_drv, wmt_chrdev_wifi, wlan_drv_gen4m_6789, btif_drv, connadp,
-# connfem, cfg80211) and /vendor mounted (vendor mount step, see docs/05-wifi-bluetooth.md).  Works with busybox sh; `sh wifi-up.sh` also works with any POSIX sh.
+# Run on the tablet as root after the non-Wi-Fi connsys closure is loaded (wmt_drv, btif_drv, connadp,
+# connfem, cfg80211) and /vendor is mounted. Do not preload wmt_chrdev_wifi or wlan_drv_gen4m_6789:
+# this script inserts them only after mtk-wmt-init's loader stage. Works with POSIX sh.
 #
 #   1. checks prerequisites (/dev/wmtdetect, modules, /vendor/firmware/WMT_SOC.cfg)
 #   2. mounts the nvdata partition READ-ONLY (ro,noload: no journal replay, nothing is ever written) at /mnt/vendor/nvdata
@@ -21,7 +22,7 @@
 # NOTE: powering the connsys has been seen to glitch the USB gadget link on other MediaTek ports; if your shell is the NCM/telnet link, run detached:
 #         setsid sh wifi-up.sh > /run/mtk-wmt/wifi-up.out 2>&1 &    and read /run/mtk-wmt/wifi-up.out afterwards.
 # exit codes: 0 wlan0 present, 1 prerequisites, 2 mtk-wmt-init failed, 3 Wi-Fi power-on write failed, 4 wlan0 never appeared
-PATH=/omarchy/bin:/usr/sbin:/usr/bin:/sbin:/bin:$PATH; export PATH
+PATH=/usr/sbin:/usr/bin:/sbin:/bin:$PATH; export PATH
 HERE=$(dirname "$0")
 BIN=${BIN:-$HERE/mtk-wmt-init}
 MODE=${MODE:-1}

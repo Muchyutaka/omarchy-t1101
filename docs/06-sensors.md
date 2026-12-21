@@ -1,3 +1,5 @@
+> **UNVERIFIED CARRYOVER — NOT T1101 INSTRUCTIONS.** This page contains Alldocube/iPlay hardware observations. No sensor/rotation claims here are verified for TECNO T1101. See [`T1101-SAFETY.md`](T1101-SAFETY.md).
+
 # 06 - Sensors: auto-rotation and touch alignment
 
 The tablet's accelerometer is a Silan SC7A20 (`sc7a20_acc`) behind MediaTek's "HF

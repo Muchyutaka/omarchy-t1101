@@ -1,3 +1,5 @@
+> **UNVERIFIED CARRYOVER — NOT T1101 INSTRUCTIONS.** This page contains Alldocube/iPlay audio test results and configs. They are not validated for TECNO T1101. See [`T1101-SAFETY.md`](T1101-SAFETY.md).
+
 # 07 - Audio (built-in speaker and microphone via PipeWire)
 
 The built-in speaker and the built-in microphone work through PipeWire/WirePlumber on the stock vendor

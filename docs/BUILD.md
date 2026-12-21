@@ -1,20 +1,36 @@
-# Build status
+# T1101 build workflow
 
-The target build is Google GKI 5.10.237, build 14119954. The stock T1101 `Image` is byte-identical to the CI artifact.
+Build components through GitHub Actions. Local scripts are for inspection or controlled reproductions; do not build on the tablet.
 
-Build in GitHub Actions. Do not copy proprietary vendor modules or vendor firmware into this repository.
+## Kernel
 
-## CI
+Dispatch `.github/workflows/kernel.yml`. The successful kernel run `50733097321` passed:
 
-Run `.github/workflows/kernel.yml` from GitHub Actions or dispatch it manually. It builds:
+- exact pinned GKI source/toolchain checks;
+- stock-vs-built symbol ABI comparison (7,261 identical, no missing/changed symbols);
+- vendor module CRC oracle (2,336 symbols, no missing/changed CRCs);
+- Android boot image and stage1 size checks.
 
-- `boot-linux.img`
-- `boot-stock-restore.img`
-- `stage1.cpio`
-- `stage1-rescue.cpio`
-- `stage1-diag.cpio`
-- kernel ABI / SHA-256 artifacts
+The local copy of that action artifact is currently `../work/kernel-artifact/`. Verify `SHA256SUMS` before using any item. The image is a **kernel candidate**, not yet hardware-validated.
 
-## Local
+## Omarchy 4.6.1 root filesystem
 
-The local kernel scripts require git, curl, clang r416183b, make, bc, flex, bison, lz4, cpio, and qemu-aarch64 for initramfs applet enumeration. The reference initramfs builder also requires qemu-aarch64 to run BusyBox `--list`; GitHub Actions should provide it or a CI-specific busybox applet manifest.
+Dispatch `.github/workflows/rootfs.yml`. It:
+
+1. Fetches the pinned ALARM aarch64 bootstrap archive and verifies SHA-256, MD5, and the Arch Linux ARM signature.
+2. Registers QEMU aarch64 binfmt, installs packages in a chroot, authenticates the Omarchy repository, pins `omarchy` and `omarchy-settings` to 4.6.1, and installs the Omarchy aarch64 default package composition. Current package aliases are resolved explicitly: `nvim` → `neovim`, `dotnet-runtime` → `dotnet-runtime-bin`.
+3. Builds the static aarch64/musl MediaTek Wi-Fi/Bluetooth helpers and runs the userspace tests.
+4. Creates an ext4 root filesystem and Android sparse image. `orphan_file` and `metadata_csum_seed` are disabled for the target 5.10 kernel; the first Linux boot grows the filesystem to the userdata partition.
+5. Uploads the rootfs image, metadata, package manifest, connectivity binaries, and SHA-256 manifest as `omarchy-t1101-rootfs`.
+
+The rootfs workflow has not yet completed successfully. Do not treat artifacts as ready until the workflow is green, checksums pass, the image label/type/features are checked, and the resulting files are reviewed.
+
+## Local verification notes
+
+The host can verify the ALARM archive with:
+
+```sh
+ROOTFS_DL_DIR="$PWD/work/rootfs/dl" rootfs/fetch-alarm.sh
+```
+
+A full rootfs build requires root, `qemu-aarch64` binfmt, `bsdtar`, `mke2fs`, and `img2simg`; the workflow installs these on an Ubuntu runner. Do not manually flash outputs. See [`T1101-SAFETY.md`](T1101-SAFETY.md) for the required live preflight and backup gate.
