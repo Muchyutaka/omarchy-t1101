@@ -27,7 +27,7 @@ Early initramfs rescue uses unauthenticated telnet on port 23 (or fallback netca
 
 The rootfs image authorizes one public key for root. The matching private key is local-only and must never be committed or uploaded as a public workflow artifact. The current build key is kept under ignored `../work/keys/`; `tools/tablet` and `rootfs/deploy-onboard.sh` use it by default if present. Keep a separate backup. To use a different key, replace `rootfs/authorized_keys/omarchy-tablet.pub` with its public key before building, and set `TABLET_SSH_KEY` to the corresponding private key.
 
-The `hypr` desktop account has no password baked in and initially autologins; its idle lock/saver are disabled. The image grants this single-user account passwordless sudo for initial setup. Set an account password and review sudo policy after first access before enabling a lock screen or exposing the tablet to another network.
+The `hypr` desktop account has no password baked in and initially autologins; its idle lock/saver are disabled. Sudo requires a password and is intentionally unavailable until the owner sets one over the private USB SSH link. Set a password before enabling the lock screen or exposing the tablet to another network.
 
 ## Rescue utilities
 

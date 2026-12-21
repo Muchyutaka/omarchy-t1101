@@ -27,16 +27,9 @@ chroot_target /usr/bin/useradd --create-home --uid 1001 --user-group \
   --groups wheel,video,render,input,audio,seat --shell /usr/bin/bash hypr
 chroot_target /usr/bin/passwd --lock hypr >/dev/null
 
-# Omarchy is a single-user tablet image. Autologin is intentional, so seed the
-# shipped configuration without a lock screen until the owner sets a password.
-install -d -m 0750 "$ROOT/etc/sudoers.d"
-chown 0:0 "$ROOT/etc/sudoers.d"
-cat >"$ROOT/etc/sudoers.d/10-omarchy-tablet" <<'EOF'
-hypr ALL=(ALL:ALL) NOPASSWD: ALL
-EOF
-chmod 0440 "$ROOT/etc/sudoers.d/10-omarchy-tablet"
-chroot_target /usr/bin/visudo -c -f /etc/sudoers.d/10-omarchy-tablet
-
+# No desktop password is baked into the image. The account autologins for
+# first setup, but sudo and the lock screen remain unavailable until the owner
+# sets a password over the private USB SSH link.
 install -d -m 0755 "$ROOT/etc/ssh/sshd_config.d"
 install -d -m 0700 "$ROOT/root/.ssh"
 install -m 0600 "$REPO/rootfs/authorized_keys/omarchy-tablet.pub" "$ROOT/root/.ssh/authorized_keys"
