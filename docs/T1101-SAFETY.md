@@ -7,8 +7,8 @@
 1. Boot the tablet into ROM 2 / HyperOS with the expected Morpheus LK and root access available.
 2. Run `boot/preflight-and-backup.sh` (host ADB mode) or `boot/preflight-and-backup.sh --local` in rooted Termux.
 3. Copy the preflight output off-device and retain `state.txt`, `SHA256SUMS`, `preflight.log`, and the partition table. Separately create and verify a full off-device backup of every user-data partition that must be preserved; the preflight script does not copy Main's full `userdata`.
-4. Confirm Main is the active ROM (`fastboot oem rom list` shows `1: Main, active`), on slot `a`, and check exact live byte sizes for Main's `boot_a`, Main's `userdata`, and shared `init_boot_b`. Every `m2_*` partition is ROM 2 (HyperOS) and is never a target.
-5. Re-read Main's live `super` metadata during preflight. Stock and live Main `super` both place `vendor_a` at `0xfb400000` and `vendor_dlkm_a` at `0x135700000`; Linux mounts those extents read-only and never writes `super` or `m2_super`.
+4. Confirm Main is the active ROM (`fastboot oem rom list` shows `1: Main, active`), on slot `a`, and check exact live byte sizes for Main's `boot_a`, Main's `userdata`, and shared `init_boot_b`. With Main active, ROM 2 appears as `r2_*`; no prefixed (`m2_*`/`r2_*`) partition is ever a target.
+5. Re-read Main's live `super` metadata during preflight. Stock and live Main `super` both place `vendor_a` at `0xfb400000` and `vendor_dlkm_a` at `0x135700000`; Linux mounts those extents read-only and never writes any `super`.
 6. Review every flashing command against the live partition map. If any name or size differs, stop.
 
 Do not flash while any prerequisite is incomplete. Do not rely on the older IPlay documentation or its `boot_a`/`userdata` commands.
@@ -18,10 +18,10 @@ Do not flash while any prerequisite is incomplete. Do not rely on the older IPla
 With Main active in fastboot, the planned Linux install uses only Main's partitions plus shared scratch:
 
 - `userdata` (Main) — ext4 Omarchy root filesystem; **this erases Main's Android data**.
-- `init_boot_b` — shared scratch partition containing the raw stage1 newc cpio. It is not Main's `init_boot_a` or ROM 2's `m2_init_boot`; verify it is the expected 8 MiB shared partition before writing.
+- `init_boot_b` — shared scratch partition containing the raw stage1 newc cpio. It is not Main's `init_boot_a` or ROM 2's `r2_init_boot`; verify it is the expected 8 MiB shared partition before writing.
 - `boot_a` (Main) — rebuilt GKI boot image, written last.
 
-No other partition is in scope. In particular, never write any `m2_*` partition (ROM 2 / HyperOS), Main's `super`, `vendor_boot_a`, `dtbo_a`, `metadata`, `vbmeta*`, `boot_b`, `vendor_boot_b`, `dtbo_b`, `vbmeta*`, `lk`, `preloader`, modem, TEE, NVRAM/NVDATA, logo, persist, or misc. Preserve HyperOS, Morpheus LK, and all other A/B partitions.
+No other partition is in scope. In particular, never write any prefixed (`m2_*`/`r2_*`) partition, Main's `super`, `vendor_boot_a`, `dtbo_a`, `metadata`, `vbmeta*`, `boot_b`, `vendor_boot_b`, `dtbo_b`, `vbmeta*`, `lk`, `preloader`, modem, TEE, NVRAM/NVDATA, logo, persist, or misc. Preserve HyperOS, Morpheus LK, and all other A/B partitions.
 
 Main owns the normal names whenever Main is the active ROM, both in Android and under Linux. If ROM 2 is ever active instead, the names change; stop and re-run preflight rather than substituting names.
 

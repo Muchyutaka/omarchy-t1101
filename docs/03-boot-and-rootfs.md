@@ -23,7 +23,7 @@ Neither workflow's artifact is ready for device use until it succeeds, the SHA-2
 
 ## Vendor partition handling
 
-`rootfs/onboard/mount-vendor.sh` expects the current T1101 Main `super` extent offsets recorded in [`T1101-SAFETY.md`](T1101-SAFETY.md). It mounts vendor and vendor_dlkm read-only. These offsets are firmware-specific; check them against the exact device before depending on them. Do not write to `super` or `m2_super`.
+`rootfs/onboard/mount-vendor.sh` expects the current T1101 Main `super` extent offsets recorded in [`T1101-SAFETY.md`](T1101-SAFETY.md). It mounts vendor and vendor_dlkm read-only. These offsets are firmware-specific; check them against the exact device before depending on them. Linux never writes any `super` partition.
 
 ### Vendor module subsets
 

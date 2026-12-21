@@ -110,9 +110,9 @@ else
 fi
 
 stat_out=$(dbg 'stat /home/hypr' | tr '\n' ' ')
-echo "$stat_out" | grep -q 'Owner: 1001'; check "home/hypr owner 1001" $?
+echo "$stat_out" | grep -qE 'User: +1001 +Group: +1001'; check "home/hypr owner 1001" $?
 stat_out=$(dbg 'stat /etc/pacman.d' | tr '\n' ' ')
-echo "$stat_out" | grep -q 'Owner: 0'; check "/etc/pacman.d owner 0" $?
+echo "$stat_out" | grep -qE 'User: +0 +Group: +0'; check "/etc/pacman.d owner 0" $?
 
 if cat_file etc/omarchy-tablet-release "$WORK/release"; then
   grep_check "release marker" 'Omarchy 4.6.1 / TECNO T1101' "$WORK/release"

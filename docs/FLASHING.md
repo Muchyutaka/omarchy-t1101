@@ -10,7 +10,14 @@ re-confirmed live with Main active, and (4) the owner explicitly approves each s
 - Morpheus gives the **normal names** (`boot_a`, `userdata`, `super`, ...) to the **active ROM**.
 - Confirmed on this tablet: with **Main** selected, `fastboot -w` erased Main's
   `userdata` and ROM 2 / HyperOS data was untouched.
-- **Every `m2_*` partition is ROM 2 / HyperOS. Never flash any `m2_*` name.**
+| Active ROM | Main's partitions | ROM 2's partitions |
+|---|---|---|
+| Main | `boot_a`, `super`, `userdata`, ... | `r2_boot`, `r2_super`, `r2_userdata`, ... |
+| ROM 2 | `m2_boot`, `m2_super`, `m2_userdata`, ... | `boot_a`, `super`, `userdata`, ... |
+
+`m` = Main parked while another ROM runs; `r` = an inactive extra ROM; the digit
+names the ROM that currently holds the normal names (Morpheus author, 2026-12-22).
+- **Never flash any prefixed (`m2_*`, `r2_*`) partition.**
 
 Therefore Linux is flashed **only while Main is the active ROM**, using the
 normal names.
@@ -51,7 +58,7 @@ fastboot flash boot_a      boot-linux.img
 fastboot reboot
 ```
 
-Never flash any `m2_*` partition (ROM 2 / HyperOS), any `super`,
+Never flash any prefixed (`m2_*`, `r2_*`) partition, any `super`,
 `vendor_boot`, `dtbo`, `vbmeta*`, `metadata`, `lk`, `preloader`, modem, TEE,
 NVRAM/NVDATA, logo, persist, or misc partition.
 
