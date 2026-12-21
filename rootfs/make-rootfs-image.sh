@@ -30,8 +30,13 @@ if [[ -n $leftover ]]; then
   exit 1
 fi
 for pseudo in proc sys dev; do
-  if mountpoint -q "$TREE/$pseudo"; then
-    echo "Refusing to populate image: $TREE/$pseudo is still a mountpoint" >&2
+  case $pseudo in
+    proc) present=$([ -e "$TREE/proc/self" ] && echo 1 || echo 0) ;;
+    sys)  present=$([ -e "$TREE/sys/bus" ] && echo 1 || echo 0) ;;
+    dev)  present=$([ -c "$TREE/dev/null" ] && echo 1 || echo 0) ;;
+  esac
+  if [ "$present" = 1 ]; then
+    echo "Refusing to populate image: host $pseudo is still visible at $TREE/$pseudo" >&2
     exit 1
   fi
 done

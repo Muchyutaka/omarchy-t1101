@@ -52,6 +52,13 @@ probe=$(chroot "$TREE" /usr/bin/uname -m 2>&1) || {
 [[ $probe == aarch64 ]] || { echo "Expected aarch64 chroot, got: $probe" >&2; exit 1; }
 
 mounted=()
+pseudo_present() { # $1 = proc|sys|dev; detect host pseudo-fs by its contents
+  case $1 in
+    proc) [ -e $TREE/proc/self ] ;;
+    sys)  [ -e $TREE/sys/bus ] ;;
+    dev)  [ -c $TREE/dev/null ] ;;
+  esac
+}
 unmount_tree() {
   local target=$1
   mountpoint -q "$target" || return 0
@@ -69,6 +76,22 @@ cleanup_mounts() {
   mapfile -t mounts < <(findmnt -rn -o TARGET -R "$TREE" 2>/dev/null | sort -r)
   for target in "${mounts[@]}"; do
     unmount_tree "$target" || true
+  done
+  # findmnt/mountpoint can report "clean" while a recursive bind is still
+  # alive (umount -R races with disappearing submounts). Check the actual
+  # contents of the pseudo directories instead and lazy-unmount until the
+  # host filesystems are really gone.
+  local p i
+  for p in proc sys dev; do
+    for ((i = 0; i < 6; i++)); do
+      pseudo_present "$p" || break
+      umount -R -l "$TREE/$p" 2>/dev/null || umount -l "$TREE/$p" 2>/dev/null || true
+      sleep 0.2
+    done
+    if pseudo_present "$p"; then
+      echo "Could not unmount host $p from $TREE" >&2
+      return 1
+    fi
   done
   local leftover
   leftover=$(findmnt -rn -o TARGET -R "$TREE" 2>/dev/null || true)
