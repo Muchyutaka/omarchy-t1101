@@ -1,20 +1,278 @@
 #!/bin/bash
+# boot/preflight-and-backup.sh - read-only T1101/Morpheus preflight + backup.
+#
+# Run from a host with adb (device booted into the current Android ROM2):
+#   boot/preflight-and-backup.sh [local-output-dir]
+# Or on-device (Termux with root):
+#   boot/preflight-and-backup.sh --local [local-output-dir]
+#
+# It NEVER writes to a block device. It reads partition metadata, runs lpdump/blkid,
+# dumps small critical partitions, saves m2_super head/tail + full sha256, and copies
+# the backup to /sdcard/Download/t1101-backup-<stamp>/ on the device.
+#
+# Root is required (KernelSU/Magisk su, or adb root on userdebug). If the device is not
+# in the expected Morpheus state (m2_boot/m2_userdata/m2_super missing) it still saves
+# the evidence and exits 3 so you can inspect before flashing anything.
 set -euo pipefail
-TAB=${TABLET_ADDRESS:-172.16.42.1}
-KEY=${TABLET_SSH_KEY:-$HOME/.ssh/omarchy-tablet_ed25519}
-KNOWN=${TABLET_KNOWN_HOSTS:-$HOME/.ssh/omarchy-tablet_known_hosts}
-OUT=${1:-$HOME/t1101-preflight-$(date +%Y%m%d-%H%M%S)}
-mkdir -p "$OUT"; chmod 700 "$OUT"
-ssh -o BatchMode=yes -o ConnectTimeout=10 -o HostKeyAlias=172.16.42.1 -i "$KEY" -o UserKnownHostsFile="$KNOWN" root@$TAB 'set -e
-# Abort if Main is not currently the Linux target in Morpheus state
-for p in m2_boot m2_userdata init_boot_b m2_super; do
- u=$(grep -lx "PARTNAME=$p" /sys/class/block/*/uevent 2>/dev/null | head -n1); [ -n "$u" ] || { echo "missing $p" >&2; exit 2; }
- echo "$p $(basename $(dirname $u)) $(cat /sys/class/block/$(basename $(dirname $u))/size)"
+
+MODE=host
+if [ "${1:-}" = "--local" ]; then MODE=local; shift; fi
+STAMP=$(date +%Y%m%d-%H%M%S)
+NAME=t1101-backup-$STAMP
+LOCAL=${1:-$PWD/$NAME}
+FORCE=${FORCE:-0}
+
+REMOTE_SCRIPT=$(mktemp "${TMPDIR:-/tmp}/t1101-remote.XXXXXX")
+trap 'rm -f "$REMOTE_SCRIPT"' EXIT
+cat > "$REMOTE_SCRIPT" <<'REMOTE_SH'
+#!/system/bin/sh
+# Runs as root on the T1101. Read-only with respect to block devices.
+OUT=${1:?output dir}
+STAMP=${2:-$(date +%Y%m%d-%H%M%S)}
+FORCE=${FORCE:-0}
+MAX_FULL_MB=${MAX_FULL_MB:-256}
+FAIL=0
+MORPHEUS=1
+
+mkdir -p "$OUT" || { echo "cannot create $OUT"; exit 4; }
+chmod 755 "$OUT" 2>/dev/null || true
+LOG=$OUT/preflight.log
+: > "$LOG"
+say() { echo "$*" | tee -a "$LOG"; }
+run() { echo "\$ $*" >> "$LOG"; "$@" >> "$LOG" 2>&1; echo "rc=$?" >> "$LOG"; }
+have() { command -v "$1" >/dev/null 2>&1; }
+
+BYNAME=
+for d in /dev/block/by-name /dev/block/platform/bootdevice/by-name /dev/block/platform/soc/by-name; do
+	if [ -d "$d" ]; then BYNAME=$d; break; fi
 done
-# Read-only dump of the requested safety set
-for p in m2_boot m2_init_boot m2_vendor_boot m2_dtbo m2_metadata m2_vbmeta m2_vbmeta_system m2_vbmeta_vendor m2_super m2_userdata init_boot_b lk preloader nvram nvdata persist misc; do
- u=$(grep -lx "PARTNAME=$p" /sys/class/block/*/uevent 2>/dev/null | head -n1) || continue
- n=$(basename $(dirname $u)); dd if=/dev/$n bs=1M status=none | sha256sum | sed "s/-/$p/"
-done' > "$OUT/live-preflight.txt"
-cat "$OUT/live-preflight.txt"
-echo "Preflight evidence: $OUT/live-preflight.txt"
+[ -n "$BYNAME" ] || { say "ERROR: no by-name directory"; exit 4; }
+
+dev_of() {
+	local d
+	d=$(readlink -f "$BYNAME/$1" 2>/dev/null) || d=
+	if [ -z "$d" ]; then d=$(ls -l "$BYNAME/$1" 2>/dev/null | sed -n 's/.* -> //p'); fi
+	[ -n "$d" ] && echo "$d" || echo "$BYNAME/$1"
+}
+exists() { [ -e "$BYNAME/$1" ]; }
+devname() { basename "$(dev_of "$1")"; }
+size_bytes() {
+	local n
+	n=$(cat "/sys/class/block/$(devname "$1")/size" 2>/dev/null) || n=
+	if [ -n "$n" ]; then echo $((n * 512)); else echo 0; fi
+}
+
+STATE=$OUT/state.txt
+{
+	echo "T1101 preflight $STAMP"
+	echo "date=$(date 2>/dev/null)"
+	echo "uname=$(uname -a 2>/dev/null)"
+	for p in ro.product.device ro.product.model ro.product.manufacturer ro.build.display.id \
+		ro.build.version.release ro.boot.slot_suffix ro.boot.verifiedbootstate ro.boot.flash.locked \
+		ro.boot.hardware ro.boot.bootloader ro.boot.veritymode ro.boot.dynamic_partitions \
+		ro.boot.super_partition ro.boot.boot_devices; do
+		echo "$p=$(getprop "$p" 2>/dev/null)"
+	done
+	echo "cmdline=$(cat /proc/cmdline 2>/dev/null)"
+	echo "--- /proc/partitions ---"
+	cat /proc/partitions 2>/dev/null
+	echo "--- df ---"
+	df -h 2>/dev/null
+	echo "--- by-name ---"
+	ls -l "$BYNAME" 2>/dev/null
+} >> "$STATE" 2>&1
+
+ID=$(getprop ro.product.device 2>/dev/null)
+MODEL=$(getprop ro.product.model 2>/dev/null)
+case "$ID $MODEL" in
+	*T1101*|*t1101*|*MegaPad*|*MEGAPAD*|*megapad*) ;;
+	*) say "WARNING: device id/model '$ID' / '$MODEL' does not look like a T1101"
+	   if [ "$FORCE" != 1 ]; then say "Refusing (set FORCE=1 to override)"; exit 2; fi ;;
+esac
+
+missing=
+for p in m2_boot m2_userdata m2_super init_boot_b lk preloader; do
+	exists "$p" || missing="$missing $p"
+done
+if [ -n "$missing" ]; then
+	MORPHEUS=0
+	say "MORPHEUS STATE INCOMPLETE: missing$missing"
+	say "The device may not be running ROM2 with the Morpheus LK, or the m2_* names differ."
+else
+	say "Morpheus m2_* state present (m2_boot/m2_userdata/m2_super/init_boot_b/lk/preloader)"
+fi
+
+say "partition table (name dev size_bytes):"
+for p in $(ls "$BYNAME" 2>/dev/null | sort); do
+	echo "$p $(dev_of "$p") $(size_bytes "$p")" >> "$STATE"
+done
+
+say "super/m2_super metadata (lpdump + blkid; read-only):"
+for p in super m2_super m2_userdata m2_metadata; do
+	exists "$p" || continue
+	D=$(dev_of "$p")
+	{
+		echo "--- $p -> $D size=$(size_bytes "$p") ---"
+		if have lpdump; then
+			echo "\$ lpdump $D"
+			lpdump "$D" 2>&1
+			echo "lpdump_rc=$?"
+		else
+			echo "lpdump not found"
+		fi
+		if have blkid; then
+			echo "\$ blkid $D"
+			blkid "$D" 2>&1
+			echo "blkid_rc=$?"
+		fi
+	} >> "$STATE" 2>&1
+done
+
+HASHES=$OUT/SHA256SUMS
+: > "$HASHES"
+hash_dev() { # hash_dev <partition> ; full read of the block device
+	local p=$1 D h
+	exists "$p" || return 0
+	D=$(dev_of "$p")
+	h=$(sha256sum "$D" 2>>"$OUT/dd.log" | {
+		read -r a b || true
+		echo "$a"
+	})
+	if [ -n "$h" ]; then
+		echo "$h  device:$p" >> "$HASHES"
+		say "sha256 $p $h"
+	else
+		say "sha256 FAILED $p"
+		FAIL=$((FAIL + 1))
+	fi
+}
+
+dump_full() {
+	local p=$1 D S
+	exists "$p" || return 0
+	D=$(dev_of "$p"); S=$(size_bytes "$p")
+	if [ "$S" -le 0 ]; then say "skip $p: unknown size"; return 0; fi
+	if [ "$S" -gt $((MAX_FULL_MB * 1024 * 1024)) ]; then
+		say "skip full $p: $S bytes > ${MAX_FULL_MB} MiB (not dumping entire partition)"
+		return 0
+	fi
+	say "dump $p ($S bytes)"
+	if dd if="$D" of="$OUT/$p.img" bs=1M 2>>"$OUT/dd.log"; then
+		(cd "$OUT" && sha256sum "$p.img" >> "$HASHES" 2>>"$OUT/dd.log") || FAIL=$((FAIL + 1))
+	else
+		say "FAILED dump $p"
+		FAIL=$((FAIL + 1))
+	fi
+}
+
+head_tail() {
+	local p=$1 D S skip
+	exists "$p" || return 0
+	D=$(dev_of "$p"); S=$(size_bytes "$p")
+	[ "$S" -gt 0 ] || return 0
+	dd if="$D" of="$OUT/$p.head1M.bin" bs=4096 count=256 2>>"$OUT/dd.log" || { say "FAILED head $p"; FAIL=$((FAIL + 1)); }
+	if [ "$S" -gt 1048576 ]; then
+		skip=$((S / 4096 - 256))
+		dd if="$D" of="$OUT/$p.tail1M.bin" bs=4096 skip="$skip" count=256 2>>"$OUT/dd.log" || { say "FAILED tail $p"; FAIL=$((FAIL + 1)); }
+	fi
+	say "head/tail 1 MiB saved for $p (size=$S)"
+}
+
+say "DF space before dumps: $(df -Pk /data/local/tmp 2>/dev/null | tail -n 1 || true)"
+say "full dumps (critical small partitions, <= ${MAX_FULL_MB} MiB):"
+for p in m2_boot m2_init_boot m2_vendor_boot m2_dtbo m2_metadata \
+	m2_vbmeta m2_vbmeta_system m2_vbmeta_vendor \
+	lk preloader modem tee nvram nvdata logo misc persist \
+	init_boot_a init_boot_b vendor_boot_a vendor_boot_b boot dtbo vendor_boot; do
+	dump_full "$p"
+done
+
+say "head/tail + metadata for large partitions:"
+for p in m2_super m2_userdata super userdata; do
+	head_tail "$p"
+done
+
+say "full sha256 of m2_super (read-only; ~9 GiB may take a minute):"
+hash_dev m2_super
+
+{
+	echo "---- README ----"
+	echo "Stamp: $STAMP"
+	echo "This backup is READ-ONLY with respect to block devices: only dd if=/dev/block/... and sha256sum /dev/block/... were used."
+	echo "m2_super is NOT fully dumped (9 GiB): use m2_super.head1M.bin, m2_super.tail1M.bin + lpdump/blkid in state.txt + full sha256 in SHA256SUMS."
+	echo "m2_userdata is NOT fully dumped (93 GiB): only head1M/tail1M + metadata. It will be erased when Linux rootfs is written."
+	echo "Full small-partition images are in *.img. dd stderr is in dd.log. Full log is preflight.log."
+	echo "Before writing any partition, keep this directory off-device as well (/sdcard/Download/$NAME)."
+} > "$OUT/README.txt"
+
+say "backup finished: Morpheus=$MORPHEUS failures=$FAIL files=$(ls "$OUT" 2>/dev/null | wc -l)"
+if [ "$MORPHEUS" != 1 ]; then exit 3; fi
+if [ "$FAIL" -gt 0 ]; then exit 4; fi
+exit 0
+REMOTE_SH
+
+if [ "$MODE" = local ]; then
+	command -v getprop >/dev/null 2>&1 || { echo "not running on Android; use adb mode from a host" >&2; exit 2; }
+	su -c id 2>/dev/null | grep -q 'uid=0' || { echo "root required (su -c id failed); grant root in KernelSU/Magisk" >&2; exit 3; }
+	OUT="/data/local/tmp/$NAME"
+	set +e
+	su -c "FORCE=$FORCE sh -s -- $OUT $STAMP" < "$REMOTE_SCRIPT"
+	rc=$?
+	if [ "$rc" -eq 0 ] || [ "$rc" -eq 3 ]; then
+		su -c "rm -rf /data/media/0/Download/$NAME && cp -r $OUT /data/media/0/Download/ && chown -R 1023:1023 /data/media/0/Download/$NAME && chmod -R u+rwX,go+rX /data/media/0/Download/$NAME"
+		mrc=$?
+		[ "$mrc" -eq 0 ] || echo "WARNING: could not mirror to /sdcard/Download/$NAME (rc=$mrc)" >&2
+	fi
+	su -c "rm -rf $OUT" 2>/dev/null || true
+	set -e
+	echo "backup on device: /sdcard/Download/$NAME (rc=$rc)"
+	exit "$rc"
+fi
+
+chmod 700 "$LOCAL" 2>/dev/null || true
+mkdir -p "$LOCAL" || { echo "cannot create host output dir $LOCAL" >&2; exit 2; }
+command -v adb >/dev/null 2>&1 || { echo "adb not found; connect the device or use --local in Termux with root" >&2; exit 2; }
+state=$(adb get-state 2>/dev/null || true)
+[ "$state" = device ] || { echo "no adb device in 'device' state (got '${state:-none}'); connect/unlock and authorize USB debugging" >&2; exit 2; }
+if ! adb shell "su -c id" 2>/dev/null | grep -q 'uid=0'; then
+	echo "root is required to read block devices." >&2
+	echo "Grant root to Shell/ADB in KernelSU or Magisk (or use an adb-root userdebug build), then rerun." >&2
+	exit 3
+fi
+
+echo "== pushing remote preflight script =="
+REMOTE_TMP=/data/local/tmp/t1101-preflight-$STAMP.sh
+adb push "$REMOTE_SCRIPT" "$REMOTE_TMP" >/dev/null
+REMOTE_OUT=/data/local/tmp/$NAME
+set +e
+adb shell "su -c 'FORCE=$FORCE sh $REMOTE_TMP $REMOTE_OUT $STAMP'"
+rc=$?
+set -e
+
+echo "== pulling backup to host: $LOCAL =="
+PULL=$(mktemp -d "${TMPDIR:-/tmp}/t1101-pull.XXXXXX")
+if adb exec-out su -c "tar -C /data/local/tmp -cf - $NAME" 2>/dev/null | tar -C "$PULL" -xf -; then
+	cp -a "$PULL/$NAME/." "$LOCAL/" 2>/dev/null || true
+else
+	echo "WARNING: tar pull failed; trying per-file cat" >&2
+	adb shell "su -c 'find /data/local/tmp/$NAME -type f'" 2>/dev/null | while IFS= read -r f; do
+		rel=${f#/data/local/tmp/$NAME/}
+		mkdir -p "$LOCAL/$(dirname "$rel")"
+		adb exec-out su -c "cat '$f'" > "$LOCAL/$rel"
+	done
+fi
+rm -rf "$PULL"
+
+echo "== mirroring backup to /sdcard/Download/$NAME =="
+if adb shell "rm -rf '/sdcard/Download/$NAME' && mkdir -p '/sdcard/Download/$NAME'" && adb push "$LOCAL/." "/sdcard/Download/$NAME/" >/dev/null; then
+	adb shell "ls -l '/sdcard/Download/$NAME' 2>/dev/null | head -n 40" || true
+else
+	echo "WARNING: could not push to /sdcard/Download (host copy is still in $LOCAL)" >&2
+fi
+adb shell "su -c 'rm -rf /data/local/tmp/$NAME /data/local/tmp/t1101-preflight-$STAMP.sh'" 2>/dev/null || true
+
+echo "== host backup files =="
+ls -lh "$LOCAL"
+echo "Device path: /sdcard/Download/$NAME"
+echo "Remote rc=$rc (0 ok, 2 device-id mismatch, 3 Morpheus state incomplete, 4 dump failure)"
+exit "$rc"
