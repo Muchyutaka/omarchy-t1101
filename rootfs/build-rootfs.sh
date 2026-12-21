@@ -59,6 +59,11 @@ cleanup_mounts() {
   done
 }
 trap cleanup_mounts EXIT
+# pacman CheckSpace inside a chroot needs / to appear as a mount in
+# /proc/self/mounts. arch-chroot creates this self-bind automatically; mirror it
+# explicitly because this workflow uses chroot directly for QEMU binfmt.
+mount --bind "$TREE" "$TREE"
+mounted+=("$TREE")
 for name in proc sys dev dev/pts; do
   dest=$TREE/$name
   mkdir -p "$dest"
