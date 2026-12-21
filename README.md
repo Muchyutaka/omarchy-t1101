@@ -10,7 +10,7 @@ This repository adapts the boot architecture of [`snowopsdev/omarchy-iplay50-min
 - Before any future write, run `boot/preflight-and-backup.sh` and retain its output off-device.
 - From ROM2/fastboot, the planned targets are `m2_boot`, `m2_userdata`, and shared `init_boot_b` only, after checking live partition names, sizes, slots, and hashes.
 - Never write `m2_super`, `m2_vendor_boot`, `m2_dtbo`, `m2_metadata`, `m2_vbmeta*`, Morpheus LK, `preloader`, or any other shared partition. Keep HyperOS and all other A/B partitions untouched.
-- The current `m2_super` metadata evidence is unresolved. The new port does not write or depend on `m2_super` while booting from ROM2.
+- The stock `super.img` from the TECNO ROM archive was audited: its slot-0 LP metadata places `vendor_a` at `0xfb400000` and `vendor_dlkm_a` at `0x135700000`, matching the read-only mount offsets used by the port. The **live** `m2_super` still has to be checked during preflight. Linux only reads `super` at runtime and never writes it.
 
 See [`docs/T1101-SAFETY.md`](docs/T1101-SAFETY.md) before any device-side step. Do not flash based on archived/reference notes.
 
@@ -20,7 +20,7 @@ See [`docs/T1101-SAFETY.md`](docs/T1101-SAFETY.md) before any device-side step. 
 - Kernel: Android common GKI 5.10.237, build `14119954`, common revision `f82f7360927ec011a4510c0e503d1aafd6d10df9`, clang `r416183b`.
 - The rebuilt kernel passed the stock ABI comparison: 7,261 symbols identical; all 2,336 vendor-module oracle symbols matched.
 - Kernel GitHub Actions run `50753853781` completed successfully. Its verified artifact (including `.config`) was downloaded locally to `../work/kernel-artifact-latest/`.
-- The ALARM bootstrap archive has been downloaded and verified against SHA-256, MD5, and the pinned Arch Linux ARM signing-key fingerprint. Omarchy 4.6.1 packages/signing key were inspected; the rootfs workflow is being validated.
+- The ALARM bootstrap archive has been downloaded and verified against SHA-256, MD5, and the pinned Arch Linux ARM signing-key fingerprint. Omarchy 4.6.1 packages and signing key were inspected; the rootfs workflow is under CI validation (see `docs/03-boot-and-rootfs.md`).
 
 ## Builds and outputs
 
@@ -45,4 +45,4 @@ The workflows are under validation. No rootfs or final transfer artifact should 
 
 ## Unvalidated carryover
 
-The directories `audio/`, `gps/`, `graphics/`, `haptics/`, `perf/`, `power/`, `sensors/`, `shell-plugin/`, `touch-ui/`, `video/`, and `omarchy/` contain experiments or user-interface work carried over from the iPlay project. They are **not installed by the current T1101 rootfs workflow** and are not validated for this device. The old detailed docs 06–13 are prominently marked unverified; do not install those files or infer hardware support from their prior-device test results.
+The directories `audio/`, `gps/`, `graphics/`, `haptics/`, `perf/`, `power/`, `sensors/`, `shell-plugin/`, `touch-ui/`, `video/`, `omarchy/`, and `initramfs/rescue/` are quarantined for reference only; see [`quarantine/README.md`](quarantine/README.md). They are **not installed or read by the current T1101 build workflows** and are not validated for this device. The old detailed docs 06–13 are prominently marked unverified; do not install those files or infer hardware support from their prior-device test results.

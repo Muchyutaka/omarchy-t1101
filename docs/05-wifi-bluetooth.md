@@ -12,6 +12,6 @@ The T1101 stock vendor stack uses MediaTek connsys modules and firmware. The pro
 
 ## Status and limits
 
-The T1101 stock firmware and module names were inspected and dependencies were audited against the extracted vendor ramdisk/dlkm. The helper binaries and scripts have not yet been built in the rootfs workflow or tested on T1101 hardware in this session. Do not describe Wi-Fi association, Bluetooth pairing/audio, P2P/AP, suspend/resume, or USB behavior as verified for this port until the device is connected and tested.
+The T1101 stock firmware and module names were inspected and dependencies were audited against the extracted vendor ramdisk/dlkm. The static helper binaries are compiled by the rootfs workflow, but are not yet shipped in a verified rootfs artifact and have not been tested on T1101 hardware. Do not describe Wi-Fi association, Bluetooth pairing/audio, P2P/AP, suspend/resume, or USB behavior as verified for this port until the device is connected and tested.
 
 No vendor firmware, NVRAM/NVDATA, Android system image, or proprietary module is included in the repository or rootfs artifact.

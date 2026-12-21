@@ -31,7 +31,7 @@ Move the backup directory off the tablet before proceeding. Check `state.txt`, `
 ## Do not assume
 
 - Do not use iPlay/T811M model details, partition maps, kernel version 5.10.149, or any `boot_a`/`userdata` fastboot recipe from archived notes.
-- Do not infer the meaning of `m2_super` from a first-megabyte hash. Its prior `lpdump` result was unresolved.
+- Do not infer the meaning of `m2_super` from a first-megabyte hash. The stock ROM `super.img` has been audited off-device (slot 0: `vendor_a` at `0xfb400000`, `vendor_dlkm_a` at `0x135700000`), but the live `m2_super` must still be read and compared during preflight.
 - Do not flash the supplied LK image, any `vendor_boot`, `dtbo`, `vbmeta`, `super`, preloader, modem, TEE, NVRAM/NVDATA, persist, logo, misc, or other shared partition.
 - Do not flash anything until the complete preflight and backup are reviewed and the boot/rootfs artifacts have passed validation.
 
