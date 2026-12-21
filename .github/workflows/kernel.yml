@@ -1,36 +1,37 @@
 name: Build T1101 GKI 5.10.237
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - 'kernel/**'
-      - 'initramfs/**'
-      - 'boot/**'
-      - '.github/workflows/kernel.yml'
 permissions:
   contents: read
 jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 180
+    env:
+      JOBS: 4
     steps:
       - uses: actions/checkout@v4
       - name: Install build tools
         run: |
           sudo apt-get update
           sudo apt-get install -y build-essential bc bison flex libssl-dev libelf-dev curl cpio lz4 kmod fakeroot e2fsprogs android-sdk-libsparse-utils zstd qemu-user-binfmt
+      - name: Show runner resources
+        run: |
+          nproc
+          free -h
+          df -h /
       - name: Cache kernel source, toolchain and work
         uses: actions/cache@v4
         with:
           path: |
             work/kernel/src
             work/kernel/clang
-            work/kernel/out
             work/kernel/ci
             work/initramfs
-          key: t1101-gki-${{ runner.os }}-5.10.237-14119954-v2
+          key: t1101-gki-${{ runner.os }}-5.10.237-14119954-v3
           restore-keys: |
             t1101-gki-${{ runner.os }}-5.10.237-14119954-
+          save-always: true
       - name: Fetch mkbootimg
         run: boot/fetch-mkbootimg.sh
       - name: Fetch pinned GKI and initialize toolchain
@@ -42,20 +43,24 @@ jobs:
           python3 -I initramfs/build-initramfs.py
       - name: Build pinned GKI kernel
         run: kernel/build.sh config build verify dist
-      - name: Build Linux and stock boot images
+      - name: Show ABI and config summary
         run: |
-          boot/mkboot.sh linux
-          boot/mkboot.sh stock
-      - name: Verify stock module CRC oracle
-        run: |
-          python3 -I kernel/check-module-crcs.py work/kernel/dist/vmlinux.symvers /tmp/t1101-vendor-not-present 2>/dev/null || true
+          cat work/kernel/abi-compare.txt
+          grep -E '^CONFIG_(KASAN|DEBUG_INFO|CMDLINE|INITRAMFS_SOURCE|INITRAMFS_COMPRESSION_GZIP|LTO_CLANG_FULL|LTO_CLANG_THIN|CFI_CLANG)=' work/kernel/dist/config || true
+          grep -E '^# CONFIG_(KASAN|DEBUG_INFO) is not set' work/kernel/dist/config || true
+      - name: Verify vendor module ABI oracle
+        run: python3 -I kernel/check-oracle.py work/kernel/dist/vmlinux.symvers kernel/oracle/vendor-symbol-crcs.txt
+      - name: Build Linux boot image
+        run: boot/mkboot.sh linux
       - name: Package artifacts
         run: |
           mkdir -p dist-t1101
-          cp work/kernel/dist/* dist-t1101/ 2>/dev/null || true
-          cp work/boot/boot-linux.img work/boot/boot-stock-restore.img dist-t1101/ 2>/dev/null || true
-          cp work/initramfs/out/stage1.cpio work/initramfs/out/stage1-rescue.cpio work/initramfs/out/stage1-diag.cpio dist-t1101/ 2>/dev/null || true
-          sha256sum dist-t1101/* > dist-t1101/SHA256SUMS
+          cp work/kernel/dist/* dist-t1101/
+          cp work/boot/boot-linux.img dist-t1101/
+          cp work/initramfs/out/stage1.cpio work/initramfs/out/stage1-rescue.cpio work/initramfs/out/stage1-diag.cpio dist-t1101/
+          rm -f dist-t1101/SHA256SUMS
+          (cd dist-t1101 && sha256sum * > SHA256SUMS)
+          ls -l dist-t1101
       - uses: actions/upload-artifact@v4
         with:
           name: omarchy-t1101-kernel

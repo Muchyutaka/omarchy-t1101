@@ -4,10 +4,10 @@
 #   boot/mkboot.sh stock   [Image]    [out.img]   default: work/kernel/ci/Image (Google's 14119954 CI kernel)
 #                                                 -> work/boot/boot-stock-restore.img (rollback, see docs/03)
 # Header values copied from the vendor firmware's boot.img (v4, os 12.0.0, patch level 2025-09, empty cmdline).
-# MTK lk ignores both the boot.img ramdisk and its cmdline on this device, so "linux" has no ramdisk and the
-# stage0 initramfs + rdinit= live inside the kernel. "stock" optionally takes RAMDISK=<file> (the project used the
-# firmware boot.img's ramdisk; lk ignores it anyway).
-# Reproduces the project's images byte-for-byte from the same inputs (checked on the desktop 2026-10-30).
+# The iPlay50 reference LK ignored the boot.img ramdisk and cmdline; T1101 LK behavior is not
+# verified yet, so "linux" carries no ramdisk and the stage0 initramfs + rdinit= live inside the
+# kernel. "stock" requires RAMDISK=<stock generic ramdisk>; the safest Main restore is the
+# original boot.img from the stock ROM zip (do not flash a no-ramdisk rebuild as "stock").
 set -euo pipefail
 REPO=$(cd "$(dirname "$0")/.." && pwd)
 MKBOOTIMG=${MKBOOTIMG:-$REPO/work/mkbootimg/mkbootimg.py}
@@ -20,8 +20,9 @@ linux)
 	python3 -I "$MKBOOTIMG" "${HDR[@]}" --kernel "$K" --output "$OUTIMG" ;;
 stock)
 	K=${2:-$REPO/work/kernel/ci/Image}; OUTIMG=${3:-$REPO/work/boot/boot-stock-restore.img}
+	[ -n "${RAMDISK:-}" ] || { echo "mkboot.sh stock: set RAMDISK=<stock generic ramdisk>, or use the original boot.img from the stock ROM" >&2; exit 2; }
 	gzip -9 -n -c "$K" > "$OUTIMG.Image.gz"
-	python3 -I "$MKBOOTIMG" "${HDR[@]}" --kernel "$OUTIMG.Image.gz" ${RAMDISK:+--ramdisk "$RAMDISK"} --output "$OUTIMG"
+	python3 -I "$MKBOOTIMG" "${HDR[@]}" --kernel "$OUTIMG.Image.gz" --ramdisk "$RAMDISK" --output "$OUTIMG"
 	rm -f "$OUTIMG.Image.gz" ;;
 *) echo "usage: mkboot.sh linux|stock [kernel] [out.img]" >&2; exit 2 ;;
 esac

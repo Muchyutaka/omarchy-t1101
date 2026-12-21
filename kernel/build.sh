@@ -13,8 +13,9 @@ CLANG_REV=6e3223f76384455acde43affde3df0ea9df66c0d
 CLANG_URL=https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/$CLANG_REV/clang-r416183b.tar.gz
 CI_URL=https://ci.android.com/builds/submitted/14119954/kernel_aarch64/latest/raw
 SCMVERSION=-android12-9-00014-gf82f7360927e
-CI_SUMS="e7aafdb6a16db1bace3b09f673315deafeccf47064404d6ef4045ffc56e766e  abi_symbollist
-c810f9d5c9547780c60b9c9d5bbbd58baf841bf5190aadadadbbd38c926a0ca  vmlinux.symvers
+STOCK_CONFIG=${STOCK_CONFIG:-$HERE/stock.config}
+CI_SUMS="e7aafdb6a16db1b6ace3b09f673315deafeccf47064404d6ef4045ffc56e766e  abi_symbollist
+c810f9d5c9547780c60b9c9d5bbbd58baf841bf5190aadad4adbbd38c926a0ca  vmlinux.symvers
 613741de45721f4e8e27eeb02f7b1cac8e5e5e938fc1f5f5495e43f9c2715fbb  Image"
 setup_env() {
  export PATH=$CLANG/bin:$PATH TZ=UTC LC_ALL=C ARCH=arm64
@@ -37,7 +38,7 @@ step_fetch(){
   mkdir -p "$CLANG"; curl -fL "$CLANG_URL" -o "$WORK/clang-r416183b.tar.gz"
   tar -xzf "$WORK/clang-r416183b.tar.gz" -C "$CLANG"
  fi
- "$CLANG/bin/clang" --version | grep -q 'r416183b' || exit 1
+ "$CLANG/bin/clang" --version | grep -q 'r416183b' || { echo 'wrong clang' >&2; exit 1; }
  for f in vmlinux.symvers abi_symbollist Image; do [ -s "$CI/$f" ] || curl -fL "$CI_URL/$f" -o "$CI/$f"; done
  (cd "$CI" && printf '%s\n' "$CI_SUMS" | sha256sum -c -)
 }
@@ -45,20 +46,64 @@ step_config(){
  setup_env; mkdir -p "$O"; [ -f "$INITRAMFS" ] || { echo "missing $INITRAMFS" >&2; exit 1; }
  python3 -I "$HERE/symbollist.py" "$SRC" > "$WORK/abi_symbollist.raw"
  python3 -I "$HERE/symbollist.py" --file "$CI/abi_symbollist" | cmp - "$WORK/abi_symbollist.raw"
- if [ -n "${STOCK_CONFIG:-}" ]; then cp "$STOCK_CONFIG" "$O/.config"; else mk gki_defconfig >/dev/null; fi
+ if [ -s "$STOCK_CONFIG" ]; then cp "$STOCK_CONFIG" "$O/.config"; else mk gki_defconfig >/dev/null; fi
  cp "$O/.config" "$WORK/stock-config"
- en=(-e DEVTMPFS -e DEVTMPFS_MOUNT -e FHANDLE -e AUTOFS_FS -e VT -e PID_NS -e USER_NS)
+ if [ -s "$HERE/omarchy-t1101.config" ]; then
+  while IFS= read -r line || [ -n "$line" ]; do
+   case "$line" in ''|'#'*) continue;; esac
+   key=${line%%=*}; val=${line#*=}; key=${key#CONFIG_}
+   case "$val" in
+    y) "$SRC/scripts/config" --file "$O/.config" -e "$key" ;;
+    m) "$SRC/scripts/config" --file "$O/.config" -m "$key" ;;
+    n) "$SRC/scripts/config" --file "$O/.config" -d "$key" ;;
+    '"'*) v=${val#\"}; v=${v%\"}; "$SRC/scripts/config" --file "$O/.config" --set-str "$key" "$v" ;;
+    *) "$SRC/scripts/config" --file "$O/.config" --set-val "$key" "$val" ;;
+   esac
+  done < "$HERE/omarchy-t1101.config"
+ fi
  cmdline=$(sed -n 's/^CONFIG_CMDLINE="\(.*\)"$/\1/p' "$WORK/stock-config")
- "$SRC/scripts/config" --file "$O/.config" "${en[@]}" --set-str UNUSED_KSYMS_WHITELIST "$WORK/abi_symbollist.raw" --set-str INITRAMFS_SOURCE "$(readlink -f "$INITRAMFS")" --set-str CMDLINE "$cmdline rdinit=/linuxinit"
+ # Build-resource reductions: KASAN and debug info are not ABI-affecting and the stock
+ # KASAN+DEBUG_INFO+LTO_FULL combination OOMs a 16 GB GitHub-hosted runner.
+ "$SRC/scripts/config" --file "$O/.config" \
+  -d KASAN -d KASAN_HW_TAGS \
+  -d DEBUG_INFO -d DEBUG_INFO_DWARF4 -d DEBUG_INFO_BTF -d GDB_SCRIPTS \
+  -e INITRAMFS_COMPRESSION_GZIP -d INITRAMFS_COMPRESSION_NONE \
+  --set-str UNUSED_KSYMS_WHITELIST "$WORK/abi_symbollist.raw" \
+  --set-str INITRAMFS_SOURCE "$(readlink -f "$INITRAMFS")" \
+  --set-str CMDLINE "$cmdline rdinit=/linuxinit"
  mk olddefconfig >/dev/null
+ for c in INITRAMFS_SOURCE CMDLINE UNUSED_KSYMS_WHITELIST; do grep -q "^CONFIG_$c=" "$O/.config" || { echo "missing CONFIG_$c" >&2; exit 1; }; done
+ grep -q '^# CONFIG_KASAN is not set$' "$O/.config" || { echo 'KASAN still enabled' >&2; exit 1; }
+ grep -q '^# CONFIG_DEBUG_INFO is not set$' "$O/.config" || { echo 'DEBUG_INFO still enabled' >&2; exit 1; }
+ grep -q '^CONFIG_INITRAMFS_COMPRESSION_GZIP=y$' "$O/.config" || { echo 'initramfs compression is not GZIP' >&2; exit 1; }
+ grep -q 'rdinit=/linuxinit' "$O/.config" || { echo 'cmdline missing rdinit=/linuxinit' >&2; exit 1; }
+ echo "config ok: $(grep -c . "$O/.config") lines; KASAN/DEBUG_INFO off; initramfs=$(readlink -f "$INITRAMFS")"
 }
-step_build(){ setup_env; rm -f "$O/usr/initramfs_data.o" "$O/usr/initramfs_inc_data"; mk -j"$JOBS" Image Image.lz4 modules > "$WORK/build.log" 2>&1 || { tail -n 30 "$WORK/build.log"; exit 1; }; }
+step_build(){
+ setup_env
+ rm -f "$O/usr/initramfs_data.o" "$O/usr/initramfs_inc_data"
+ mkdir -p "$WORK"
+ ( while :; do sleep 30; printf 'build heartbeat %s: %s\n' "$(date -u +%H:%M:%S)" "$(tail -n 1 "$WORK/build.log" 2>/dev/null)"; done ) &
+ local mon=$!
+ if mk -j"$JOBS" Image > "$WORK/build.log" 2>&1; then rc=0; else rc=$?; fi
+ kill "$mon" 2>/dev/null || true; wait "$mon" 2>/dev/null || true
+ if [ "$rc" -ne 0 ]; then tail -n 80 "$WORK/build.log"; exit "$rc"; fi
+ echo "Image built: $(stat -c %s "$O/arch/arm64/boot/Image") bytes"
+}
 step_verify(){
  setup_env
- strings "$O/arch/arm64/boot/Image" | grep -m1 '^Linux version 5' | grep -q '5.10.237-android12-9-00014-gf82f7360927e-ab14119954' || exit 1
- python3 -I "$HERE/abicmp.py" "$CI/vmlinux.symvers" "$O/vmlinux.symvers"
- cmp "$CI/vmlinux.symvers" "$O/vmlinux.symvers"
+ local s="$O/arch/arm64/boot/Image"
+ strings "$s" | grep -m1 '^Linux version 5' | grep -q '5.10.237-android12-9-00014-gf82f7360927e-ab14119954' || { echo "kernel version mismatch: $(strings "$s" | grep -m1 '^Linux version 5')" >&2; exit 1; }
+ python3 -I "$HERE/abicmp.py" "$CI/vmlinux.symvers" "$O/vmlinux.symvers" "$HERE/abi-exceptions.txt" | tee "$WORK/abi-compare.txt"
 }
-step_dist(){ mkdir -p "$DIST"; cp "$O/arch/arm64/boot/Image" "$O/arch/arm64/boot/Image.lz4" "$O/vmlinux.symvers" "$O/System.map" "$DIST/"; cp "$O/.config" "$DIST/config"; gzip -9 -n -c "$O/arch/arm64/boot/Image" > "$DIST/Image.gz"; (cd "$DIST" && sha256sum * > SHA256SUMS); }
+step_dist(){
+ mkdir -p "$DIST"
+ cp "$O/arch/arm64/boot/Image" "$DIST/Image"
+ gzip -9 -n -c "$O/arch/arm64/boot/Image" > "$DIST/Image.gz"
+ cp "$O/vmlinux.symvers" "$O/System.map" "$O/.config" "$DIST/"
+ diff -u "$WORK/stock-config" "$O/.config" > "$DIST/config-vs-stock.diff" || true
+ rm -f "$DIST/SHA256SUMS"
+ (cd "$DIST" && sha256sum * > SHA256SUMS)
+}
 steps=("$@"); [ ${#steps[@]} -gt 0 ] || steps=(fetch config build verify dist)
 for s in "${steps[@]}"; do echo "=== $s"; case $s in fetch|config|build|verify|dist) step_$s;; *) exit 2;; esac; done

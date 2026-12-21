@@ -1,5 +1,5 @@
 #!/omarchy/bin/busybox sh
-# omarchy-tablet initramfs /linuxinit  (Alldocube iPlay 50 mini Pro, MT8781, GKI 5.10)
+# omarchy-tablet initramfs /linuxinit  (TECNO MegaPad 11 T1101, MT6789/MT8781, GKI 5.10.237)
 # Embedded in the kernel (CONFIG_INITRAMFS_SOURCE, rdinit=/linuxinit); the Android vendor_boot + init_boot ramdisks are
 # unpacked ON TOP of it and replace /bin, /etc, /init with symlinks into /system -> everything we own lives in /omarchy.
 # Only /linuxinit (this file) is outside. Ignore /bin /etc /sbin /init /system: they belong to Android.

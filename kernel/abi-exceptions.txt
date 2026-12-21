@@ -1,0 +1,5 @@
+# Stock vmlinux.symvers exports intentionally absent from the resource-reduced build.
+# The only stock export tied to KASAN is kasan_flag_enabled; no stock vendor module
+# imports it (verified by kernel/oracle/vendor-symbol-crcs.txt). All other stock symbols
+# must match exactly or the build fails.
+kasan_flag_enabled
