@@ -127,8 +127,13 @@ chroot "$TREE" /usr/bin/pacman -Syu --noconfirm --ignore linux-aarch64
 # Pin the desktop runtime to the requested Omarchy release. Its pkg defaults
 # manifest is applied just below, with the two current repository-name aliases
 # resolved explicitly (nvim -> neovim, dotnet-runtime -> dotnet-runtime-bin).
+# A dependency in this transaction needs the virtual ttf-font; pacman's
+# non-interactive default provider is the full Maple Mono CN font, which
+# conflicts with the basic variant in the defaults manifest. Request the basic
+# provider up front so the dependency resolves to it and no interactive prompt
+# is needed.
 chroot "$TREE" /usr/bin/pacman -S --needed --noconfirm \
-  omarchy=4.6.1-1 omarchy-settings=4.6.1-1 openssh wpa_supplicant iw
+  maplemono-nf-cn-basic omarchy=4.6.1-1 omarchy-settings=4.6.1-1 openssh wpa_supplicant iw
 
 mapfile -t defaults < <(chroot "$TREE" /usr/bin/env OMARCHY_PATH=/usr/share/omarchy \
   /usr/bin/omarchy-pkg-defaults aarch64)
@@ -149,7 +154,9 @@ done
   exit 1
 }
 printf '%s\n' "${packages[@]}" >"$WORK/omarchy-packages.txt"
-chroot "$TREE" /usr/bin/pacman -S --needed --noconfirm "${packages[@]}"
+# Pick the Qt multimedia backend explicitly so unattended pacman does not wait
+# on a virtual-provider question (ffmpeg is also pacman's default choice).
+chroot "$TREE" /usr/bin/pacman -S --needed --noconfirm qt6-multimedia-ffmpeg "${packages[@]}"
 
 # Validate exact Omarchy runtime versions and verify the resulting local DB has
 # each package in the resolved architecture manifest.
