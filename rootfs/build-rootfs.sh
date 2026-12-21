@@ -73,6 +73,11 @@ for name in proc sys dev dev/pts; do
   fi
 done
 
+# Pacman's Omarchy settings scriptlet checks these tmpfs paths during the
+# image install. The real system gets /run from systemd after boot; seed its
+# expected root-owned directory shape in the offline target for package hooks.
+install -d -o 0 -g 0 -m 0755 "$TREE/run/lock"
+
 # ALARM's initial resolv.conf points into its own systemd-resolved runtime,
 # which does not exist in this build chroot. Restore the stub symlink after sync.
 rm -f "$TREE/etc/resolv.conf"
