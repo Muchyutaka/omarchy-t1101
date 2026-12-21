@@ -26,6 +26,8 @@ boot/preflight-and-backup.sh --local
 
 Move the backup directory off the tablet before proceeding. Check `state.txt`, `preflight.log`, `SHA256SUMS`, active slot, all byte sizes, and the Morpheus `m2_*` naming. If the script reports missing names, failed reads, mismatched model, or any unexpected size, stop and investigate. Do not use the script's output as authorization to flash by itself.
 
+**Important:** this preflight intentionally does not copy the full `m2_userdata` partition (about 93 GiB in the earlier observation) or full `m2_super`. It records userdata head/tail and filesystem metadata, plus a full `m2_super` hash. Before replacing `m2_userdata`, make and verify a separate full off-device backup of every user-data partition you need to preserve. A successful preflight alone is not that backup.
+
 ## Do not assume
 
 - Do not use iPlay/T811M model details, partition maps, kernel version 5.10.149, or any `boot_a`/`userdata` fastboot recipe from archived notes.

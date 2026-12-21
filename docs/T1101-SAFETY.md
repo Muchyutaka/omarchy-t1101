@@ -6,7 +6,7 @@
 
 1. Boot the tablet into ROM 2 / HyperOS with the expected Morpheus LK and root access available.
 2. Run `boot/preflight-and-backup.sh` (host ADB mode) or `boot/preflight-and-backup.sh --local` in rooted Termux.
-3. Copy the complete backup to a second, off-device location, and retain the generated `state.txt`, full `SHA256SUMS`, `preflight.log`, and partition table.
+3. Copy the preflight output off-device and retain `state.txt`, `SHA256SUMS`, `preflight.log`, and the partition table. Separately create and verify a full off-device backup of every user-data partition that must be preserved; the preflight script does not copy the full `m2_userdata`.
 4. Confirm the ROM2/Morpheus naming and exact live byte sizes for `m2_boot`, `m2_userdata`, and shared `init_boot_b`. Confirm Main is slot `a` and that the Linux root image fits `m2_userdata`.
 5. Resolve the known `m2_super` metadata discrepancy before relying on any super partition access. The T1101 image build does not require writes to `m2_super`.
 6. Review every flashing command against the live partition map. If any name or size differs, stop.
