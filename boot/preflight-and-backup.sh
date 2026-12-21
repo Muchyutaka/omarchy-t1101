@@ -58,8 +58,17 @@ exists() { [ -e "$BYNAME/$1" ]; }
 devname() { basename "$(dev_of "$1")"; }
 size_bytes() {
 	local n
+	# Android's /system/bin/sh uses 32-bit arithmetic: (sectors * 512) wraps for
+	# any partition over 4 GiB and produces a plausible but wrong size. Prefer
+	# blockdev --getsize64; awk's double is exact for these values as a fallback.
+	n=$(blockdev --getsize64 "$(dev_of "$1")" 2>/dev/null) || n=
+	if [ -n "$n" ]; then echo "$n"; return 0; fi
 	n=$(cat "/sys/class/block/$(devname "$1")/size" 2>/dev/null) || n=
-	if [ -n "$n" ]; then echo $((n * 512)); else echo 0; fi
+	if [ -n "$n" ]; then
+		awk -v n="$n" 'BEGIN { printf "%.0f\n", n * 512 }'
+	else
+		echo 0
+	fi
 }
 
 STATE=$OUT/state.txt
@@ -91,15 +100,24 @@ case "$ID $MODEL" in
 esac
 
 missing=
-for p in m2_boot m2_userdata m2_super init_boot_b lk preloader; do
+for p in m2_boot m2_userdata m2_super init_boot_b; do
 	exists "$p" || missing="$missing $p"
 done
+# T1101 Morpheus exposes LK/preloader with slot suffix and _raw names, not the
+# bare names. Accept any known variant instead of declaring the state invalid.
+has_lk=0; has_preloader=0
+for p in lk lk_a lk_b; do exists "$p" && has_lk=1; done
+for p in preloader preloader_raw_a preloader_raw_b preloader_a preloader_b; do
+	exists "$p" && has_preloader=1
+done
+[ "$has_lk" = 1 ] || missing="$missing lk(or lk_a/lk_b)"
+[ "$has_preloader" = 1 ] || missing="$missing preloader(or preloader_raw_*)"
 if [ -n "$missing" ]; then
 	MORPHEUS=0
 	say "MORPHEUS STATE INCOMPLETE: missing$missing"
 	say "The device may not be running ROM2 with the Morpheus LK, or the m2_* names differ."
 else
-	say "Morpheus m2_* state present (m2_boot/m2_userdata/m2_super/init_boot_b/lk/preloader)"
+	say "Morpheus m2_* state present (m2_boot/m2_userdata/m2_super/init_boot_b, LK+preloader variants)"
 fi
 
 say "partition table (name dev size_bytes):"
@@ -182,7 +200,8 @@ say "DF space before dumps: $(df -Pk /data/local/tmp 2>/dev/null | tail -n 1 || 
 say "full dumps (critical small partitions, <= ${MAX_FULL_MB} MiB):"
 for p in m2_boot m2_init_boot m2_vendor_boot m2_dtbo m2_metadata \
 	m2_vbmeta m2_vbmeta_system m2_vbmeta_vendor \
-	lk preloader modem tee nvram nvdata logo misc persist \
+	lk lk_a lk_b preloader preloader_raw_a preloader_raw_b \
+	modem tee nvram nvdata logo misc persist \
 	init_boot_a init_boot_b vendor_boot_a vendor_boot_b boot dtbo vendor_boot; do
 	dump_full "$p"
 done
