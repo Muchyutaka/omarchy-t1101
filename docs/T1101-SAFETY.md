@@ -33,6 +33,6 @@ No rollback command is supplied here until the live preflight confirms fastboot 
 
 ## Known unresolved evidence
 
-- Main currently runs a custom 5.10.276 kernel in `boot_a`. Its vendor modules still match stock 5.10.237 (205/207 identical, same vermagic and `modules.load`). Use the preflight copy of Main's live `boot_a` as the rollback image, not the original stock `boot.img`.
+- The 2026-12-21 preflight was taken while **ROM 2** was active, so its `boot_a`/`super` copies are ROM 2's, not Main's. Take a fresh read-only preflight **with Main active** for Main's rollback `boot_a` and to verify Main's `vendor_dlkm` against the rebuilt kernel.
 - No device is currently connected, so the partition table, hashes, active slot, and Morpheus mapping have not been re-captured. Compare them against the documented partition list before any write.
 - The kernel and root filesystem have not been boot-tested on a T1101 in this work session.

@@ -8,7 +8,7 @@ This page is for the TECNO MegaPad 11, model T1101 (MT6789/MT8781), using Morphe
 - Stock Android kernel: Android 12 GKI 5.10.237, build 14119954.
 - Stock `boot.img`, `vendor_boot.img`, `vendor_dlkm`, `dtbo.img`, vendor EROFS and modules were collected previously under the local, ignored `work/t1101/` directory. They are proprietary and must not be committed or published.
 - Morpheus LK image supplied for the project is `../lk-t1101-2.1-gptfix.img`; do not overwrite or flash it as part of this port.
-- Live preflight on 2026-12-21 found Main running with normal names (`boot_a`, `userdata`, `super`) and ROM 2 (HyperOS) as `m2_*`. The Morpheus author confirmed every `m2_*` partition belongs to ROM 2.
+- The owner confirmed: every `m2_*` partition is ROM 2 (HyperOS); with Main active, the normal names (`boot_a`, `userdata`, `super`) are Main's. Run preflight and flash only with Main active.
 
 ## Mandatory live backup
 
