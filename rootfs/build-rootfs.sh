@@ -52,15 +52,33 @@ probe=$(chroot "$TREE" /usr/bin/uname -m 2>&1) || {
 [[ $probe == aarch64 ]] || { echo "Expected aarch64 chroot, got: $probe" >&2; exit 1; }
 
 mounted=()
-cleanup_mounts() {
-  local i target
-  for ((i=${#mounted[@]}-1; i>=0; i--)); do
-    target=${mounted[i]}
-    mountpoint -q "$target" || continue
-    umount -R "$target" 2>/dev/null || umount -R -l "$target" 2>/dev/null || true
-  done
+unmount_tree() {
+  local target=$1
+  mountpoint -q "$target" || return 0
+  umount -R "$target" 2>/dev/null || umount -R -l "$target" 2>/dev/null
 }
-trap cleanup_mounts EXIT
+cleanup_mounts() {
+  local i target mounts=()
+  for ((i=${#mounted[@]}-1; i>=0; i--)); do
+    unmount_tree "${mounted[i]}" || true
+  done
+  # Package/user helper scripts may leave extra bind mounts below the tree
+  # (the Omarchy hardware-VM detector stub is one). Catch everything, not only
+  # the four paths we mounted ourselves; mke2fs must never see host pseudo
+  # filesystems such as /sys/.../bind while it populates the ext4 image.
+  mapfile -t mounts < <(findmnt -rn -o TARGET -R "$TREE" 2>/dev/null | sort -r)
+  for target in "${mounts[@]}"; do
+    unmount_tree "$target" || true
+  done
+  local leftover
+  leftover=$(findmnt -rn -o TARGET -R "$TREE" 2>/dev/null || true)
+  if [[ -n $leftover ]]; then
+    echo "Could not unmount all host mounts below $TREE:" >&2
+    printf '%s\n' "$leftover" >&2
+    return 1
+  fi
+}
+trap 'cleanup_mounts || true' EXIT
 # pacman CheckSpace inside a chroot needs / to appear as a mount in
 # /proc/self/mounts. arch-chroot creates this self-bind automatically; mirror it
 # explicitly because this workflow uses chroot directly for QEMU binfmt.

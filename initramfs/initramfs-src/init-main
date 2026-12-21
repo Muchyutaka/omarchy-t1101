@@ -146,6 +146,8 @@ module_names() {           # stream of module basenames in load order
 
 USB_RE='musb|mtu3|mt_usb|phy_mtk_tphy|phy_generic|extcon|tcpc|tcpci|pd_dbg|husb|fusb|typec|xhci|usb_boost'   # matched after '-' -> '_'
 
+mod_is_usb() { echo "$1" | tr - _ | grep -Eq "$USB_RE"; }
+
 load_modules() {           # $1 = usb | rest
 	local m n=0
 	[ -f $MODDIR/modules.dep ] || [ -f $MODDIR/modules.load ] || return 0
@@ -153,20 +155,28 @@ load_modules() {           # $1 = usb | rest
 	while read m; do
 		case "$m" in *.ko) ;; *) m=$m.ko ;; esac
 		if [ "$1" = usb ]; then
-			echo "$m" | tr - _ | grep -Eq "$USB_RE" || continue
+			mod_is_usb "$m" || continue
 		fi
 		load_mod "$m" && n=$((n + 1))
 	done < /run/mod.order
 	log "load_modules $1: $n ok"
 }
 
-retry_failed() {
-	local m
+retry_failed() {           # $1 = usb: retry only USB-related failures and keep the rest queued
+	local m list=/run/mod.retry usblist=/run/mod.retry.usb
 	[ -s /run/mod.failed ] || return 0
-	sort -u /run/mod.failed > /run/mod.retry; : > /run/mod.failed
-	log "retrying $(wc -l < /run/mod.retry) failed modules"
-	while read m; do load_mod "$m"; done < /run/mod.retry
-	[ -s /run/mod.failed ] && log "still failing: $(sort -u /run/mod.failed | tr '\n' ' ')"
+	sort -u /run/mod.failed > "$list"; : > /run/mod.failed
+	if [ "${1:-}" = usb ]; then
+		: > "$usblist"
+		while read m; do
+			if mod_is_usb "$m"; then echo "$m" >> "$usblist"; else echo "$m" >> /run/mod.failed; fi
+		done < "$list"
+		mv "$usblist" "$list"
+		[ -s "$list" ] || return 0
+	fi
+	log "retrying $(wc -l < "$list") failed modules${1:+ ($1)}"
+	while read m; do load_mod "$m"; done < "$list"
+	if [ -s /run/mod.failed ]; then log "still failing: $(sort -u /run/mod.failed | tr '\n' ' ')"; fi
 }
 
 # ---------------------------------------------------------------- rescue plumbing
@@ -351,6 +361,7 @@ else
 fi
 if [ -e $ST/modules-done ]; then
 	log "modules already loaded by stage0 (modules-done marker)"
+	retry_failed usb
 else
 	load_modules usb                               # musb/phy/typec chain only, deps first
 fi
@@ -365,7 +376,13 @@ log "udc after ${i}s: '$(ls /sys/class/udc 2>/dev/null | tr '\n' ' ')'"
 
 # ---------------------------------------------------------------- 2. the rest of the first-stage modules (UFS etc.)
 log "STAGE 2: remaining first-stage modules"
-if [ -e $ST/modules-done ]; then log "skipped (stage0 did it)"; else load_modules rest; retry_failed; fi
+if [ -e $ST/modules-done ]; then
+	log "skipped (stage0 did it); $(wc -l < /run/mod.failed 2>/dev/null || echo 0) failed modules queued for retry"
+	retry_failed
+else
+	load_modules rest
+	retry_failed
+fi
 [ $NO_DEVTMPFS = 1 ] && mdev -s 2>/dev/null
 
 # ---------------------------------------------------------------- 3. userdata

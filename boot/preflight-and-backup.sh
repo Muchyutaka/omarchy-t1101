@@ -215,17 +215,36 @@ if [ "$MODE" = local ]; then
 	command -v getprop >/dev/null 2>&1 || { echo "not running on Android; use adb mode from a host" >&2; exit 2; }
 	su -c id 2>/dev/null | grep -q 'uid=0' || { echo "root required (su -c id failed); grant root in KernelSU/Magisk" >&2; exit 3; }
 	OUT="/data/local/tmp/$NAME"
+	MIRROR_DST="/data/media/0/Download/$NAME"
 	set +e
 	su -c "FORCE=$FORCE sh -s -- $OUT $STAMP" < "$REMOTE_SCRIPT"
 	rc=$?
-	if [ "$rc" -eq 0 ] || [ "$rc" -eq 3 ]; then
-		su -c "rm -rf /data/media/0/Download/$NAME && cp -r $OUT /data/media/0/Download/ && chown -R 1023:1023 /data/media/0/Download/$NAME && chmod -R u+rwX,go+rX /data/media/0/Download/$NAME"
-		mrc=$?
-		[ "$mrc" -eq 0 ] || echo "WARNING: could not mirror to /sdcard/Download/$NAME (rc=$mrc)" >&2
+	mirrored=0
+	if su -c "test -f '$OUT/preflight.log'"; then
+		# Mirror evidence for every outcome (including rc 2/3/4).
+		if su -c "rm -rf '$MIRROR_DST' && mkdir -p '$MIRROR_DST' && cp -r '$OUT/.' '$MIRROR_DST/' && chown -R 1023:1023 '$MIRROR_DST' && chmod -R u+rwX,go+rX '$MIRROR_DST'"; then
+			if su -c "test -f '$MIRROR_DST/preflight.log'"; then
+				mirrored=1
+			fi
+		fi
+		if [ "$mirrored" -eq 1 ]; then
+			su -c "rm -rf '$OUT'" 2>/dev/null || true
+		else
+			echo "WARNING: could not mirror backup to /sdcard/Download/$NAME" >&2
+			echo "WARNING: raw preflight output preserved on device at $OUT" >&2
+		fi
+	else
+		# No output was produced (for example, the output directory could not be created).
+		su -c "rm -rf '$OUT'" 2>/dev/null || true
+		echo "WARNING: no preflight files were produced; nothing to mirror" >&2
 	fi
-	su -c "rm -rf $OUT" 2>/dev/null || true
 	set -e
-	echo "backup on device: /sdcard/Download/$NAME (rc=$rc)"
+	if [ "$mirrored" -eq 1 ]; then
+		echo "backup on device: /sdcard/Download/$NAME (rc=$rc)"
+	else
+		echo "backup NOT mirrored to /sdcard/Download/$NAME (rc=$rc)"
+		if [ "$rc" -eq 0 ]; then rc=4; fi
+	fi
 	exit "$rc"
 fi
 
@@ -242,7 +261,7 @@ fi
 
 echo "== pushing remote preflight script =="
 REMOTE_TMP=/data/local/tmp/t1101-preflight-$STAMP.sh
-adb push "$REMOTE_SCRIPT" "$REMOTE_TMP" >/dev/null
+adb push "$REMOTE_SCRIPT" "$REMOTE_TMP" >/dev/null || { echo "failed to push preflight script to $REMOTE_TMP" >&2; exit 2; }
 REMOTE_OUT=/data/local/tmp/$NAME
 set +e
 adb shell "su -c 'FORCE=$FORCE sh $REMOTE_TMP $REMOTE_OUT $STAMP'"
@@ -250,29 +269,69 @@ rc=$?
 set -e
 
 echo "== pulling backup to host: $LOCAL =="
+pull_ok=0
 PULL=$(mktemp -d "${TMPDIR:-/tmp}/t1101-pull.XXXXXX")
-if adb exec-out su -c "tar -C /data/local/tmp -cf - $NAME" 2>/dev/null | tar -C "$PULL" -xf -; then
-	cp -a "$PULL/$NAME/." "$LOCAL/" 2>/dev/null || true
-else
+if adb exec-out su -c "tar -C /data/local/tmp -cf - '$NAME'" 2>/dev/null | tar -C "$PULL" -xf -; then
+	if [ -d "$PULL/$NAME" ] && find "$PULL/$NAME" -type f -print -quit | grep -q .; then
+		if cp -a "$PULL/$NAME/." "$LOCAL/"; then pull_ok=1; fi
+	fi
+fi
+if [ "$pull_ok" -ne 1 ]; then
 	echo "WARNING: tar pull failed; trying per-file cat" >&2
-	adb shell "su -c 'find /data/local/tmp/$NAME -type f'" 2>/dev/null | while IFS= read -r f; do
+	pull_ok=1
+	file_count=0
+	while IFS= read -r f; do
+		f=${f%$'\r'}
+		[ -n "$f" ] || continue
 		rel=${f#/data/local/tmp/$NAME/}
+		[ "$rel" != "$f" ] || continue
 		mkdir -p "$LOCAL/$(dirname "$rel")"
-		adb exec-out su -c "cat '$f'" > "$LOCAL/$rel"
-	done
+		if adb exec-out su -c "cat '$f'" > "$LOCAL/$rel"; then
+			file_count=$((file_count + 1))
+		else
+			pull_ok=0
+		fi
+	done < <(adb shell "su -c 'find /data/local/tmp/$NAME -type f'" 2>/dev/null || true)
+	if [ "$file_count" -eq 0 ]; then
+		pull_ok=0
+		echo "WARNING: no backup files could be pulled from the device" >&2
+	fi
 fi
 rm -rf "$PULL"
 
 echo "== mirroring backup to /sdcard/Download/$NAME =="
-if adb shell "rm -rf '/sdcard/Download/$NAME' && mkdir -p '/sdcard/Download/$NAME'" && adb push "$LOCAL/." "/sdcard/Download/$NAME/" >/dev/null; then
-	adb shell "ls -l '/sdcard/Download/$NAME' 2>/dev/null | head -n 40" || true
+mirrored=0
+if [ "$pull_ok" -eq 1 ]; then
+	if adb shell "rm -rf '/sdcard/Download/$NAME' && mkdir -p '/sdcard/Download/$NAME'" && adb push "$LOCAL/." "/sdcard/Download/$NAME/" >/dev/null; then
+		mirrored=1
+		adb shell "ls -l '/sdcard/Download/$NAME' 2>/dev/null | head -n 40" || true
+	else
+		echo "WARNING: could not push to /sdcard/Download/$NAME (host copy is still in $LOCAL)" >&2
+	fi
 else
-	echo "WARNING: could not push to /sdcard/Download (host copy is still in $LOCAL)" >&2
+	echo "WARNING: skipping /sdcard/Download mirror because host pull failed" >&2
 fi
-adb shell "su -c 'rm -rf /data/local/tmp/$NAME /data/local/tmp/t1101-preflight-$STAMP.sh'" 2>/dev/null || true
+
+if [ "$pull_ok" -eq 1 ]; then
+	adb shell "su -c 'rm -rf /data/local/tmp/$NAME /data/local/tmp/t1101-preflight-$STAMP.sh'" 2>/dev/null || true
+else
+	echo "WARNING: raw preflight output preserved on device at /data/local/tmp/$NAME" >&2
+	adb shell "su -c 'rm -f /data/local/tmp/t1101-preflight-$STAMP.sh'" 2>/dev/null || true
+fi
 
 echo "== host backup files =="
-ls -lh "$LOCAL"
-echo "Device path: /sdcard/Download/$NAME"
+if [ "$pull_ok" -eq 1 ]; then
+	ls -lh "$LOCAL"
+else
+	echo "Host backup FAILED: no complete pull in $LOCAL"
+fi
+if [ "$mirrored" -eq 1 ]; then
+	echo "Device path: /sdcard/Download/$NAME"
+else
+	echo "Device path: NOT mirrored to /sdcard/Download/$NAME"
+fi
 echo "Remote rc=$rc (0 ok, 2 device-id mismatch, 3 Morpheus state incomplete, 4 dump failure)"
+if [ "$rc" -eq 0 ] && { [ "$pull_ok" -ne 1 ] || [ "$mirrored" -ne 1 ]; }; then
+	exit 4
+fi
 exit "$rc"

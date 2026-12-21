@@ -18,6 +18,23 @@ IMG2SIMG=${IMG2SIMG:-img2simg}
 command -v mke2fs >/dev/null
 command -v e2fsck >/dev/null
 command -v "$IMG2SIMG" >/dev/null
+command -v findmnt >/dev/null
+# mke2fs -d follows host mountpoints inside the tree. A leftover /sys bind
+# would copy write-only sysfs files (e.g. .../drivers/.../bind) and fail, or
+# worse bake host runtime state into the image. Refuse to continue unless the
+# tree is completely detached from the builder's mount namespace.
+leftover=$(findmnt -rn -o TARGET -R "$TREE" 2>/dev/null || true)
+if [[ -n $leftover ]]; then
+  echo "Refusing to populate image: host mounts remain under $TREE:" >&2
+  printf '%s\n' "$leftover" >&2
+  exit 1
+fi
+for pseudo in proc sys dev; do
+  if mountpoint -q "$TREE/$pseudo"; then
+    echo "Refusing to populate image: $TREE/$pseudo is still a mountpoint" >&2
+    exit 1
+  fi
+done
 mkdir -p "$OUT"
 RAW=$OUT/omarchy-t1101-rootfs.ext4
 SPARSE=$OUT/omarchy-t1101-rootfs.sparse.img

@@ -56,7 +56,7 @@ progress() { echo "$*" > /run/omarchy/progress; }
 
 # ---- 2. modules, strictly in modules.load order; deps (modules.dep) first; every insmod logged BEFORE it runs
 progress "modules: starting"
-: > /run/mod.deps; : > /run/mod.paths
+: > /run/mod.deps; : > /run/mod.paths; : > /run/mod.failed
 [ -f $MODDIR/modules.dep ] && awk -v D="$MODDIR" '
 	function bn(p,  n, a) { n = split(p, a, "/"); return a[n] }
 	function full(p) { if (substr(p, 1, 1) == "/") return p; return D "/" p }
@@ -70,12 +70,20 @@ load_mod() {
 	for d in $(sed -n "s/^$b: *//p" /run/mod.deps | head -n1); do load_mod $d; done
 	p=$(sed -n "s/^$b //p" /run/mod.paths | head -n1)
 	[ -f "$p" ] || p=$MODDIR/$b
-	[ -f "$p" ] || { k "insmod $b: FILE NOT FOUND"; return 1; }
+	[ -f "$p" ] || {
+		k "insmod $b: FILE NOT FOUND ($p)"
+		rm -f /run/mods/$b; echo "$b" >> /run/mod.failed
+		return 1
+	}
 	progress "modules: insmod $b"
 	k "insmod $b"
 	out=$(insmod "$p" 2>&1); rc=$?
 	case "$out" in *"File exists"*) rc=0 ;; esac
-	if [ $rc -ne 0 ]; then k "insmod $b FAILED rc=$rc: $out"; rm -f /run/mods/$b; return 1; fi
+	if [ $rc -ne 0 ]; then
+		k "insmod $b FAILED rc=$rc: $out"
+		rm -f /run/mods/$b; echo "$b" >> /run/mod.failed
+		return 1
+	fi
 	k "insmod $b ok"
 	return 0
 }
