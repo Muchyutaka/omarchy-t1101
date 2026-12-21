@@ -98,7 +98,9 @@ install -m 0755 "$REPO/connectivity/out/mtk-bt-bridge" "$ROOT/opt/omarchy-tablet
 install -m 0644 "$REPO/rootfs/onboard/omarchy-hw.service" \
   "$ROOT/etc/systemd/system/omarchy-hw.service"
 
-install -m 0755 "$REPO/initramfs/initramfs-src/bin/usb-gadget" "$ROOT/usr/local/sbin/omarchy-usb-gadget"
+sed '1s|.*|#!/bin/sh|' "$REPO/initramfs/initramfs-src/bin/usb-gadget" >"$ROOT/usr/local/sbin/omarchy-usb-gadget"
+chmod 0755 "$ROOT/usr/local/sbin/omarchy-usb-gadget"
+chown 0:0 "$ROOT/usr/local/sbin/omarchy-usb-gadget"
 install -m 0644 "$REPO/rootfs/overlay/etc/systemd/system/omarchy-usb-gadget.service" \
   "$ROOT/etc/systemd/system/omarchy-usb-gadget.service"
 install -m 0644 "$REPO/rootfs/overlay/etc/systemd/system/omarchy-tablet-grow-root.service" \
