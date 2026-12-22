@@ -34,7 +34,7 @@ normally.
 | Rootfs grew to fill userdata | ✅ |
 | 84 vendor modules loaded with no failures | ✅ |
 | Sound card detected (`mt6789-mt6366`, 3 PCM devices) | ✅ |
-| Speaker output | ❌ in progress — UCM routes not fully applied yet |
+| Speaker output | ✅ works via HPL/HPR `LoudSPK Playback` + `Ext_Speaker_Amp Switch` (Transsion switches refuse writes on this build) |
 | Battery percentage | ❌ fuel gauge reports -1 / 0%; UPower suspend disabled temporarily |
 | Rotation, suspend/resume, camera | ❌ not implemented / untested |
 
@@ -71,8 +71,6 @@ factory reset on Main; never wipe from ROM 2.
 
 ## Open work
 
-1. Speaker routing: make UCM's `HiFi` sequence actually set `RCV Mux`,
-   `LOL Mux` and the AW87xxx switches during playback.
 2. Battery: build `fgd-kernel-mode` in CI and install its systemd unit so the
    in-kernel GM3.0 gauge publishes capacity.
 3. Verify first boot of a fresh rootfs with all fixes built in.
