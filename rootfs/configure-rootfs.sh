@@ -97,6 +97,7 @@ for f in "$REPO"/connectivity/scripts/*.sh "$REPO"/rootfs/onboard/otg-mode.sh "$
 done
 install -m 0644 "$REPO/rootfs/onboard/otg-auto.service" \
   "$ROOT/etc/systemd/system/otg-auto.service"
+install -m 0755 "$REPO/rootfs/onboard/osk-hide.py" "$ROOT/opt/omarchy-tablet/osk-hide.py"
 install -m 0755 "$REPO/connectivity/out/mtk-wmt-init" "$ROOT/opt/omarchy-tablet/mtk-wmt-init"
 install -m 0755 "$REPO/connectivity/out/mtk-bt-bridge" "$ROOT/opt/omarchy-tablet/mtk-bt-bridge"
 install -m 0644 "$REPO/rootfs/onboard/omarchy-hw.service" \
@@ -241,6 +242,9 @@ if [ ! -f "$F" ] || ! grep -q otg-mode "$F"; then
   printf '%s\n' 'bind = SUPER, O, exec, /opt/omarchy-tablet/otg-mode.sh toggle' >>"$F"
   if ! grep -q keyboard-toggle "$F"; then
     printf '%s\n' 'bind = SUPER, K, exec, /opt/omarchy-tablet/keyboard-toggle.sh' >>"$F"
+  fi
+  if ! grep -q osk-hide "$F"; then
+    printf '%s\n' 'bindn = , mouse:272, exec, /usr/bin/python3 /opt/omarchy-tablet/osk-hide.py' >>"$F"
   fi
 fi
 chroot_target /usr/bin/chown -R hypr:hypr /home/hypr
