@@ -1,0 +1,27 @@
+name: Build T1101 userspace helpers
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  helpers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install cross compiler
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-aarch64-linux-gnu file python3
+      - name: Offline protocol tests (fake kernel)
+        run: sh rootfs/power/tests/run-fgd-tests.sh
+      - name: Build fgd-kernel-mode (static aarch64)
+        run: |
+          OUT=$PWD/dist-helpers CC=aarch64-linux-gnu-gcc sh rootfs/power/src/build-fgd.sh
+          file dist-helpers/fgd-kernel-mode | grep -q 'ARM aarch64.*statically linked'
+          (cd dist-helpers && sha256sum * > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: omarchy-t1101-helpers
+          path: dist-helpers/
+          retention-days: 30
