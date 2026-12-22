@@ -214,7 +214,7 @@ F="$ROOT/home/hypr/.config/hypr/bindings.conf"
 mkdir -p "$(dirname "$F")"
 if [ ! -f "$F" ] || ! grep -q otg-mode "$F"; then
   printf '%s\n' 'bind = SUPER, O, exec, /opt/omarchy-tablet/otg-mode.sh toggle' >>"$F"
-  if ! grep -q keyborad-toggle "$F"; then
+  if ! grep -q keyboard-toggle "$F"; then
     printf '%s\n' 'bind = SUPER, K, exec, /opt/omarchy-tablet/keyboard-toggle.sh' >>"$F"
   fi
 fi
