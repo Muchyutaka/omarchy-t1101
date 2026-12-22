@@ -72,7 +72,7 @@ step_config(){
   -e INITRAMFS_COMPRESSION_GZIP -d INITRAMFS_COMPRESSION_NONE \
   --set-str UNUSED_KSYMS_WHITELIST "$WORK/abi_symbollist.raw" \
   --set-str INITRAMFS_SOURCE "$(readlink -f "$INITRAMFS")" \
-  --set-str CMDLINE "$cmdline rdinit=/linuxinit"
+  --set-str CMDLINE "$cmdline rdinit=/linuxinit console=tty0 loglevel=7"
  mk olddefconfig >/dev/null
  for c in INITRAMFS_SOURCE CMDLINE UNUSED_KSYMS_WHITELIST; do grep -q "^CONFIG_$c=" "$O/.config" || { echo "missing CONFIG_$c" >&2; exit 1; }; done
  grep -q '^CONFIG_KASAN=y$' "$O/.config" || { echo 'KASAN was disabled (changes stock ABI)' >&2; exit 1; }
