@@ -47,6 +47,7 @@ device)
 			done
 		fi
 	fi
+	systemctl restart omarchy-usb-gadget.service 2>/dev/null || true
 	echo "device: preferred_role=$(cur_role) UDC=$(cur_udc)"
 	;;
 host)

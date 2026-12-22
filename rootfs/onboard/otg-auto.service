@@ -1,0 +1,13 @@
+[Unit]
+Description=T1101 automatic USB OTG host/device switching
+After=omarchy-hw.service omarchy-usb-gadget.service
+Wants=omarchy-hw.service
+
+[Service]
+Type=simple
+ExecStart=/opt/omarchy-tablet/otg-auto.sh
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

@@ -86,9 +86,11 @@ done
 for f in "$REPO"/rootfs/onboard/*.list; do
   install -m 0644 "$f" "$ROOT/opt/omarchy-tablet/${f##*/}"
 done
-for f in "$REPO"/connectivity/scripts/*.sh; do
+for f in "$REPO"/connectivity/scripts/*.sh "$REPO"/rootfs/onboard/otg-mode.sh "$REPO"/rootfs/onboard/otg-auto.sh; do
   install -m 0755 "$f" "$ROOT/opt/omarchy-tablet/${f##*/}"
 done
+install -m 0644 "$REPO/rootfs/onboard/otg-auto.service" \
+  "$ROOT/etc/systemd/system/otg-auto.service"
 install -m 0755 "$REPO/connectivity/out/mtk-wmt-init" "$ROOT/opt/omarchy-tablet/mtk-wmt-init"
 install -m 0755 "$REPO/connectivity/out/mtk-bt-bridge" "$ROOT/opt/omarchy-tablet/mtk-bt-bridge"
 install -m 0644 "$REPO/rootfs/onboard/omarchy-hw.service" \
@@ -119,7 +121,7 @@ for unit in NetworkManager.service systemd-resolved.service systemd-timesyncd.se
   bluetooth.service greetd.service cups.socket cups.path avahi-daemon.service docker.socket \
   systemd-oomd.service power-profiles-daemon.service omarchy-usb-gadget.service omarchy-hw.service \
   omarchy-tablet-grow-root.service omarchy-tablet-ssh-hostkeys.service \
-  omarchy-provision-hardware.service; do
+  omarchy-provision-hardware.service otg-auto.service; do
   systemctl --root="$ROOT" enable "$unit"
 done
 for unit in iwd.service systemd-networkd.service systemd-networkd.socket \
