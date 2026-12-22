@@ -214,6 +214,30 @@ hl.config({ cursor = { no_hardware_cursors = true } })
 
 EOF
 fi
+# Android has no DMI tables, so fastfetch's product module is skipped.
+# Give it an explicit T1101 model line.
+mkdir -p "$ROOT/home/hypr/.config/fastfetch"
+cat >"$ROOT/home/hypr/.config/fastfetch/config.jsonc" <<'EOF'
+{
+  "modules": [
+    { "type": "custom", "key": "Model", "format": "TECNO MegaPad 11 (T1101)" },
+    { "type": "os" },
+    { "type": "host" },
+    { "type": "kernel" },
+    { "type": "uptime" },
+    { "type": "packages" },
+    { "type": "shell" },
+    { "type": "resolution" },
+    { "type": "cpu" },
+    { "type": "gpu" },
+    { "type": "memory" },
+    { "type": "disk" },
+    { "type": "battery" }
+  ]
+}
+EOF
+chown -R hypr:hypr "$ROOT/home/hypr/.config/fastfetch"
+
 # Show fastfetch when a local interactive terminal (foot) opens.
 B="$ROOT/home/hypr/.bashrc"
 if [ -f "$B" ] && ! grep -q t1101-fastfetch "$B"; then
