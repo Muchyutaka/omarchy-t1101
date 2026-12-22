@@ -38,7 +38,7 @@ kick_musb() {              # MediaTek musb quirks (see vendor init.mt6789.usb.rc
 	[ -w /sys/module/musb_hdrc/parameters/kernel_init_done ] && echo 1 > /sys/module/musb_hdrc/parameters/kernel_init_done 2>/dev/null
 	local f
 	for f in /sys/class/udc/*/device/cmode /sys/devices/platform/soc/mt_usb/cmode; do
-		[ -w "$f" ] && echo 1 > "$f" 2>/dev/null       # 1 = device (non-charge-only) mode
+		[ -w "$f" ] && echo 1 > "$f" 2>/dev/null       # 1 = normal/OTG-capable; 0 forces device-only
 	done
 }
 
