@@ -18,7 +18,7 @@ jobs:
             gcc-aarch64-linux-gnu g++-aarch64-linux-gnu \
             libc6-dev-arm64-cross linux-libc-dev-arm64-cross \
             libdrm-dev:arm64 libpciaccess-dev:arm64 \
-            python3 python3-mako python3-pyyaml bison flex file
+            python3 python3-mako python3-yaml bison flex file
       - name: Prepare pinned PanVK/kbase source
         run: graphics/panvk/fetch-panvk-source.sh work/panvk-src
       - name: Cross-build PanVK for aarch64
