@@ -15,7 +15,9 @@ while :; do
 	role=$(cat "$ROLE" 2>/dev/null || echo '?')
 	ctl=$(cat /sys/devices/platform/odm/odm:tran_battery/OTG_CTL 2>/dev/null || echo '?')
 	udc=$(cat /sys/kernel/config/usb_gadget/omarchy/UDC 2>/dev/null || echo '')
-	if [ "$host" = 1 ] && [ "$role" != host ]; then
+	if [ "$host" = 1 ] && { [ "$role" != host ] || [ "$ctl" != 1 ] || [ -n "$udc" ]; }; then
+		# The kernel may flip the role on plug by itself but leave OTG power
+		# off and the gadget bound; force the full host-mode sequence.
 		"$TOGGLE" host
 	elif [ "$host" = 0 ] && { [ "$role" != device ] || [ "$ctl" != 0 ] || [ -z "$udc" ]; }; then
 		# The kernel may flip the role on unplug by itself but leave OTG power
