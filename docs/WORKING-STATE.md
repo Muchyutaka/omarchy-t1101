@@ -35,8 +35,9 @@ normally.
 | 84 vendor modules loaded with no failures | ✅ |
 | Sound card detected (`mt6789-mt6366`, 3 PCM devices) | ✅ |
 | Speaker output | ✅ works via HPL/HPR `LoudSPK Playback` + `Ext_Speaker_Amp Switch` (Transsion switches refuse writes on this build) |
-| Battery percentage | ❌ fuel gauge reports -1 / 0%; UPower suspend disabled temporarily |
+| Battery percentage | ✅ 52% after `fgd-kernel-mode` netlink handshake; in-kernel GM3.0 gauge active |
 | Rotation, suspend/resume, camera | ❌ not implemented / untested |
+| Battery helper | ✅ `fgd-kernel-mode` installed from CI helper artifact, unit enabled |
 
 ## Fixes applied on the tablet (must be in future rootfs builds too)
 
@@ -48,7 +49,6 @@ normally.
 - `omarchy-hw.service` no longer orders after `local-fs.target` (ordering cycle
   with zram swap).
 - Omarchy lock-screen PAM config created by `omarchy-apply-lock`.
-- UPower `CriticalPowerAction=Ignore` drop-in while battery percentage is -1.
 - T1101 audio UCM (this repo's `rootfs/audio/`) installed in
   `/usr/share/alsa/ucm2/MediaTek/mt6789-mt6366/`; PipeWire shows
   `Built-in Audio Tablet speakers`.
@@ -71,6 +71,4 @@ factory reset on Main; never wipe from ROM 2.
 
 ## Open work
 
-2. Battery: build `fgd-kernel-mode` in CI and install its systemd unit so the
-   in-kernel GM3.0 gauge publishes capacity.
 3. Verify first boot of a fresh rootfs with all fixes built in.
