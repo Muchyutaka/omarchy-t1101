@@ -205,7 +205,7 @@ fi
 # desktop session. It appears when a text field is focused.
 A="$ROOT/home/hypr/.config/hypr/autostart.lua"
 if [ -f "$A" ] && ! grep -q squeekboard "$A"; then
-  printf '%s\n' 'o.launch_on_start("squeekboard")' >>"$A"
+  printf '%s\n' 'o.launch_on_start("/opt/omarchy-tablet/start-osk.sh")' >>"$A"
 fi
 
 # Super+O toggles USB OTG host mode. Boot stays in device mode so the

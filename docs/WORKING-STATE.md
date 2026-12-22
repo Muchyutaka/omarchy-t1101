@@ -27,7 +27,7 @@ normally.
 | USB debug gadget: `172.16.42.1`, host side `172.16.42.2` | ✅ |
 | Display, backlight preset, power + volume buttons | ✅ |
 | USB mouse | ✅ after `no_hardware_cursors=true` (MediaTek cursor-plane corruption) and OTG re-plug |
-| On-screen keyboard | ⚠️ squeekboard installed; manual Super+K toggle; auto-show on text focus not working under Hyprland 0.57 |
+| On-screen keyboard | ✅ squeekboard auto-shows on text-field focus (needs `screen-keyboard-enabled=true` and a US layout in `input-sources`); Super+K toggles manually |
 | Touch | ✅ after firmware fix (was dead: `chipone_ts_fw_01.bin` not found) |
 | Wi-Fi | ✅ `wlan0` connected to Sibejo5G, internet OK |
 | On-screen keyboard | ✅ squeekboard 1.43.1, started on boot, shows on text focus |
