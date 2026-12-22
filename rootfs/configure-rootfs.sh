@@ -207,6 +207,18 @@ if [ -f "$F" ] && ! grep -q no_hardware_cursors "$F"; then
 hl.config({ cursor = { no_hardware_cursors = true } })
 EOF
 fi
+# Show fastfetch when a local interactive terminal (foot) opens.
+B="$ROOT/home/hypr/.bashrc"
+if [ -f "$B" ] && ! grep -q t1101-fastfetch "$B"; then
+  cat >>"$B" <<'EOF'
+
+# T1101: show system info when a local interactive terminal opens.
+if [[ $- == *i* && -t 1 && -z ${SSH_CONNECTION:-} ]] && command -v fastfetch >/dev/null 2>&1; then
+  fastfetch
+fi
+EOF
+fi
+
 # T1101 has no physical keyboard: start the on-screen keyboard with the
 # desktop session. It appears when a text field is focused.
 A="$ROOT/home/hypr/.config/hypr/autostart.lua"
