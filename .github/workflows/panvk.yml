@@ -45,9 +45,9 @@ jobs:
             -Dgbm=disabled -Dgles1=disabled -Dgles2=disabled -Dglx=disabled \
             -Dinstall-mesa-clc=false -Dinstall-precomp-compiler=false \
             -Dlibunwind=disabled -Dlmsensors=disabled -Dllvm=disabled \
-            -Dmesa-clc=disabled -Dopengl=false -Dpanfrost-kmds=kbase \
+            -Dmesa-clc=auto -Dopengl=false -Dpanfrost-kmds=kbase \
             -Dpanfrost-rust=false -Dplatforms= \
-            -Dprecomp-compiler=disabled -Dshared-glapi=disabled -Dtools= \
+            -Dprecomp-compiler=auto -Dshared-glapi=disabled -Dtools= \
             -Dvalgrind=disabled -Dvideo-codecs= -Dvulkan-drivers=panfrost \
             -Dvulkan-layers= -Dxmlconfig=disabled -Dzstd=disabled
           ninja -C work/panvk-src/build-ci -j4
