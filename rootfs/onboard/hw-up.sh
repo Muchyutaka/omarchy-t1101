@@ -32,7 +32,15 @@ setbl 40
 ./load-modules.sh load-power.list load-gpu.list load-audio.list load-extra.list load-conn-nowifi.list
 ./load-modules.sh load-touch.list
 ./load-modules.sh load-sensors.list
-if [ -x "$D/mtk-wmt-init" ] && [ -f "$D/wifi-up.sh" ]; then
+# Wi-Fi/Bluetooth bring-up is opt-in: on the first T1101 boot, the WMT
+# SOC_HW_INIT ioctl panicked the kernel in wmt_drv's devapc callback
+# registration (__list_add_valid BUG). Enable only for debugging with
+#   touch /etc/omarchy-tablet/enable-connsys
+CONNSYS=0
+[ -e /etc/omarchy-tablet/enable-connsys ] && CONNSYS=1
+if [ "$CONNSYS" != 1 ]; then
+	echo "hw-up: Wi-Fi/Bluetooth bring-up disabled (opt-in: /etc/omarchy-tablet/enable-connsys)" > /dev/kmsg
+elif [ -x "$D/mtk-wmt-init" ] && [ -f "$D/wifi-up.sh" ]; then
 	BIN=$D/mtk-wmt-init MODDIR=/vendor_dlkm/lib/modules sh ./wifi-up.sh > /run/mtk-wmt/wifi-up.out 2>&1 || echo "hw-up: wifi-up failed ($?)" > /dev/kmsg
 else
 	echo "hw-up: wifi helpers missing, skipping" > /dev/kmsg
@@ -44,7 +52,9 @@ if [ -w /proc/net/wlan/dbgLevel ]; then
 		i=$((i + 1))
 	done
 fi
-if [ -x "$D/mtk-bt-bridge" ] && [ -x "$D/mtk-wmt-init" ] && [ -f "$D/bt-up.sh" ]; then
+if [ "$CONNSYS" != 1 ]; then
+	:
+elif [ -x "$D/mtk-bt-bridge" ] && [ -x "$D/mtk-wmt-init" ] && [ -f "$D/bt-up.sh" ]; then
 	BR=$D/mtk-bt-bridge INIT=$D/mtk-wmt-init sh ./bt-up.sh > /run/omarchy-hw/bt-up.out 2>&1 || echo "hw-up: bt-up failed ($?)" > /dev/kmsg
 else
 	echo "hw-up: bluetooth helpers missing, skipping" > /dev/kmsg

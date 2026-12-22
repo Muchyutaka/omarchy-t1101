@@ -16,6 +16,4 @@ grep -q " /vendor " /proc/mounts || {
 	losetup -r -o $((0xfb400000)) "$L" "$SUPER" || exit 1
 	mount -t erofs -o ro,nodev,nosuid "$L" /vendor || exit 1
 }
-echo "LOGDEV=$(part init_boot_b)" > /run/omarchy-parts
 grep -E " /vendor(_dlkm)? " /proc/mounts
-cat /run/omarchy-parts

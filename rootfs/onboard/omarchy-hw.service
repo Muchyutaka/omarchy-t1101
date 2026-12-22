@@ -1,7 +1,10 @@
 [Unit]
 Description=Omarchy tablet vendor hardware bring-up (modules, Wi-Fi, Bluetooth)
 DefaultDependencies=no
-After=local-fs.target systemd-udevd.service
+# Not After=local-fs.target: zram swap (ordered after this unit) is itself part
+# of local-fs.target via tmp.mount/swap.target, which formed an ordering cycle.
+# The root filesystem is already mounted read-write by the initramfs.
+After=systemd-remount-fs.service systemd-udevd.service
 Before=network-pre.target bluetooth.service wpa_supplicant@wlan0.service sysinit.target systemd-zram-setup@zram0.service
 Wants=network-pre.target
 
