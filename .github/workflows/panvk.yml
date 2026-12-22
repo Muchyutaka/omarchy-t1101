@@ -11,11 +11,13 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install cross-build tools
         run: |
+          sudo dpkg --add-architecture arm64
           sudo apt-get update
           sudo apt-get install -y \
-            git clang lld llvm meson ninja-build pkg-config \
+            git clang lld llvm meson ninja-build pkg-config dpkg-dev \
             gcc-aarch64-linux-gnu g++-aarch64-linux-gnu \
             libc6-dev-arm64-cross linux-libc-dev-arm64-cross \
+            libdrm-dev:arm64 libpciaccess-dev:arm64 \
             python3 bison flex file
       - name: Prepare pinned PanVK/kbase source
         run: graphics/panvk/fetch-panvk-source.sh work/panvk-src
@@ -27,7 +29,7 @@ jobs:
           cpp = 'aarch64-linux-gnu-g++'
           ar = 'aarch64-linux-gnu-ar'
           strip = 'aarch64-linux-gnu-strip'
-          pkg-config = 'false'
+          pkg-config = 'aarch64-linux-gnu-pkg-config'
 
           [host_machine]
           system = 'linux'
