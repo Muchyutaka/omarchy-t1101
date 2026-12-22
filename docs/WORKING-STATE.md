@@ -38,7 +38,7 @@ normally.
 | Speaker output | ✅ works via HPL/HPR `LoudSPK Playback` + `Ext_Speaker_Amp Switch` (Transsion switches refuse writes on this build) |
 | Battery percentage | ✅ 52% after `fgd-kernel-mode` netlink handshake; in-kernel GM3.0 gauge active |
 | Rotation | ⚠️ manual via Super+R (portrait ↔ landscape transform 3); sensor auto is unreliable on T1101 |
-| OTG host | ✅ works: `otg-mode.sh host` (usb_role + `OTG_CTL=1` + `cmode=1`); flash drive and USB mouse enumerated after re-plug. OTG state resets on reboot; re-run the toggle. |
+| OTG host | ✅ works: `Super+O` toggles `/opt/omarchy-tablet/otg-mode.sh` (usb_role + `OTG_CTL=1` + `cmode=1`). Flash drive and USB mouse enumerate after re-plug. Boots in **device mode** so the `172.16.42.1` debug link is available; OTG resets on reboot. |
 | Suspend/resume, camera | ❌ not implemented / untested |
 | Battery helper | ✅ `fgd-kernel-mode` installed from CI helper artifact, unit enabled |
 
