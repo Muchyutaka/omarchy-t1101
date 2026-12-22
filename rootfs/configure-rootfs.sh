@@ -131,6 +131,11 @@ for unit in NetworkManager.service systemd-resolved.service systemd-timesyncd.se
   omarchy-provision-hardware.service otg-auto.service; do
   systemctl --root="$ROOT" enable "$unit"
 done
+# fcitx5 claims Hyprland's single input-method-v2 slot, which stops
+# squeekboard from receiving text-focus events. Disable it so the on-screen
+# keyboard auto-shows in Chrome, terminals and GTK apps.
+systemctl --root="$ROOT" disable omarchy-fcitx5.service 2>/dev/null || true
+systemctl --root="$ROOT" mask omarchy-fcitx5.service 2>/dev/null || true
 for unit in iwd.service systemd-networkd.service systemd-networkd.socket \
   systemd-networkd-varlink.socket systemd-networkd-varlink-metrics.socket \
   systemd-networkd-resolve-hook.socket systemd-networkd-wait-online.service; do

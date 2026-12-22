@@ -44,6 +44,22 @@ def main():
     win.add(btn)
     win.show_all()
 
+    def sync_label():
+        out = subprocess.run(
+            ["gdbus", "call", "--session", "--dest", "sm.puri.OSK0",
+             "--object-path", "/sm/puri/OSK0", "--method",
+             "org.freedesktop.DBus.Properties.Get", "sm.puri.OSK0", "Visible"],
+            capture_output=True, text=True,
+            env={"XDG_RUNTIME_DIR": "/run/user/1001",
+                 "DBUS_SESSION_BUS_ADDRESS": "unix:path=/run/user/1001/bus",
+                 "PATH": "/usr/bin"},
+        ).stdout
+        btn.set_label("⌄" if "true" in out else "OSK")
+        return True
+
+    GLib.timeout_add(500, sync_label)
+    sync_label()
+
     # Place below the top bar, near the right edge (scale with output size).
     display = Gdk.Display.get_default()
     monitor = display.get_primary_monitor() or display.get_monitor(0)
