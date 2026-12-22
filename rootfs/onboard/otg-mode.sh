@@ -1,0 +1,67 @@
+#!/bin/sh
+# T1101 USB mode switch.
+#
+#   otg-mode.sh device   - USB gadget (172.16.42.1 debug/SSH link), Type-C sink
+#   otg-mode.sh host     - USB host / OTG (keyboard, flash drive), Type-C source
+#   otg-mode.sh status   - print current roles
+#
+# Wi-Fi works on this port, so use it for SSH when in host mode:
+#   TABLET_ADDRESS=192.168.1.130 tools/tablet '...'
+set -u
+
+G=/sys/kernel/config/usb_gadget/omarchy
+P=/sys/class/typec/port0
+
+cur_role() { cat "$P/preferred_role" 2>/dev/null || echo '?'; }
+cur_udc()  { cat "$G/UDC" 2>/dev/null || echo ''; }
+data_role() { cat "$P/data_role" 2>/dev/null || echo '?'; }
+
+case "${1:-status}" in
+status)
+	echo "preferred_role=$(cur_role) data_role=$(data_role) UDC=$(cur_udc)"
+	if [ -f /sys/class/typec/port0-partner/accessory_mode ]; then
+		echo "partner_accessory=$(cat /sys/class/typec/port0-partner/accessory_mode)"
+	fi
+	;;
+device)
+	# Stop host mode first: drop VBUS/source and go back to sink.
+	echo sink > "$P/preferred_role" 2>/dev/null || true
+	echo device > /sys/class/usb_role/mt_usb-role-switch/role 2>/dev/null || true
+	# Re-attach the gadget if the debug service did not do it already.
+	if [ -z "$(cur_udc)" ] || [ "$(cur_udc)" != musb-hdrc ]; then
+		[ -n "$(cur_udc)" ] && echo "" > "$G/UDC" 2>/dev/null
+		# The MediaTek musb controller is the real device controller; dummy_udc
+		# is only a test gadget and gives no physical USB link.
+		if [ -e /sys/class/udc/musb-hdrc ]; then
+			echo musb-hdrc > "$G/UDC" 2>/dev/null
+		else
+			for u in /sys/class/udc/*; do
+				[ -e "$u" ] || continue
+				echo "$(basename "$u")" > "$G/UDC" 2>/dev/null && break
+			done
+		fi
+	fi
+	echo "device: preferred_role=$(cur_role) UDC=$(cur_udc)"
+	;;
+host)
+	# The gadget watcher must not re-bind while we are in host mode.
+	systemctl stop omarchy-usb-gadget.service 2>/dev/null || true
+	[ -n "$(cur_udc)" ] && echo "" > "$G/UDC" 2>/dev/null
+	# The usb_role switch is the real MUSB role control. preferred_role only
+	# tells the Type-C/PD manager what we want.
+	echo source > "$P/preferred_role" 2>/dev/null || true
+	if echo host > /sys/class/usb_role/mt_usb-role-switch/role 2>/dev/null; then
+		echo "host: role=$(cat /sys/class/usb_role/mt_usb-role-switch/role) preferred_role=$(cur_role) data_role=$(data_role)"
+		echo "NOTE: on this kernel the port reports is_otg=0 and VBUS stays off;"
+		echo "      OTG power needs a kernel/device-tree change. Do not expect a"
+		echo "      connected USB device to be powered yet." >&2
+	else
+		echo "host: could not set the usb_role switch to host" >&2
+		exit 1
+	fi
+	;;
+*)
+	echo "usage: $0 device|host|status" >&2
+	exit 2
+	;;
+esac

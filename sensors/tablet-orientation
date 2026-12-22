@@ -36,8 +36,15 @@ def apply(transform):
             f'scale=1.5,transform={transform}' + '}); '
             'hl.config({input={touchdevice={output="DSI-1",'
             f'transform={transform}' + '}}})')
-    result = subprocess.run(['hyprctl', 'eval', code], capture_output=True, text=True,
-                            timeout=10, check=True)
+    # o.launch_on_start does not always export Hyprland's instance signature.
+    env = dict(os.environ)
+    if 'HYPRLAND_INSTANCE_SIGNATURE' not in env:
+        run_dir = Path(os.environ.get('XDG_RUNTIME_DIR', f'/run/user/{os.getuid()}')) / 'hypr'
+        sigs = sorted(p.name for p in run_dir.iterdir() if p.is_dir()) if run_dir.exists() else []
+        if sigs:
+            env['HYPRLAND_INSTANCE_SIGNATURE'] = sigs[-1]
+    result = subprocess.run(['hyprctl', 'eval', code], env=env, capture_output=True,
+                            text=True, timeout=10, check=True)
     # Lua errors can be returned on stdout with a successful process exit.
     if 'error' in result.stdout.lower():
         raise RuntimeError(result.stdout.strip())
