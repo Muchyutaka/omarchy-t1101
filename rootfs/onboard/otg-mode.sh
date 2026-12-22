@@ -11,6 +11,7 @@ set -u
 
 G=/sys/kernel/config/usb_gadget/omarchy
 P=/sys/class/typec/port0
+OTGCTL=/sys/devices/platform/odm/odm:tran_battery/OTG_CTL
 
 cur_role() { cat "$P/preferred_role" 2>/dev/null || echo '?'; }
 cur_udc()  { cat "$G/UDC" 2>/dev/null || echo ''; }
