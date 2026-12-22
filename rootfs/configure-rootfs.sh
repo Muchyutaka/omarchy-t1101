@@ -201,6 +201,13 @@ if [ -f "$F" ] && ! grep -q no_hardware_cursors "$F"; then
 hl.config({ cursor = { no_hardware_cursors = true } })
 EOF
 fi
+# T1101 has no physical keyboard: start the on-screen keyboard with the
+# desktop session. It appears when a text field is focused.
+A="$ROOT/home/hypr/.config/hypr/autostart.lua"
+if [ -f "$A" ] && ! grep -q squeekboard "$A"; then
+  printf '%s\n' 'o.launch_on_start("squeekboard")' >>"$A"
+fi
+
 # Super+O toggles USB OTG host mode. Boot stays in device mode so the
 # 172.16.42.1 debug link is available; re-plug the USB device after toggling.
 F="$ROOT/home/hypr/.config/hypr/bindings.conf"

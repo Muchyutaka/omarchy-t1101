@@ -219,7 +219,7 @@ done
 printf '%s\n' "${packages[@]}" >"$WORK/omarchy-packages.txt"
 # Pick the Qt multimedia backend explicitly so unattended pacman does not wait
 # on a virtual-provider question (ffmpeg is also pacman's default choice).
-chroot "$TREE" /usr/bin/pacman -S --needed --noconfirm qt6-multimedia-ffmpeg "${packages[@]}"
+chroot "$TREE" /usr/bin/pacman -S --needed --noconfirm qt6-multimedia-ffmpeg squeekboard "${packages[@]}"
 
 # Validate exact Omarchy runtime versions and verify the resulting local DB has
 # each package in the resolved architecture manifest.
