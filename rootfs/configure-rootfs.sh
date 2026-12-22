@@ -97,6 +97,7 @@ for f in "$REPO"/connectivity/scripts/*.sh "$REPO"/rootfs/onboard/otg-mode.sh "$
 done
 install -m 0644 "$REPO/rootfs/onboard/otg-auto.service" \
   "$ROOT/etc/systemd/system/otg-auto.service"
+install -m 0755 "$REPO/rootfs/onboard/osk-button.py" "$ROOT/opt/omarchy-tablet/osk-button.py"
 install -m 0755 "$REPO/connectivity/out/mtk-wmt-init" "$ROOT/opt/omarchy-tablet/mtk-wmt-init"
 install -m 0755 "$REPO/connectivity/out/mtk-bt-bridge" "$ROOT/opt/omarchy-tablet/mtk-bt-bridge"
 install -m 0644 "$REPO/rootfs/onboard/omarchy-hw.service" \
@@ -205,6 +206,16 @@ if [ -f "$F" ] && ! grep -q no_hardware_cursors "$F"; then
 
 -- T1101 MediaTek DRM: hardware cursor plane corrupts scanout with a USB mouse.
 hl.config({ cursor = { no_hardware_cursors = true } })
+
+-- Pin the on-screen keyboard toggle button to the top-right corner.
+hl.window_rule({
+  match = { title = "^OSK$" },
+  float = true,
+  size = "54 46",
+  move = "1214 42",
+  pin = true,
+  ["hyprbars:no_bar"] = true,
+})
 EOF
 fi
 # Show fastfetch when a local interactive terminal (foot) opens.
@@ -224,6 +235,9 @@ fi
 A="$ROOT/home/hypr/.config/hypr/autostart.lua"
 if [ -f "$A" ] && ! grep -q squeekboard "$A"; then
   printf '%s\n' 'o.launch_on_start("/opt/omarchy-tablet/start-osk.sh")' >>"$A"
+  if ! grep -q osk-button "$A"; then
+    printf '%s\n' 'o.launch_on_start("/usr/bin/python3 /opt/omarchy-tablet/osk-button.py")' >>"$A"
+  fi
 fi
 
 # Super+O toggles USB OTG host mode. Boot stays in device mode so the
