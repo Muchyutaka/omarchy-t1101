@@ -205,7 +205,7 @@ fi
 # desktop session. It appears when a text field is focused.
 A="$ROOT/home/hypr/.config/hypr/autostart.lua"
 if [ -f "$A" ] && ! grep -q squeekboard "$A"; then
-  printf '%s\n' 'o.launch_on_start("squeekboard")' >>"$A"
+  printf '%s\n' 'o.launch_on_start("env SQUEEKBOARD_DEBUG=force-show squeekboard")' >>"$A"
 fi
 
 # Super+O toggles USB OTG host mode. Boot stays in device mode so the
@@ -214,6 +214,9 @@ F="$ROOT/home/hypr/.config/hypr/bindings.conf"
 mkdir -p "$(dirname "$F")"
 if [ ! -f "$F" ] || ! grep -q otg-mode "$F"; then
   printf '%s\n' 'bind = SUPER, O, exec, /opt/omarchy-tablet/otg-mode.sh toggle' >>"$F"
+  if ! grep -q keyborad-toggle "$F"; then
+    printf '%s\n' 'bind = SUPER, K, exec, /opt/omarchy-tablet/keyboard-toggle.sh' >>"$F"
+  fi
 fi
 chroot_target /usr/bin/chown -R hypr:hypr /home/hypr
 
