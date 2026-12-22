@@ -36,7 +36,9 @@ normally.
 | Sound card detected (`mt6789-mt6366`, 3 PCM devices) | ✅ |
 | Speaker output | ✅ works via HPL/HPR `LoudSPK Playback` + `Ext_Speaker_Amp Switch` (Transsion switches refuse writes on this build) |
 | Battery percentage | ✅ 52% after `fgd-kernel-mode` netlink handshake; in-kernel GM3.0 gauge active |
-| Rotation, suspend/resume, camera | ❌ not implemented / untested |
+| Rotation | ⚠️ manual via Super+R (portrait ↔ landscape transform 3); sensor auto is unreliable on T1101 |
+| OTG host | ⚠️ role + VBUS control found (`OTG_CTL`), but USB devices did not enumerate with the first mouse/adapter |
+| Suspend/resume, camera | ❌ not implemented / untested |
 | Battery helper | ✅ `fgd-kernel-mode` installed from CI helper artifact, unit enabled |
 
 ## Fixes applied on the tablet (must be in future rootfs builds too)

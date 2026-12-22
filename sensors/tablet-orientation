@@ -125,6 +125,10 @@ elif action == 'toggle':
 elif action in ('portrait', 'landscape'):
     AUTO.unlink(missing_ok=True)
     apply(0 if action == 'portrait' else 1)
+elif action == 'flip':
+    # T1101: this user's landscape is transform 3, not 1.
+    AUTO.unlink(missing_ok=True)
+    apply(3 if saved_transform() == 0 else 0)
 elif action == 'auto':
     if AUTO.exists():
         AUTO.unlink()
