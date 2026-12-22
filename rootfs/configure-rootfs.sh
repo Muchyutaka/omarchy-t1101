@@ -133,6 +133,14 @@ systemctl --root="$ROOT" mask systemd-networkd-wait-online.service
 # Set Omarchy's login screen to autologin to the tablet owner; this runs the
 # packaged helper so its greetd/PAM configuration follows Omarchy 4.6.1.
 chroot_target /usr/bin/omarchy-system-login hypr --autologin
+# The controlled setup skips Omarchy's lock-screen step; without its PAM file
+# the shell refuses to lock ("missing-pam") and warns on every suspend.
+chroot_target /usr/bin/env OMARCHY_PATH=/usr/share/omarchy OMARCHY_INSTALL_USER=hypr \
+  /usr/bin/omarchy-apply-lock
+[[ -f $ROOT/etc/pam.d/omarchy-lock-password ]] || {
+  echo "omarchy-apply-lock did not create /etc/pam.d/omarchy-lock-password" >&2
+  exit 1
+}
 
 # Complete Omarchy's normal first-install user provisioning against /etc/skel.
 # Its iso-chroot context seeds configs but avoids desktop-only retint/IPC work.
