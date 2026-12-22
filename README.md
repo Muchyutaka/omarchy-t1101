@@ -1,6 +1,6 @@
 # Omarchy on the TECNO MegaPad 11 (T1101)
 
-**Target:** Arch Linux ARM with Omarchy 4.6.1 on Main, using the stock Android 12 GKI 5.10.237 kernel and vendor modules. ROM 2 / HyperOS is to remain untouched.
+**Target:** Arch Linux ARM with Omarchy 4.6.1 on Main, using the stock Android 12 GKI 5.10.237 kernel and vendor modules. ROM 2 is to remain untouched.
 
 This repository adapts the boot architecture of [`snowopsdev/omarchy-iplay50-mini-pro`](https://github.com/snowopsdev/omarchy-iplay50-mini-pro). The MIT attribution is retained in `LICENSE` and `LICENSING.md`. IPlay-specific instructions and hardware files are not validated for this device; consult only the T1101 safety/build docs until the audit is complete.
 
