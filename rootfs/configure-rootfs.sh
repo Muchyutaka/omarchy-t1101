@@ -212,6 +212,16 @@ if [ -f "$F" ] && ! grep -q no_hardware_cursors "$F"; then
 -- T1101 MediaTek DRM: hardware cursor plane corrupts scanout with a USB mouse.
 hl.config({ cursor = { no_hardware_cursors = true } })
 
+-- Pin the Gboard-style OSK dismiss key to the bottom-right corner.
+hl.window_rule({
+  match = { title = "^OSK-DISMISS$" },
+  float = true,
+  size = "44 44",
+  move = "1220 740",
+  pin = true,
+  ["hyprbars:no_bar"] = true,
+})
+
 EOF
 fi
 # Show fastfetch when a local interactive terminal (foot) opens.
