@@ -97,7 +97,6 @@ for f in "$REPO"/connectivity/scripts/*.sh "$REPO"/rootfs/onboard/otg-mode.sh "$
 done
 install -m 0644 "$REPO/rootfs/onboard/otg-auto.service" \
   "$ROOT/etc/systemd/system/otg-auto.service"
-install -m 0755 "$REPO/rootfs/onboard/osk-hide.py" "$ROOT/opt/omarchy-tablet/osk-hide.py"
 install -m 0755 "$REPO/connectivity/out/mtk-wmt-init" "$ROOT/opt/omarchy-tablet/mtk-wmt-init"
 install -m 0755 "$REPO/connectivity/out/mtk-bt-bridge" "$ROOT/opt/omarchy-tablet/mtk-bt-bridge"
 install -m 0644 "$REPO/rootfs/onboard/omarchy-hw.service" \
@@ -212,9 +211,6 @@ if [ -f "$F" ] && ! grep -q no_hardware_cursors "$F"; then
 -- T1101 MediaTek DRM: hardware cursor plane corrupts scanout with a USB mouse.
 hl.config({ cursor = { no_hardware_cursors = true } })
 
--- Hide the on-screen keyboard when clicking empty wallpaper.
-hl.bind("mouse:272", hl.dsp.exec_cmd("/usr/bin/python3 /opt/omarchy-tablet/osk-hide.py"),
-        { mouse = true, non_consuming = true })
 EOF
 fi
 # Show fastfetch when a local interactive terminal (foot) opens.
