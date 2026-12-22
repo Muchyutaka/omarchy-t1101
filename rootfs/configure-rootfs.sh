@@ -189,6 +189,16 @@ data = json.loads(p.read_text())
 data['idle'] = {'screensaver': 0, 'lock': 0}
 p.write_text(json.dumps(data, indent=2) + '\n')
 PY
+# MediaTek DRM's hardware cursor plane corrupts scanout on the T1101 when a
+# USB mouse moves. Use Hyprland's software cursor instead.
+F="$ROOT/home/hypr/.config/hypr/looknfeel.lua"
+if [ -f "$F" ] && ! grep -q no_hardware_cursors "$F"; then
+  cat >>"$F" <<'EOF'
+
+-- T1101 MediaTek DRM: hardware cursor plane corrupts scanout with a USB mouse.
+hl.config({ cursor = { no_hardware_cursors = true } })
+EOF
+fi
 chroot_target /usr/bin/chown -R hypr:hypr /home/hypr
 
 # Log a precise package and release inventory for later audit.

@@ -26,6 +26,7 @@ normally.
 | Boot chain: kernel → stage0 → stage1 → systemd → Omarchy desktop | ✅ |
 | USB debug gadget: `172.16.42.1`, host side `172.16.42.2` | ✅ |
 | Display, backlight preset, power + volume buttons | ✅ |
+| USB mouse | ✅ after `no_hardware_cursors=true` (MediaTek cursor-plane corruption) and OTG re-plug |
 | Touch | ✅ after firmware fix (was dead: `chipone_ts_fw_01.bin` not found) |
 | Wi-Fi | ✅ `wlan0` connected to Sibejo5G, internet OK |
 | On-screen keyboard | ✅ squeekboard 1.43.1, started on boot, shows on text focus |
@@ -37,7 +38,7 @@ normally.
 | Speaker output | ✅ works via HPL/HPR `LoudSPK Playback` + `Ext_Speaker_Amp Switch` (Transsion switches refuse writes on this build) |
 | Battery percentage | ✅ 52% after `fgd-kernel-mode` netlink handshake; in-kernel GM3.0 gauge active |
 | Rotation | ⚠️ manual via Super+R (portrait ↔ landscape transform 3); sensor auto is unreliable on T1101 |
-| OTG host | ✅ works: `otg-mode.sh host` (usb_role + `OTG_CTL=1` + `cmode=1`); flash drive `sdd` enumerated. Re-plug device after switching. |
+| OTG host | ✅ works: `otg-mode.sh host` (usb_role + `OTG_CTL=1` + `cmode=1`); flash drive and USB mouse enumerated after re-plug. OTG state resets on reboot; re-run the toggle. |
 | Suspend/resume, camera | ❌ not implemented / untested |
 | Battery helper | ✅ `fgd-kernel-mode` installed from CI helper artifact, unit enabled |
 
