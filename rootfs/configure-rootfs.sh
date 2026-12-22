@@ -199,6 +199,13 @@ if [ -f "$F" ] && ! grep -q no_hardware_cursors "$F"; then
 hl.config({ cursor = { no_hardware_cursors = true } })
 EOF
 fi
+# Super+O toggles USB OTG host mode. Boot stays in device mode so the
+# 172.16.42.1 debug link is available; re-plug the USB device after toggling.
+F="$ROOT/home/hypr/.config/hypr/bindings.conf"
+mkdir -p "$(dirname "$F")"
+if [ ! -f "$F" ] || ! grep -q otg-mode "$F"; then
+  printf '%s\n' 'bind = SUPER, O, exec, /opt/omarchy-tablet/otg-mode.sh toggle' >>"$F"
+fi
 chroot_target /usr/bin/chown -R hypr:hypr /home/hypr
 
 # Log a precise package and release inventory for later audit.

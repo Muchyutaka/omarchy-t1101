@@ -19,7 +19,7 @@ data_role() { cat "$P/data_role" 2>/dev/null || echo '?'; }
 
 case "${1:-status}" in
 status)
-	echo "preferred_role=$(cur_role) data_role=$(data_role) UDC=$(cur_udc)"
+	echo "preferred_role=$(cur_role) data_role=$(data_role) UDC=$(cur_udc) otg_ctl=$(cat "$OTGCTL" 2>/dev/null || echo '?')"
 	if [ -f /sys/class/typec/port0-partner/accessory_mode ]; then
 		echo "partner_accessory=$(cat /sys/class/typec/port0-partner/accessory_mode)"
 	fi
@@ -69,8 +69,15 @@ host)
 		exit 1
 	fi
 	;;
+toggle)
+	if [ "$(cat /sys/class/usb_role/mt_usb-role-switch/role 2>/dev/null)" = host ]; then
+		exec "$0" device
+	else
+		exec "$0" host
+	fi
+	;;
 *)
-	echo "usage: $0 device|host|status" >&2
+	echo "usage: $0 device|host|toggle|status" >&2
 	exit 2
 	;;
 esac
