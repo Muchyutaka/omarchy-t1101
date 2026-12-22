@@ -23,13 +23,19 @@ jobs:
         run: graphics/panvk/fetch-panvk-source.sh work/panvk-src
       - name: Cross-build PanVK for aarch64
         run: |
-          cat > work/aarch64-cross.txt <<'EOF'
+          cat > work/aarch64-pkg-config <<'EOF'
+          #!/bin/sh
+          export PKG_CONFIG_LIBDIR=/usr/lib/aarch64-linux-gnu/pkgconfig:/usr/share/pkgconfig
+          exec /usr/bin/pkg-config "$@"
+          EOF
+          chmod +x work/aarch64-pkg-config
+          cat > work/aarch64-cross.txt <<EOF
           [binaries]
           c = 'aarch64-linux-gnu-gcc'
           cpp = 'aarch64-linux-gnu-g++'
           ar = 'aarch64-linux-gnu-ar'
           strip = 'aarch64-linux-gnu-strip'
-          pkg-config = 'aarch64-linux-gnu-pkg-config'
+          pkg-config = '$PWD/work/aarch64-pkg-config'
 
           [host_machine]
           system = 'linux'
@@ -39,6 +45,7 @@ jobs:
 
           [properties]
           needs_exe_wrapper = true
+          pkg_config_libdir = ['/usr/lib/aarch64-linux-gnu/pkgconfig', '/usr/share/pkgconfig']
           EOF
           meson setup work/panvk-src/build-ci work/panvk-src \
             --cross-file work/aarch64-cross.txt --buildtype=release \
