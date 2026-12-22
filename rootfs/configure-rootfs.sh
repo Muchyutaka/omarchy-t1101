@@ -40,6 +40,12 @@ chown 0:0 "$ROOT/root/.ssh" "$ROOT/root/.ssh/authorized_keys"
 install -m 0644 "$REPO/rootfs/overlay/etc/ssh/sshd_config.d/10-omarchy-tablet.conf" \
   "$ROOT/etc/ssh/sshd_config.d/10-omarchy-tablet.conf"
 
+# sudo ships with %wheel commented out; enable password sudo for the desktop account.
+install -d -m 0750 "$ROOT/etc/sudoers.d"
+install -m 0440 "$REPO/rootfs/overlay/etc/sudoers.d/10-wheel" \
+  "$ROOT/etc/sudoers.d/10-wheel"
+chown 0:0 "$ROOT/etc/sudoers.d/10-wheel"
+
 printf '%s\n' omarchy-tablet >"$ROOT/etc/hostname"
 cat >"$ROOT/etc/hosts" <<'EOF'
 127.0.0.1 localhost
