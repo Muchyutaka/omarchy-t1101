@@ -37,7 +37,7 @@ normally.
 | Speaker output | ✅ works via HPL/HPR `LoudSPK Playback` + `Ext_Speaker_Amp Switch` (Transsion switches refuse writes on this build) |
 | Battery percentage | ✅ 52% after `fgd-kernel-mode` netlink handshake; in-kernel GM3.0 gauge active |
 | Rotation | ⚠️ manual via Super+R (portrait ↔ landscape transform 3); sensor auto is unreliable on T1101 |
-| OTG host | ⚠️ role + VBUS control found (`OTG_CTL`), but USB devices did not enumerate with the first mouse/adapter |
+| OTG host | ✅ works: `otg-mode.sh host` (usb_role + `OTG_CTL=1` + `cmode=1`); flash drive `sdd` enumerated. Re-plug device after switching. |
 | Suspend/resume, camera | ❌ not implemented / untested |
 | Battery helper | ✅ `fgd-kernel-mode` installed from CI helper artifact, unit enabled |
 

@@ -29,6 +29,10 @@ device)
 	echo sink > "$P/preferred_role" 2>/dev/null || true
 	echo device > /sys/class/usb_role/mt_usb-role-switch/role 2>/dev/null || true
 	[ -w "$OTGCTL" ] && echo 0 > "$OTGCTL" 2>/dev/null || true
+	# cmode=1 is the normal/OTG-capable mode (cmode=0 forces device-only).
+	for f in /sys/class/udc/*/device/cmode /sys/devices/platform/soc/mt_usb/cmode; do
+		[ -w "$f" ] && echo 1 > "$f" 2>/dev/null || true
+	done
 	# Re-attach the gadget if the debug service did not do it already.
 	if [ -z "$(cur_udc)" ] || [ "$(cur_udc)" != musb-hdrc ]; then
 		[ -n "$(cur_udc)" ] && echo "" > "$G/UDC" 2>/dev/null
@@ -52,12 +56,14 @@ host)
 	# The usb_role switch is the real MUSB role control. preferred_role only
 	# tells the Type-C/PD manager what we want.
 	echo source > "$P/preferred_role" 2>/dev/null || true
+	# cmode=1 lets MUSB become host; cmode=0 forces device-only.
+	for f in /sys/class/udc/*/device/cmode /sys/devices/platform/soc/mt_usb/cmode; do
+		[ -w "$f" ] && echo 1 > "$f" 2>/dev/null || true
+	done
 	if echo host > /sys/class/usb_role/mt_usb-role-switch/role 2>/dev/null &&
 	   { [ ! -w "$OTGCTL" ] || echo 1 > "$OTGCTL" 2>/dev/null; }; then
 		echo "host: role=$(cat /sys/class/usb_role/mt_usb-role-switch/role) preferred_role=$(cur_role) data_role=$(data_role)"
-		echo "NOTE: on this kernel the port reports is_otg=0 and VBUS stays off;"
-		echo "      OTG power needs a kernel/device-tree change. Do not expect a"
-		echo "      connected USB device to be powered yet." >&2
+		echo "Plug/re-plug the USB device after switching; enumeration follows ID_GROUND." >&2
 	else
 		echo "host: could not set the usb_role switch to host" >&2
 		exit 1
