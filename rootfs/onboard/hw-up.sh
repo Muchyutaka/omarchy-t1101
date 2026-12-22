@@ -20,6 +20,16 @@ if [ -w "$FW" ]; then
 else
 	echo "hw-up: WARNING firmware_class.path missing" > /dev/kmsg
 fi
+# On the T1101 the kernel loader ignores firmware_class.path for direct loads
+# (touch and speaker-amp firmware failed with -ENOENT from /vendor/firmware but
+# loaded from /lib/firmware). Expose Main's vendor firmware read-only through
+# the standard /lib/firmware/updates directory; nothing proprietary is stored
+# in the image.
+mkdir -p /lib/firmware/updates
+if ! grep -q " /lib/firmware/updates " /proc/mounts; then
+	mount --bind /vendor/firmware /lib/firmware/updates && mount -o remount,bind,ro /lib/firmware/updates
+fi
+echo "hw-up: vendor firmware at /lib/firmware/updates: $(ls /lib/firmware/updates 2>/dev/null | wc -l) files" > /dev/kmsg
 if grep -q 'androidboot.mode = "charger"' /proc/bootconfig 2>/dev/null; then
 	: > /run/omarchy-hw/charger-mode
 	echo "hw-up: charger mode: power/gauge only" > /dev/kmsg
