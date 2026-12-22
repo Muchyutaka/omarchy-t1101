@@ -214,29 +214,33 @@ hl.config({ cursor = { no_hardware_cursors = true } })
 
 EOF
 fi
-# Android has no DMI tables, so fastfetch's product module is skipped.
-# Give it an explicit T1101 model line.
-mkdir -p "$ROOT/home/hypr/.config/fastfetch"
-cat >"$ROOT/home/hypr/.config/fastfetch/config.jsonc" <<'EOF'
-{
-  "modules": [
-    { "type": "custom", "key": "Model", "format": "TECNO MegaPad 11 (T1101)" },
-    { "type": "os" },
-    { "type": "host" },
-    { "type": "kernel" },
-    { "type": "uptime" },
-    { "type": "packages" },
-    { "type": "shell" },
-    { "type": "resolution" },
-    { "type": "cpu" },
-    { "type": "gpu" },
-    { "type": "memory" },
-    { "type": "disk" },
-    { "type": "battery" }
-  ]
-}
-EOF
-chown -R hypr:hypr "$ROOT/home/hypr/.config/fastfetch"
+# Android has no DMI tables, so fastfetch's host module prints the raw SoC
+# codename. Keep Omarchy's entire default layout and only change that one line.
+FF="$ROOT/etc/fastfetch/config.jsonc"
+if [ -f "$FF" ] && ! grep -q 'TECNO MegaPad 11 (T1101)' "$FF"; then
+  python3 - "$FF" <<'PYEOF'
+import sys
+p = sys.argv[1]
+s = open(p).read()
+a = (
+    '    {\n'
+    '      "type": "host",\n'
+    '      "key": "\uf109 PC",\n'
+    '      "keyColor": "green"\n'
+    '    },'
+)
+b = (
+    '    {\n'
+    '      "type": "custom",\n'
+    '      "key": "\uf109 PC",\n'
+    '      "keyColor": "green",\n'
+    '      "format": "TECNO MegaPad 11 (T1101)"\n'
+    '    },'
+)
+if s.count(a) == 1:
+    open(p, 'w').write(s.replace(a, b))
+PYEOF
+fi
 
 # Show fastfetch when a local interactive terminal (foot) opens.
 B="$ROOT/home/hypr/.bashrc"
