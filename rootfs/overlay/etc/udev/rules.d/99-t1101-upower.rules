@@ -1,0 +1,2 @@
+# T1101: vendor test power_supply, not a real battery (0 Wh, 0 W, unknown state).
+SUBSYSTEM=="power_supply", KERNEL=="tran-auto-test", ENV{UPowerIgnore}="1"
