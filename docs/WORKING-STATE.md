@@ -27,6 +27,7 @@ normally.
 | USB debug gadget: `172.16.42.1`, host side `172.16.42.2` | ✅ |
 | Display, backlight preset, power + volume buttons | ✅ |
 | USB mouse | ✅ after `no_hardware_cursors=true` (MediaTek cursor-plane corruption) and OTG re-plug |
+| On-screen keyboard | ⚠️ squeekboard installed; manual Super+K toggle; auto-show on text focus not working under Hyprland 0.57 |
 | Touch | ✅ after firmware fix (was dead: `chipone_ts_fw_01.bin` not found) |
 | Wi-Fi | ✅ `wlan0` connected to Sibejo5G, internet OK |
 | On-screen keyboard | ✅ squeekboard 1.43.1, started on boot, shows on text focus |
@@ -35,6 +36,7 @@ normally.
 | Rootfs grew to fill userdata | ✅ |
 | 84 vendor modules loaded with no failures | ✅ |
 | Sound card detected (`mt6789-mt6366`, 3 PCM devices) | ✅ |
+| Bluetooth audio (soundcore R50i) | ✅ pairs and plays correct stereo L/R with no PipeWire filters |
 | Speaker output | ✅ works via HPL/HPR `LoudSPK Playback` + `Ext_Speaker_Amp Switch` (Transsion switches refuse writes on this build) |
 | Battery percentage | ✅ 52% after `fgd-kernel-mode` netlink handshake; in-kernel GM3.0 gauge active |
 | Rotation | ⚠️ manual via Super+R (portrait ↔ landscape transform 3); sensor auto is unreliable on T1101 |
