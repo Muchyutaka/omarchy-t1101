@@ -7,7 +7,8 @@ This repository adapts the boot architecture of [`snowopsdev/omarchy-iplay50-min
 ## Safety status
 
 - **First hardware boot (2026-12-22):** flashed to Main's `userdata` + `boot_a` with Main active. Kernel, stage0/stage1, USB link, systemd and the Omarchy desktop came up; rootfs grew to 92 GB; 84 vendor modules loaded with no failures. ROM 2 / HyperOS untouched.
-- **Known issue:** Wi-Fi/Bluetooth bring-up (`mtk-wmt-init` SOC_HW_INIT) panicked the kernel in `wmt_drv` devapc callback registration. It is now opt-in (`/etc/omarchy-tablet/enable-connsys`) until fixed.
+- **Wi-Fi:** works (connected, internet OK). The first-boot panic came from WMT firmware not being found, then a second WMT init by `bt-up`. Fixed by exposing `/vendor/firmware` as `/lib/firmware/updates` and running Bluetooth only after a successful Wi-Fi init. Opt out with `/etc/omarchy-tablet/disable-connsys`.
+- **Touch:** works once its firmware is reachable (same firmware fix). **Sound:** T1101 UCM in `rootfs/audio/`; speaker amps need their `aw87xxx_acf.bin` at boot — under test.
 - Before any future write, run `boot/preflight-and-backup.sh` and retain its output off-device.
 - **Morpheus naming (confirmed by its author):** the active ROM owns the normal names. With ROM 2 active, Main appears as `m2_*`; with Main active, ROM 2 appears as `r2_*`. Linux is flashed **only with Main active**, to Main's `boot_a`, Main's `userdata`, and shared `init_boot_b`.
 - Never flash any prefixed partition (`m2_*`, `r2_*`), Main's `super`, Morpheus LK, `preloader`, or any other shared partition. Keep HyperOS and all other A/B partitions untouched.

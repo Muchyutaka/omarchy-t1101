@@ -42,16 +42,26 @@ setbl 40
 ./load-modules.sh load-power.list load-gpu.list load-audio.list load-extra.list load-conn-nowifi.list
 ./load-modules.sh load-touch.list
 ./load-modules.sh load-sensors.list
-# Wi-Fi/Bluetooth bring-up is opt-in: on the first T1101 boot, the WMT
-# SOC_HW_INIT ioctl panicked the kernel in wmt_drv's devapc callback
-# registration (__list_add_valid BUG). Enable only for debugging with
-#   touch /etc/omarchy-tablet/enable-connsys
-CONNSYS=0
-[ -e /etc/omarchy-tablet/enable-connsys ] && CONNSYS=1
+# Wi-Fi/Bluetooth bring-up. On the first T1101 boot, wifi-up failed because
+# WMT firmware could not be read (see the /lib/firmware/updates bind above) and
+# bt-up then re-ran the WMT loader, which panicked the kernel in wmt_drv's
+# devapc callback registration (__list_add_valid BUG). Opt out with
+#   touch /etc/omarchy-tablet/disable-connsys
+CONNSYS=1
+[ -e /etc/omarchy-tablet/disable-connsys ] && CONNSYS=0
+# The WMT SOC_HW_INIT ioctl must run at most once per boot: a second call
+# re-registers wmt_drv's devapc callback and panics the kernel. bt-up.sh starts
+# mtk-wmt-init itself when the launcher is not ready, so it only runs after a
+# successful wifi-up.
+WIFI_OK=0
 if [ "$CONNSYS" != 1 ]; then
-	echo "hw-up: Wi-Fi/Bluetooth bring-up disabled (opt-in: /etc/omarchy-tablet/enable-connsys)" > /dev/kmsg
+	echo "hw-up: Wi-Fi/Bluetooth bring-up disabled by /etc/omarchy-tablet/disable-connsys" > /dev/kmsg
 elif [ -x "$D/mtk-wmt-init" ] && [ -f "$D/wifi-up.sh" ]; then
-	BIN=$D/mtk-wmt-init MODDIR=/vendor_dlkm/lib/modules sh ./wifi-up.sh > /run/mtk-wmt/wifi-up.out 2>&1 || echo "hw-up: wifi-up failed ($?)" > /dev/kmsg
+	if BIN=$D/mtk-wmt-init MODDIR=/vendor_dlkm/lib/modules sh ./wifi-up.sh > /run/mtk-wmt/wifi-up.out 2>&1; then
+		WIFI_OK=1
+	else
+		echo "hw-up: wifi-up failed ($?); Bluetooth skipped to avoid a second WMT init" > /dev/kmsg
+	fi
 else
 	echo "hw-up: wifi helpers missing, skipping" > /dev/kmsg
 fi
@@ -62,7 +72,7 @@ if [ -w /proc/net/wlan/dbgLevel ]; then
 		i=$((i + 1))
 	done
 fi
-if [ "$CONNSYS" != 1 ]; then
+if [ "$CONNSYS" != 1 ] || [ "$WIFI_OK" != 1 ]; then
 	:
 elif [ -x "$D/mtk-bt-bridge" ] && [ -x "$D/mtk-wmt-init" ] && [ -f "$D/bt-up.sh" ]; then
 	BR=$D/mtk-bt-bridge INIT=$D/mtk-wmt-init sh ./bt-up.sh > /run/omarchy-hw/bt-up.out 2>&1 || echo "hw-up: bt-up failed ($?)" > /dev/kmsg
