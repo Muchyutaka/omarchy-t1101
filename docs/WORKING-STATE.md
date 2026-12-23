@@ -37,7 +37,8 @@ normally.
 | Sound card detected (`mt6789-mt6366`, 3 PCM devices) | ✅ |
 | Bluetooth audio (soundcore R50i) | ✅ pairs and plays correct stereo L/R with no PipeWire filters |
 | Speaker output | ✅ works via HPL/HPR `LoudSPK Playback` + `Ext_Speaker_Amp Switch` (Transsion switches refuse writes on this build) |
-| Battery percentage | ✅ 52% after `fgd-kernel-mode` netlink handshake; in-kernel GM3.0 gauge active |
+| Battery percentage | ✅ `fgd-kernel-mode` netlink handshake; in-kernel GM3.0 gauge active |
+| Battery icon / design capacity | ✅ patched `upowerd` 1.91.5 reads `charger/status=Full` to report `fully-charged` at termination and corrects 10× small `charge_full_design` (34.552 Wh) |
 | Rotation | ✅ auto-rotate via `tablet-orientation` (sc7a20_acc / hf_manager); Super+R still flips manually |
 | Hall smart cover | ✅ `hall-cover.py` watches `hall_1` (`/dev/input/event5`, 24-byte `<QQHHI` evdev); `0xFD DOWN` (cover closed) → DPMS off, `0xFC DOWN` (cover open) → DPMS on. Physically verified both directions. |
 | 3-finger swipe | ✅ `three-finger-workspace.py` watches `mtk-tpd` (`/dev/input/event4`); 3-finger horizontal swipe left → previous workspace (`r-1`), right → next (`r+1`). Rotation-aware via `tablet-transform`. Physically verified both directions. |
