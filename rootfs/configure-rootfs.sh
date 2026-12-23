@@ -263,7 +263,9 @@ install -D -m 0644 "$REPO/rootfs/overlay/etc/systemd/user/wayland-wm@hyprland.de
   "$ROOT/etc/systemd/user/wayland-wm@hyprland.desktop.service.d/50-t1101-gpu.conf"
 install -m 0755 "$REPO/rootfs/onboard/gpu-app-env" "$ROOT/opt/omarchy-tablet/gpu/gpu-app-env"
 install -m 0755 "$REPO/rootfs/onboard/app-env" "$ROOT/opt/omarchy-tablet/gpu/app-env"
-install -D -m 0755 "$REPO/rootfs/onboard/browser/software-gpu-launcher" \
+install -D -m 0755 "$REPO/rootfs/onboard/browser/gpu-launcher" \
+  "$ROOT/opt/omarchy-tablet/gpu/browser/gpu-launcher"
+install -m 0755 "$REPO/rootfs/onboard/browser/software-gpu-launcher" \
   "$ROOT/opt/omarchy-tablet/gpu/browser/software-gpu-launcher"
 install -m 0644 "$REPO/rootfs/onboard/gpu-compositor.env.example" \
   "$ROOT/opt/omarchy-tablet/gpu/compositor.env.example"

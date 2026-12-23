@@ -219,6 +219,30 @@ User confirmed: **no screen artifacts in terminal or YouTube**. Verified
 zero `eglDupNativeFenceFDANDROID` errors. Both fixes (PanVK signalled-export
 patch + Hyprland glFinish shim) are required together.
 
+## 2026-12-23 — performance with visuals intact
+
+- User wants no artifacts AND no visual features disabled (blur/animations on).
+- Research (Hyprland `Renderer.cpp`, PR #16343, doc 08/09): `glFinish` is
+  unavoidable on this kernel without explicit sync because `mediatek_drm`
+  lacks `DRIVER_SYNCOBJ_TIMELINE` and clients don't use explicit fences
+  (Chromium requires kernel 6.11). So the real fix is reducing GPU/CPU work
+  per frame and moving Chrome off llvmpipe.
+- `PANVK_KBASE_DRI3=1` on the compositor is **BROKEN**: it caused a DSI
+  `mtk_dsi_start_vdo_mode` / `select_cv: reset eoc & cv param` loop and blank
+  panel. Removed from both `compositor.env` and `gpu-app-env`; do not re-add.
+- Restored `looknfeel.lua` to pre-perf version: **blur and animations ON**.
+- Built `panvk-apps` from the same patched source (signalled-export patch) by
+  reconfiguring meson prefix to `/opt/omarchy-tablet/gpu/panvk-apps` and
+  `meson install --no-rebuild`; fixed generated ICD `library_path` to point
+  at `panvk-apps/lib/libvulkan_panfrost.so`.
+- Chrome now uses `--gpu-launcher=/opt/omarchy-tablet/gpu/browser/gpu-launcher`
+  with `panvk-apps` ICD + `--enable-gpu-rasterization --use-gl=angle
+  --use-angle=gles-egl --ignore-gpu-blocklist --no-unsandboxed-zygote`.
+  Verified `type=gpu-process` maps `panvk-apps/lib/libvulkan_panfrost.so`,
+  no llvmpipe, Chrome window renders cleanly (screenshot `work/chrome-gpu.png`).
+- 90Hz mode caused DSI instability after DRI3; panel set back to native 60Hz
+  (backup `monitors.settings.90hz`).
+
 ## Backups made
 
 - `/opt/omarchy-tablet/backups/gpu-aquamarine-20261222-162146/`: original
