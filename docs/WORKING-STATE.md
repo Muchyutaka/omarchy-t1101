@@ -26,7 +26,7 @@ still boots normally.
 |---|---|---|
 | Boot chain | Works | GKI kernel, stage0, systemd, and the Omarchy desktop come up |
 | USB debug gadget | Works | Tablet `172.16.42.1`, host `172.16.42.2` |
-| Display | Works | 1920x1200 at 60 Hz, native rotation; backlight and buttons work |
+| Display | Works | 1920x1200 at 60 Hz, native rotation; backlight (LED-class `lcd-backlight`), brightness slider in the Display panel, and buttons work |
 | Touch | Works | Requires the vendor firmware bind in `hw-up.sh` |
 | Wi-Fi | Works | `wlan0` connects and routes traffic |
 | Bluetooth | Works | Pairs and plays stereo to a soundcore R50i |
@@ -73,6 +73,7 @@ fresh images:
   built from `rootfs/upower/upower-t1101.patch`.
 - `rootfs/overlay/etc/udev/rules.d/99-t1101-upower.rules`.
 - `omarchy-battery-status` skip for `battery_tran_auto_test`.
+- `omarchy-hw-display` fallback to `/sys/class/leds/lcd-backlight` so the Display panel brightness slider and brightness keys work.
 - T1101 ALSA UCM and WirePlumber configs from `rootfs/audio/`.
 - `monitors.lua` (60 Hz, scale 1.5, tablet rotation), Chrome GPU flags, and
   prebuilt open-source GPU payload.

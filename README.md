@@ -17,8 +17,8 @@ hardware notes are in [docs/WORKING-STATE.md](docs/WORKING-STATE.md).
 
 Working:
 
-- Display at 1920x1200 / 60 Hz, touch, and auto-rotation (Super+R flips
-  manually).
+- Display at 1920x1200 / 60 Hz, touch, auto-rotation (Super+R flips
+  manually), and a brightness slider in the Display panel.
 - Squeekboard on-screen keyboard (auto-shows on text fields, Super+K toggles).
 - Wi-Fi, Bluetooth audio, and the USB debug link.
 - Zink + PanVK on the Mali-G57 MC2 for Hyprland compositing, blur, animations,

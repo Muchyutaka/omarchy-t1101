@@ -235,6 +235,34 @@ if [ -f "$BATTERY_STATUS" ] && ! grep -q battery_tran_auto_test "$BATTERY_STATUS
   sed -i '/^while read -r candidate; do$/a\  [[ $candidate == *"/battery_tran_auto_test" ]] && continue' "$BATTERY_STATUS"
 fi
 
+# MediaTek mtk_leds exposes the panel backlight as an LED-class device under
+# /sys/class/leds, not /sys/class/backlight. Let omarchy-hw-display fall back
+# to it so the Display panel's brightness slider and brightness keys work.
+HW_DISPLAY="$ROOT/usr/bin/omarchy-hw-display"
+if [ -f "$HW_DISPLAY" ] && ! grep -q 'leds_path=/sys/class/leds' "$HW_DISPLAY"; then
+  python3 - "$HW_DISPLAY" <<'PYEOF'
+import sys
+p = sys.argv[1]
+s = open(p).read()
+anchor = 'if [[ -n $device ]]; then\n  printf \'%s\\n\' "$device"\nelse\n  exit 1\nfi\n'
+insert = """# MediaTek mtk_leds registers the panel backlight under /sys/class/leds
+# instead of /sys/class/backlight; brightnessctl drives LED-class devices too.
+if [[ -z $device ]]; then
+  leds_path=/sys/class/leds
+  for candidate in "$leds_path"/lcd-backlight "$leds_path"/*backlight*; do
+    if [[ -e $candidate/max_brightness && -e $candidate/brightness ]] && usable "${candidate##*/}"; then
+      device="${candidate##*/}"
+      break
+    fi
+  done
+fi
+
+"""
+if anchor in s and 'leds_path=/sys/class/leds' not in s:
+    open(p, 'w').write(s.replace(anchor, insert + anchor))
+PYEOF
+fi
+
 # T1101 ALSA UCM + WirePlumber profile (right-speaker route, S16LE capture).
 install -d "$ROOT/usr/share/alsa/ucm2/MediaTek" \
   "$ROOT/usr/share/alsa/ucm2/conf.d/mt6789-mt6366" "$ROOT/etc/alsa/conf.d"
