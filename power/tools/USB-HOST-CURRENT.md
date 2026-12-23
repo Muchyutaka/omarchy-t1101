@@ -8,7 +8,7 @@ clean stop/start passed (original policy -1 restored, then 500000 reapplied),
 and the controlled 22:01 reboot automatically applied 500000 to the real chip.
 The preparing subagent performed no device operations.
 This is a temporary workaround for the board's CSCI USB-current override; the
-exact driver proof is summarised in `docs/11-power-battery.md` (the extracted vendor
+exact driver proof is summarised in `archive/iplay/docs/11-power-battery.md` (the extracted vendor
 modules are not redistributed).
 
 The helper checks the exact MT8781V/CA model, MT6789 compatible, SouthChip supply

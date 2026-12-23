@@ -1,4 +1,4 @@
-> *Historical notes from earlier bring-up. See [WORKING-STATE.md](WORKING-STATE.md) for current T1101 status.*
+> *Historical notes from earlier bring-up. See [WORKING-STATE.md](../../docs/WORKING-STATE.md) for current T1101 status.*
 
 # 09 — Hardware video decoding (H264) in Chromium
 
@@ -130,7 +130,7 @@ found two causes:
    the user's `~/.config/hypr/looknfeel.lua` (one app at a time; floating
    windows unaffected): `hl.config({ general = { layout = "monocle" } })`.
    The full final file is
-   [`omarchy/staged/looknfeel.lua`](../omarchy/staged/looknfeel.lua). See
+   [`omarchy/staged/looknfeel.lua`](../../../omarchy/staged/looknfeel.lua). See
    [12-performance.md](12-performance.md).
 2. **Partly rasterised frames.** With no NV12 context, the loader passed
    Chromium's `glFlush` through; llvmpipe's `glFlush` does not wait for
@@ -146,7 +146,7 @@ found two causes:
 
 - Doc 08's desktop with `/opt/omarchy-tablet/drm-no-cursor.so` and
   `aq-software-primary.so` installed (the launcher keeps them in the preload).
-- Hardware bring-up service `omarchy-hw.service` (hardware bring-up, [docs/03](03-boot-and-rootfs.md)): it
+- Hardware bring-up service `omarchy-hw.service` (hardware bring-up, [docs/03](../../docs/03-boot-and-rootfs.md)): it
   mounts the stock `/vendor` read-only and provides `/vendor_dlkm/lib/modules`.
   The VCU unit `Requires=` it. The kernel must have PID namespaces (enabled in
   this project's kernel config).

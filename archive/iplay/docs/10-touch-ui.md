@@ -1,4 +1,4 @@
-> *Historical notes from earlier bring-up. See [WORKING-STATE.md](WORKING-STATE.md) for current T1101 status.*
+> *Historical notes from earlier bring-up. See [WORKING-STATE.md](../../docs/WORKING-STATE.md) for current T1101 status.*
 
 # 10 - Touch UI: keyboard, haptics, bar, "Home & Dock" shell plugin, Kid Mode, lock screen
 
@@ -59,13 +59,13 @@ Files in this repo:
   - user `hypr` (uid 1001), Wayland socket `wayland-1`;
   - the Omarchy shell runtime at `/opt/omarchy-tablet/omarchy-runtime/shell`, whose
     menu reserves 360/260 logical px (portrait/landscape) for the keyboard and runs
-    `tablet-ui keyboard-show` when opened (see [`omarchy/`](../omarchy/));
+    `tablet-ui keyboard-show` when opened (see [`omarchy/`](../../../omarchy/));
   - the Hyprland user config that autostarts `/opt/omarchy-tablet/ui/tablet-ui keyboard-start`,
     disables key repeat for the device `hl-virtual-keyboard-wvkbd-mobintl` and puts the
-    `wvkbd` layer above menu scrims (Omarchy doc / [`omarchy/`](../omarchy/));
+    `wvkbd` layer above menu scrims (Omarchy doc / [`omarchy/`](../../../omarchy/));
   - `/opt/omarchy-tablet/gpu/app-env`, the wrapper that gives clients the llvmpipe
-    environment (graphics doc / [`graphics/`](../graphics/));
-  - `/opt/omarchy-tablet/tablet-orientation` for the Rotate/Auto actions ([`sensors/`](../sensors/)).
+    environment (graphics doc / [`graphics/`](../../../graphics/));
+  - `/opt/omarchy-tablet/tablet-orientation` for the Rotate/Auto actions ([`sensors/`](../../../sensors/)).
 - `tools/tablet` working (root SSH; `TABLET_ADDRESS`, `TABLET_SSH_KEY`).
 - On the tablet, to build the keyboard: `gcc make pkgconf wayland wayland-protocols libxkbcommon cairo pango`.
 - On the desktop, for the host test: the same packages plus `git`, `patch`, network access to GitHub.

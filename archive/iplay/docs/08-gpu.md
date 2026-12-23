@@ -1,4 +1,4 @@
-> *Historical notes from earlier bring-up. See [WORKING-STATE.md](WORKING-STATE.md) for current T1101 status.*
+> *Historical notes from earlier bring-up. See [WORKING-STATE.md](../../docs/WORKING-STATE.md) for current T1101 status.*
 
 # 08 — GPU: Hyprland compositor on the Mali-G57 (Zink + PanVK/kbase)
 
@@ -13,7 +13,7 @@ Since 2026-11-02 Electron apps (Obsidian) do too, and the desktop reaches
 60 fps instead of 30 after a touch-shell fix; see
 [Frame rate: the shell's hidden layers](#frame-rate-the-shells-hidden-layers-2026-11-02).
 Terminals (Foot) and GTK 3 apps still draw on the CPU.
-Source files: [`graphics/`](../graphics/README.md).
+Source files: [`graphics/`](../../../graphics/README.md).
 Work dates: 2026-10-28 (bring-up), 2026-10-29 (follow-ups), 2026-10-31
 (applications and browser), 2026-11-02 (Electron, frame rate).
 
@@ -86,7 +86,7 @@ omarchy-desktop.service
   `/opt/omarchy-tablet/gpu/enabled` (persistent) exists. Otherwise it unsets
   them and the compositor runs on the software profile from Omarchy's
   `20-tablet` UWSM environment (see `omarchy/uwsm/20-tablet` and
-  [04-omarchy.md](04-omarchy.md)).
+  [04-omarchy.md](../../docs/04-omarchy.md)).
 
 ### The three compositor shims and why each exists
 
@@ -344,7 +344,7 @@ without browser GPU rendering: see [09-video-decoding.md](09-video-decoding.md).
 - The tablet already boots the Omarchy desktop on the software profile
   (kernel, vendor modules, `omarchy-desktop.service`, `20-tablet` UWSM
   environment, `hypr` user in `render`/`video` groups): see
-  [04-omarchy.md](04-omarchy.md) and the earlier docs.
+  [04-omarchy.md](../../docs/04-omarchy.md) and the earlier docs.
 - Packages on the tablet, as recorded in the build logs: `clang`, `llvm`,
   `meson`, `ninja`, `cmake`, `bison`, `flex`, `libclc`,
   `spirv-llvm-translator`, `python-mako`, `python-ply`, `glslang` (found as

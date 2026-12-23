@@ -1,4 +1,4 @@
-> *Historical notes from earlier bring-up. See [WORKING-STATE.md](WORKING-STATE.md) for current T1101 status.*
+> *Historical notes from earlier bring-up. See [WORKING-STATE.md](../../docs/WORKING-STATE.md) for current T1101 status.*
 
 # 06 - Sensors: auto-rotation and touch alignment
 
@@ -27,7 +27,7 @@ and the touchscreen together.
 
 - Vendor modules from your own `vendor_dlkm`: `hf_manager.ko`, `sensorhub.ko`
   (`rootfs/onboard/load-sensors.list`). They load against the existing kernel. Nothing is flashed.
-- The desktop from [docs/04](04-omarchy.md): `monitors.lua` (reads the saved transform)
+- The desktop from [docs/04](../../docs/04-omarchy.md): `monitors.lua` (reads the saved transform)
   and `autostart.lua` (starts the watcher). `hypr` must be in the `input` group (the desktop
   unit grants it through `SupplementaryGroups`).
 - On the tablet: `python`, `hyprctl`, `notify-send` (all present with Omarchy).
@@ -45,7 +45,7 @@ and the touchscreen together.
 ## Reproduction steps
 
 1. **Load the modules.** The hardware unit's `hw-up.sh` runs
-   `./load-modules.sh load-sensors.list` after the other lists ([docs/03](03-boot-and-rootfs.md)). By hand:
+   `./load-modules.sh load-sensors.list` after the other lists ([docs/03](../../docs/03-boot-and-rootfs.md)). By hand:
 
    ```sh
    tools/tablet 'insmod /vendor_dlkm/lib/modules/hf_manager.ko; insmod /vendor_dlkm/lib/modules/sensorhub.ko; ls -l /dev/hf_manager'
@@ -83,7 +83,7 @@ and the touchscreen together.
    transform, and taps should land under the finger.
 
 Other commands: `portrait`, `landscape`, `toggle` (switch portrait/landscape; these three
-turn Auto off), `watch`. In the first Omarchy layout ([docs/04](04-omarchy.md)), the bar had
+turn Auto off), `watch`. In the first Omarchy layout ([docs/04](../../docs/04-omarchy.md)), the bar had
 Rotate (= `toggle`) and Auto buttons. The later touch UI moved rotation/Auto into the
 keyboard's Desktop drawer (`tablet-ui rotate|auto`, [docs/10](10-touch-ui.md)).
 
@@ -112,7 +112,7 @@ For transform 1 (landscape, scale 1.5), a logical point (x, y) maps to panel pix
 
 Keyboard and menu geometry follow the orientation: the on-screen keyboard is 360 logical
 px tall in portrait and 260 in landscape, and the adapted Omarchy menu reserves the same
-space ([docs/04](04-omarchy.md), `prepare-runtime.py`).
+space ([docs/04](../../docs/04-omarchy.md), `prepare-runtime.py`).
 
 The chosen transform is written to `~/.local/state/omarchy/tablet-transform`.
 `monitors.lua` reads it at compositor start, so the last orientation survives restarts.

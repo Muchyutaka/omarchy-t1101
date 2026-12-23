@@ -13,12 +13,12 @@ Exceptions, which keep the license of the code they derive from:
 | `connectivity/src/mtk-wmt-init.c` | GPL-2.0 | Marked in the file: ioctl numbers derived from MediaTek's GPL kernel headers |
 | `power/src/fgd-kernel-mode.c` | GPL-2.0-only | Protocol structures derived from the GPL vendor gauge driver |
 | `kernel/omarchy-tablet.config`, `kernel/config-vs-stock.diff` | GPL-2.0 | Linux kernel configuration |
-| `touch-ui/wvkbd/tablet-wvkbd-v0.20.patch`, `touch-ui/tests/keyboard-test.c` | GPL-3.0 | Patch against / tests linking [wvkbd](https://github.com/jjsullivan5196/wvkbd) |
+| `archive/iplay/touch-ui/wvkbd/tablet-wvkbd-v0.20.patch`, `archive/iplay/touch-ui/tests/keyboard-test.c` | GPL-3.0 | Patch against / tests linking [wvkbd](https://github.com/jjsullivan5196/wvkbd) |
 | `graphics/panvk/patches/*.patch`, `graphics/browser-gpu/*.patch` | MIT | Patches against Mesa |
 | `graphics/historical/patches/*.patch` | BSD-3-Clause | Patch against Hyprland |
 | `omarchy/staged/prepare-runtime.py` | MIT | Embeds and patches snippets of Omarchy's QML |
-| `shell-plugin/design/omarchy-touch-review.html` | Icons ISC (Lucide, license inline) | Embedded icon set |
-| `video/hw-format/m21s-convert.c` | MIT | Header in file |
+| `archive/iplay/shell-plugin/design/omarchy-touch-review.html` | Icons ISC (Lucide, license inline) | Embedded icon set |
+| `archive/iplay/video/hw-format/m21s-convert.c` | MIT | Header in file |
 
 No third-party source trees, vendor binaries or firmware are included. Build scripts download
 upstream sources at pinned commits, each under its own license (Linux and busybox GPL-2.0,

@@ -1,4 +1,4 @@
-> *Historical notes from earlier bring-up. See [WORKING-STATE.md](WORKING-STATE.md) for current T1101 status.*
+> *Historical notes from earlier bring-up. See [WORKING-STATE.md](../../docs/WORKING-STATE.md) for current T1101 status.*
 
 # 12 - Performance and responsiveness
 
@@ -37,7 +37,7 @@ Files in this repo:
 ## Prerequisites
 
 - The session from the earlier docs: GPU compositor via Zink/PanVK with clients wrapped in
-  `/opt/omarchy-tablet/gpu/app-env` (llvmpipe), see [`graphics/`](../graphics/); Chromium
+  `/opt/omarchy-tablet/gpu/app-env` (llvmpipe), see [`graphics/`](../../../graphics/); Chromium
   with the tablet's `chromium-flags.conf` and GPU launcher, see [`video/`](../video/);
   the touch shell from [10-touch-ui.md](10-touch-ui.md).
 - On the tablet for `qa-latency.py`: `ffmpeg` with `kmsgrab`, root.
@@ -224,7 +224,7 @@ the compositor ran on the Mali GPU through Zink/PanVK, but experimental browser 
 rendering failed synchronisation/scanout checks, so Chromium and other clients kept
 llvmpipe (eight workers). H264 decoding is hardware (Chromium `V4L2VideoDecoder`); the
 remaining video cost is Chromium rasterising and compositing on the CPU. Details:
-[`graphics/`](../graphics/) and [`video/`](../video/).
+[`graphics/`](../../../graphics/) and [`video/`](../video/).
 
 ## Pitfalls
 
@@ -237,7 +237,7 @@ remaining video cost is Chromium rasterising and compositing on the CPU. Details
 ## Gaps
 
 The final `~hypr/.config/hypr/looknfeel.lua` (animations, `monocle` layout, gaps/borders 0)
-is [`omarchy/staged/looknfeel.lua`](../omarchy/staged/looknfeel.lua). The edited
+is [`omarchy/staged/looknfeel.lua`](../../../omarchy/staged/looknfeel.lua). The edited
 `YouTube.desktop` web-app entry only changed its `Exec=` line to
 `Exec=omarchy-launch-webapp https://m.youtube.com/?app=m&persist_app=1`. Backups on the
 original device were

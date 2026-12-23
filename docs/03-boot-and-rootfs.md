@@ -23,7 +23,7 @@ New artifacts still need a successful workflow run, verified SHA-256 manifest, a
 
 ## Vendor partition handling
 
-`rootfs/onboard/mount-vendor.sh` expects the current T1101 Main `super` extent offsets recorded in [`T1101-SAFETY.md`](T1101-SAFETY.md). It mounts vendor and vendor_dlkm read-only. These offsets are firmware-specific; check them against the exact device before depending on them. Linux never writes any `super` partition.
+`rootfs/onboard/mount-vendor.sh` finds the Main `super` extents on the current T1101 firmware: `vendor_a` at `0xfb400000` (erofs) and `vendor_dlkm_a` at `0x135700000` (ext4, mounted `noload`). Both are mounted read-only. These offsets are firmware-specific; check them against the exact device before depending on them. Linux never writes any `super` partition.
 
 ### Vendor module subsets
 

@@ -84,9 +84,7 @@ See [docs/BUILD.md](docs/BUILD.md) for details.
 - `tools/` — tablet SSH/USB host utilities.
 - `docs/` — bring-up notes, build/flashing instructions, and safety rules.
 
-Carryover from the earlier iPlay port lives in `audio/`, `gps/`, `haptics/`,
-`perf/`, `shell-plugin/`, `touch-ui/`, `video/`, and `quarantine/`, with notes
-`docs/06`–`docs/13`. Those are reference material and are not installed by the
+Old iPlay-era files and notes are under `archive/` and are not used by the
 T1101 build.
 
 The boot architecture started from

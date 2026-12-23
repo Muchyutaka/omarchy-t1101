@@ -1,4 +1,4 @@
-> *Historical notes from earlier bring-up. See [WORKING-STATE.md](WORKING-STATE.md) for current T1101 status.*
+> *Historical notes from earlier bring-up. See [WORKING-STATE.md](../../docs/WORKING-STATE.md) for current T1101 status.*
 
 # 07 - Audio (built-in speaker and microphone via PipeWire)
 
@@ -15,7 +15,7 @@ Work dates: 2026-10-28 (speaker), 2026-10-30 (microphone). Files: [`audio/`](../
 | --- | --- | --- |
 | Built-in speaker, PipeWire default sink "Tablet speakers" | **Works** | After a normal reboot the user played a YouTube video in Chromium and confirmed: "just played a yt video and i hear the video audio!" |
 | Profile/sink survives reboot and WirePlumber restart | Works | `wpctl status` shows `Built-in Audio Tablet speakers`, active profile `HiFi`, volume retained |
-| Volume control | Works | Software volume in PipeWire; the packaged Omarchy shell `omarchy.audio` bar widget is placed on the touch bar (see [docs/04](04-omarchy.md) and [docs/10](10-touch-ui.md)) |
+| Volume control | Works | Software volume in PipeWire; the packaged Omarchy shell `omarchy.audio` bar widget is placed on the touch bar (see [docs/04](../../docs/04-omarchy.md) and [docs/10](10-touch-ui.md)) |
 | Stereo channel separation on the speaker(s) | Unverified | Vendor policy exposes the speaker as stereo; physical L/R separation was never checked |
 | Built-in microphone, PipeWire source "Internal microphone" | **Works** (measured, not yet tried by voice) | Recorded through PipeWire (`pw-record`) while the speaker played a 440 Hz tone: the tone is 140x above the quiet level, at the right pitch and length. Level is modest (room noise about -73 dBFS, the speaker tone about -58 dBFS at maximum analog gain); raise the source volume in PipeWire if voices are quiet |
 | Second analog mic input (AIN2, vendor "mic2") | No signal | Silent at the electrical noise floor (-87 dBFS); nothing appears to be wired to it on this unit |
@@ -94,7 +94,7 @@ The user manager and its PipeWire processes keep their old supplementary
 groups until a fresh session, hence the reboot. (During bring-up the nodes'
 group was temporarily changed to `hypr` to avoid a reboot; that is not needed
 and not persistent.) The project's user-setup script performs the `usermod`;
-see [docs/04](04-omarchy.md).
+see [docs/04](../../docs/04-omarchy.md).
 
 Verify after reboot:
 
@@ -410,8 +410,8 @@ they are vendor files.
   `/vendor/etc/audio_param/` on Android. The exact path on your mounted
   vendor image may differ; locate them with
   `find / -xdev -name 'AudioParamOptions_*.xml' 2>/dev/null` against the
-  mounted vendor partition or an extracted image (see [docs/01](01-device-and-backups.md) and
-  [docs/03](03-boot-and-rootfs.md)). Key lines: `MTK_AUDIO_SPEAKER_PATH`, `SPK_PATH_HP`,
+  mounted vendor partition or an extracted image (see [docs/01](../../docs/01-device-and-backups.md) and
+  [docs/03](../../docs/03-boot-and-rootfs.md)). Key lines: `MTK_AUDIO_SPEAKER_PATH`, `SPK_PATH_HP`,
   `MTK_AUDIO_NUMBER_OF_SPEAKER`, and the `headphoneSpeaker_output` path.
 - Shipped audio modules for disassembly (`mt6789-mt6366.ko`,
   `snd-soc-mt6789-afe.ko`, `snd-soc-mtk-common.ko`, `snd-soc-mt6366.ko`,

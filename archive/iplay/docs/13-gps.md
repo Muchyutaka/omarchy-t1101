@@ -1,4 +1,4 @@
-> *Historical notes from earlier bring-up. See [WORKING-STATE.md](WORKING-STATE.md) for current T1101 status.*
+> *Historical notes from earlier bring-up. See [WORKING-STATE.md](../../docs/WORKING-STATE.md) for current T1101 status.*
 
 # 13 - GPS (vendor mnld in a Bionic chroot, bridged to gpsd)
 
@@ -26,7 +26,7 @@ reads, so any Linux GPS client works. Work date: 2026-10-30. Files:
 
 ## Prerequisites
 
-- Wi-Fi/Bluetooth bring-up from [docs/05](05-wifi-bluetooth.md) (connsys
+- Wi-Fi/Bluetooth bring-up from [docs/05](../../docs/05-wifi-bluetooth.md) (connsys
   powered on; `wmt_drv` loaded). The GPS modules depend on it.
 - The video runtime from [docs/09](09-video-decoding.md), step for the
   read-only Android `system` image and runtime APEX:
@@ -37,7 +37,7 @@ reads, so any Linux GPS client works. Work date: 2026-10-30. Files:
   (the project's GSI-based system had VNDK v28-v34). The vendor daemon is
   API 31 and needs the v31 libraries.
 - Tablet packages: `gpsd` (3.27.5 was used), `python`.
-- Desktop: Android clang `r416183b` (the kernel toolchain, [docs/02](02-kernel.md))
+- Desktop: Android clang `r416183b` (the kernel toolchain, [docs/02](../../docs/02-kernel.md))
   to build the property shim.
 - From your own tablet, read in place (never copied into this repo):
   `/vendor/bin/mnld`, its `/vendor/lib64` libraries, `/vendor/etc/MNL_Config.xml`,
