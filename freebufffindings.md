@@ -131,6 +131,32 @@ Device (after reboot into Omarchy):
   `drm-no-cursor.so` preloaded (env backed up to
   `/opt/omarchy-tablet/backups/gpu-aquamarine-20261222-162146/50-t1101-gpu.before-no-shim`).
 
+## 2026-12-23 — HARDWARE ACCELERATION WORKING (persistent across reboot)
+
+- Stock `omarchy/aquamarine 0.16.0-1.4` **works** with the GPU marker once the
+  old 0.15.1 `aq-primary-zink.so` shim is removed from `LD_PRELOAD`.
+  `CDRMRenderer` falls back to GBM EGL platform and creates
+  `OpenGL ES 3.1 Mesa 26.3.1` / `zink Vulkan 1.3(Mali-G57 MC2 (MESA_PANVK))`;
+  `libvulkan_panfrost` mapped 4× in Hyprland; no crash, no retry spam.
+- Verified compositor paints via Zink: solid red background test filled screen;
+  `foot` and `squeekboard` rendered correctly; after scoping env, full desktop
+  (wallpaper, bar, dock, app windows) renders.
+- Root cause of remaining black shell was **app environment inheritance**: UWSM
+  propagates the compositor's env into the systemd user manager, so Quickshell
+  inherited `GALLIUM_DRIVER=zink` and produced black Qt Quick wl_shm buffers
+  (doc 08's known issue). Fix: compositor-only GPU env via
+  `/etc/systemd/user/wayland-wm@hyprland.desktop.service.d/50-t1101-gpu.conf`
+  (`EnvironmentFile=-/opt/omarchy-tablet/gpu/compositor.env`), plus
+  `/home/hypr/.config/default/hypr/autostart.lua` overriding Omarchy 4.6.1's
+  autostart to `systemctl --user unset-environment` the GPU vars and wrap each
+  startup command in `/opt/omarchy-tablet/gpu/app-env` (llvmpipe for apps).
+- GPU enable switch on tablet: `touch /opt/omarchy-tablet/gpu/enabled` plus
+  `/opt/omarchy-tablet/gpu/compositor.env`. Rollback:
+  `/opt/omarchy-tablet/gpu/gpu-off.sh` (removes both, reboots).
+- Baked into rootfs (gated off until PanVK is installed): commit `c0f2920`.
+- Diagnostic config restored: `looknfeel.lua` red background removed (backup
+  `/opt/omarchy-tablet/backups/gpu-aquamarine-20261222-162146/looknfeel.lua.before-red`).
+
 ## Backups made
 
 - `/opt/omarchy-tablet/backups/gpu-aquamarine-20261222-162146/`: original

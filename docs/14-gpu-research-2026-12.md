@@ -235,6 +235,27 @@ Prerequisite: a backup and rollback marker exist before any change.
 - Mesa PanVK: https://docs.mesa3d.org/drivers/panvk.html
 - Reference project (unverified for T1101): https://github.com/snowopsdev/omarchy-iplay50-mini-pro
 
+## 7b. Verified result (2026-12-23)
+
+Hardware acceleration is **working and persistent** on the tested stack
+(Hyprland 0.57.2-12.1, Aquamarine `omarchy/aquamarine 0.16.0-1.4`,
+Mesa 26.3.1-3, native `panvk-fourfect`):
+
+- Compositor: `GALLIUM_DRIVER=zink`, `GBM_ALWAYS_SOFTWARE=1`,
+  `VK_DRIVER_FILES` → `panvk-fourfect` ICD,
+  `PAN_I_WANT_A_BROKEN_VULKAN_DRIVER=1`,
+  `PANVK_KBASE_USER_CACHE_SYNC=0`, `LD_PRELOAD=drm-no-cursor.so`.
+- Omarchy's Aquamarine 0.16.0-1.4 GBM EGL fallback creates a Zink/Mali-G57 MC2
+  compositor renderer without any custom Aquamarine build. The old 0.15.1
+  `aq-primary-zink.so` shim must NOT be preloaded.
+- UWSM propagates compositor env to the user manager, so
+  `/home/hypr/.config/default/hypr/autostart.lua` overrides Omarchy 4.6.1's
+  autostart, clears GPU vars from the user manager, and wraps startup commands
+  in `/opt/omarchy-tablet/gpu/app-env` (apps on llvmpipe). This avoids black
+  Qt/GTK Wayland windows.
+- Exact enable/rollback and rootfs installation: `freebufffindings.md`,
+  commit `c0f2920`, and `rootfs/onboard/gpu-*.{env.example,sh}`.
+
 ## 8. Safety statement
 
 No flashing, partition writes, bootloader/LK changes, HyperOS changes,
