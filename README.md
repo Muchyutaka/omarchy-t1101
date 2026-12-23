@@ -1,50 +1,97 @@
 # Omarchy on the TECNO MegaPad 11 (T1101)
 
-**Target:** Arch Linux ARM with Omarchy 4.6.1 on Main, using the stock Android 12 GKI 5.10.237 kernel and vendor modules. ROM 2 is to remain untouched.
+![Omarchy 4.6.1 desktop on the TECNO MegaPad 11](docs/images/t1101-desktop.jpg)
 
-This repository adapts the boot architecture of [`snowopsdev/omarchy-iplay50-mini-pro`](https://github.com/snowopsdev/omarchy-iplay50-mini-pro). The MIT attribution is retained in `LICENSE` and `LICENSING.md`. IPlay-specific instructions and hardware files are not validated for this device; consult only the T1101 safety/build docs until the audit is complete.
+This is a port of Arch Linux ARM and Omarchy 4.6.1 to the TECNO MegaPad 11
+(T1101, MediaTek MT8781/MT6789). Linux runs from Main's `userdata` and `boot_a`
+under Morpheus multiboot. The boot chain is the stock Android 12 GKI 5.10.237
+kernel, rebuilt with an ABI-compatible configuration, plus the original vendor
+modules and firmware from Main's read-only partitions. ROM 2 / HyperOS is left
+untouched.
 
-## Safety status
+The boot architecture is based on
+[`snowopsdev/omarchy-iplay50-mini-pro`](https://github.com/snowopsdev/omarchy-iplay50-mini-pro).
+Attribution is kept in `LICENSE` and `LICENSING.md`; iPlay-specific hardware
+files and older notes are carryover and are not used for this device.
 
-- **First hardware boot (2026-12-22):** flashed to Main's `userdata` + `boot_a` with Main active. Kernel, stage0/stage1, USB link, systemd and the Omarchy desktop came up; rootfs grew to 92 GB; 84 vendor modules loaded with no failures. ROM 2 / HyperOS untouched.
-- **Wi-Fi:** works (connected, internet OK). The first-boot panic came from WMT firmware not being found, then a second WMT init by `bt-up`. Fixed by exposing `/vendor/firmware` as `/lib/firmware/updates` and running Bluetooth only after a successful Wi-Fi init. Opt out with `/etc/omarchy-tablet/disable-connsys`.
-- **Touch:** works once its firmware is reachable (same firmware fix). **Sound:** T1101 UCM in `rootfs/audio/`; speaker amps need their `aw87xxx_acf.bin` at boot — under test.
-- Before any future write, run `boot/preflight-and-backup.sh` and retain its output off-device.
-- **Morpheus naming (confirmed by its author):** the active ROM owns the normal names. With ROM 2 active, Main appears as `m2_*`; with Main active, ROM 2 appears as `r2_*`. Linux is flashed **only with Main active**, to Main's `boot_a`, Main's `userdata`, and shared `init_boot_b`.
-- Never flash any prefixed partition (`m2_*`, `r2_*`), Main's `super`, Morpheus LK, `preloader`, or any other shared partition. Keep HyperOS and all other A/B partitions untouched.
-- The stock `super.img` from the TECNO ROM archive was audited: its slot-0 LP metadata places `vendor_a` at `0xfb400000` and `vendor_dlkm_a` at `0x135700000`, matching the read-only mount offsets used by the port. Live preflight confirmed the same offsets in Main's `super`. Linux only reads `super` at runtime and never writes it.
+## Current state
 
-See [`docs/T1101-SAFETY.md`](docs/T1101-SAFETY.md) before any device-side step, then [`docs/FLASHING.md`](docs/FLASHING.md) for the exact gated procedure. Do not flash based on archived/reference notes.
+The tablet boots to a working Hyprland desktop with hardware acceleration.
+See [docs/WORKING-STATE.md](docs/WORKING-STATE.md) for the full hardware
+checklist and open items.
 
-## Verified build baseline
+Working:
 
-- Device: TECNO MegaPad 11, T1101, MediaTek MT6789/MT8781.
-- Kernel: Android common GKI 5.10.237, build `14119954`, common revision `f82f7360927ec011a4510c0e503d1aafd6d10df9`, clang `r416183b`.
-- The rebuilt kernel passed the stock ABI comparison: 7,261 symbols identical; all 2,336 vendor-module oracle symbols matched.
-- Kernel GitHub Actions run `50810578535` completed successfully. Its verified artifact (including `.config`) was downloaded locally to `../work/kernel-artifact-latest/`.
-- The ALARM bootstrap archive has been downloaded and verified against SHA-256, MD5, and the pinned Arch Linux ARM signing-key fingerprint. Omarchy 4.6.1 packages and signing key were inspected; the rootfs workflow is under CI validation (see `docs/03-boot-and-rootfs.md`).
+- Display, touch, and auto-rotation (Super+R flips the output manually).
+- On-screen keyboard (squeekboard auto-shows on text fields; Super+K toggles it).
+- Wi-Fi and Bluetooth audio.
+- Hardware acceleration through Zink + PanVK on the Mali-G57 MC2; Hyprland
+  compositing, blur, animations, and Chromium rendering run on the GPU.
+- USB host / OTG auto-switch (Super+O), USB mouse, and the USB debug link.
+- Hall smart cover (screen off/on) and three-finger workspace swipes.
+- Battery percentage, charging state, and power panel, using a patched
+  `upowerd` and udev rules (8 Ah / 30.8 Wh battery).
+- Root SSH over the USB gadget and Wi-Fi, lock screen PAM, and first-boot
+  ext4 growth to fill `userdata`.
 
-## Builds and outputs
+Not finished or currently limited:
 
-Builds must run in GitHub Actions; do not build the kernel, root filesystem, or connectivity binaries on the tablet.
+- Only the right internal speaker works. The left channel is not enabled in
+  the current audio route.
+- Suspend/resume and the camera are untested.
+- Battery percentage comes from the kernel GM3.0 gauge running without NVRAM
+  calibration, so it is an estimate.
+- The panel runs at 60 Hz. 90 Hz causes a DSI reset/blank loop.
+- On-screen boot logs are not available; enabling the framebuffer console
+  changed vendor module symbol CRCs.
+- Chromium uses software video decode.
 
-- `.github/workflows/kernel.yml` builds the GKI kernel, boot image, and initramfs artifacts.
-- `.github/workflows/rootfs.yml` builds static MediaTek connectivity helpers and the Omarchy 4.6.1 aarch64 root filesystem.
-- Rootfs image generation disables ext4 `orphan_file` and `metadata_csum_seed`, which are not supported by this 5.10 kernel.
-- Proprietary vendor modules, firmware, and `super.img` are not published or bundled.
+## Flashing safety
 
-The workflows are under validation. No rootfs or final transfer artifact should be treated as ready until the Actions run succeeds and its checksums and image metadata are reviewed.
+The install touches Main only, with Main active in Morpheus:
 
-## Repository map
+- `userdata` holds the Omarchy root filesystem.
+- `boot_a` holds the rebuilt kernel image.
+- `init_boot_b` is left zeroed.
+- ROM 2, all `m2_*` / `r2_*` partitions, `super`, `vendor_boot`, `dtbo`,
+  `vbmeta`, LK, preloader, and other shared partitions stay untouched.
 
-- `kernel/` — pinned GKI rebuild and ABI verification.
-- `initramfs/` — embedded stage0 and stage1 boot/rescue chain.
-- `boot/` — Android boot-image tools and read-only preflight/backup script.
-- `rootfs/` — ALARM extraction, Omarchy installation, image creation, and T1101 vendor-module bring-up.
-- `connectivity/` — authenticated static helper build and MediaTek Wi-Fi/Bluetooth scripts.
-- `docs/` — build, safety, and the gated flashing procedure; older carryover docs require review.
-- `tools/` — USB and SSH host utilities.
+Before any future flash, run `boot/preflight-and-backup.sh`, read
+[docs/T1101-SAFETY.md](docs/T1101-SAFETY.md), and follow
+[docs/FLASHING.md](docs/FLASHING.md). Never flash a prefixed partition
+(`m2_*`, `r2_*`) or any `super` partition.
 
-## Unvalidated carryover
+## Builds
 
-The directories `audio/`, `gps/`, `graphics/`, `haptics/`, `perf/`, `power/`, `sensors/`, `shell-plugin/`, `touch-ui/`, `video/`, `omarchy/`, and `initramfs/rescue/` are quarantined for reference only; see [`quarantine/README.md`](quarantine/README.md). They are **not installed or read by the current T1101 build workflows** and are not validated for this device. The old detailed docs 06–13 are prominently marked unverified; do not install those files or infer hardware support from their prior-device test results.
+Builds run in GitHub Actions rather than on the tablet:
+
+- `.github/workflows/kernel.yml` rebuilds GKI 5.10.237 and verifies the stock
+  symbol ABI and vendor module CRCs.
+- `.github/workflows/rootfs.yml` builds the Arch Linux ARM + Omarchy 4.6.1
+  aarch64 rootfs, static MediaTek connectivity helpers, `fgd-kernel-mode`, and
+  the prebuilt GPU payload.
+- `.github/workflows/helpers.yml` builds the standalone helper binaries.
+
+The kernel workflow checks 7,261 stock symbols and 2,336 vendor-module oracle
+symbols. See [docs/BUILD.md](docs/BUILD.md) for the build and artifact
+verification steps.
+
+## Repository layout
+
+- `kernel/` — pinned GKI rebuild and ABI/CRC verification.
+- `initramfs/` — stage0 and stage1 boot and rescue chain.
+- `boot/` — boot image tools and read-only preflight/backup script.
+- `rootfs/` — ALARM/Omarchy image build, T1101 bring-up, and fixes baked into
+  future images.
+- `connectivity/` — MediaTek Wi-Fi/Bluetooth helpers.
+- `power/` — `fgd-kernel-mode` and power tools.
+- `graphics/` — PanVK source/build scripts and GPU shims.
+- `omarchy/` — staged Omarchy settings (monitors, autostart, shell configs).
+- `sensors/` — T1101 sensor udev rules and rotation helper.
+- `tools/` — tablet SSH/USB host utilities.
+- `docs/` — bring-up notes, build/flashing instructions, and safety rules.
+
+Carryover from the iPlay port is kept under `audio/`, `gps/`, `haptics/`,
+`perf/`, `shell-plugin/`, `touch-ui/`, `video/`, and `quarantine/`, with
+matching historical notes in `docs/06`–`docs/13` marked unverified. These are
+reference material and are not installed by the T1101 build.
