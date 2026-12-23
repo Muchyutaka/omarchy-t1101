@@ -90,6 +90,7 @@ verification steps.
 - `sensors/` — T1101 sensor udev rules and rotation helper.
 - `tools/` — tablet SSH/USB host utilities.
 - `docs/` — bring-up notes, build/flashing instructions, and safety rules.
+- `quarantine/` — carryover from iPlay port (reference material, not installed).
 
 Carryover from the iPlay port is kept under `audio/`, `gps/`, `haptics/`,
 `perf/`, `shell-plugin/`, `touch-ui/`, `video/`, and `quarantine/`, with
