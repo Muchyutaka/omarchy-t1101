@@ -312,6 +312,13 @@ if [ -f "$A" ] && ! grep -q squeekboard "$A"; then
   printf '%s\n' 'o.launch_on_start("/opt/omarchy-tablet/start-osk.sh")' >>"$A"
 fi
 
+# Hall smart-cover watcher: turns the display off/on with the flip cover.
+install -m 0755 "$REPO/rootfs/onboard/hall-cover.py" \
+  "$ROOT/opt/omarchy-tablet/hall-cover.py"
+if [ -f "$A" ] && ! grep -q hall-cover "$A"; then
+  printf '%s\n' 'o.launch_on_start("/opt/omarchy-tablet/hall-cover.py")' >>"$A"
+fi
+
 # Auto-rotate is on by default (toggle with /opt/omarchy-tablet/tablet-orientation auto).
 install -d -o hypr -g hypr "$ROOT/home/hypr/.local/state/omarchy"
 install -m 0644 -o hypr -g hypr /dev/null "$ROOT/home/hypr/.local/state/omarchy/tablet-autorotate"
