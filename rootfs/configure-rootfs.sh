@@ -221,12 +221,19 @@ install -m 0644 -o hypr -g hypr "$REPO/omarchy/staged/monitors.lua" \
 # Patched upowerd: corrects the stuck charging icon when the charger terminates
 # (battery status stays Charging with current_now=0) and the 10x-small design
 # capacity. Built from pinned UPower 1.91.5 + rootfs/upower/upower-t1101.patch.
-UPower_SHA=d0de9c26b80144ca6602719f846aeead4ead0bd75d45028827492ce9b0cb51fb
+UPower_SHA=89884fdfe123c08c208a24ad3fffefd0d1dc44f9c380c98961360f881b3bd635
 [[ $(sha256sum "$REPO/rootfs/prebuilt/upowerd-patched" | awk '{print $1}') == "$UPower_SHA" ]] || {
   echo "Patched upowerd checksum mismatch" >&2
   exit 1
 }
 install -m 0755 "$REPO/rootfs/prebuilt/upowerd-patched" "$ROOT/usr/lib/upowerd"
+
+# The vendor test supply (tran-auto-test) reports 0 Wh and sorts before the
+# real battery in UPower's list; skip it so the power panel reads real values.
+BATTERY_STATUS="$ROOT/usr/bin/omarchy-battery-status"
+if [ -f "$BATTERY_STATUS" ] && ! grep -q battery_tran_auto_test "$BATTERY_STATUS"; then
+  sed -i '/^while read -r candidate; do$/a\  [[ $candidate == *"/battery_tran_auto_test" ]] && continue' "$BATTERY_STATUS"
+fi
 
 # T1101 ALSA UCM + WirePlumber profile (right-speaker route, S16LE capture).
 install -d "$ROOT/usr/share/alsa/ucm2/MediaTek" \
