@@ -1,12 +1,12 @@
 #!/usr/bin/python
 """
-TECNO T1101 hall smart-cover watcher - minimal.
+TECNO T1101 hall smart-cover watcher - v2 (codes from live device).
 
-Forces display OFF on startup (fixes: cover closed but display still on).
-Toggles display ON/OFF on any hall_1 key event.
+Watches /dev/input/event5 (hall_1) for cover open/close events.
+- code=0xFC, val=1 → cover closed → screen OFF
+- code=0xFD, val=1 → cover open → screen ON
 
-No need to know specific scancodes - works with whatever the T1101 generates.
-Adapted from the hallcoverfix Magisk module approach.
+These codes match the Android hallcoverfix Magisk module.
 """
 import os
 import select
@@ -21,14 +21,18 @@ EVENT_SIZE = struct.calcsize(EVENT_FMT)
 
 HALL_DEV = "/dev/input/event5"
 
-# Track display state
-display_on = False
+COVER_CLOSED = 0xFC
+COVER_OPEN = 0xFD
+
+# State tracking
+last_event_time = 0
+stable_state = "closed"  # start assuming cover closed
+last_stable_time = 0
+debounce_ms = 200  # require events to be stable for this long
 
 
-def dpms_set(state):
-    """Set display state explicitly."""
-    global display_on
-    display_on = state
+def dpms_off():
+    """Force display off via Hyprland DPMS."""
     env = dict(os.environ)
     env.setdefault("XDG_RUNTIME_DIR", "/run/user/1001")
     env.setdefault("DBUS_SESSION_BUS_ADDRESS", "unix:path=/run/user/1001/bus")
@@ -36,16 +40,13 @@ def dpms_set(state):
     sigs = sorted(p.name for p in run_dir.iterdir() if p.is_dir()) if run_dir.exists() else []
     if sigs:
         env.setdefault("HYPRLAND_INSTANCE_SIGNATURE", sigs[-1])
-    action = "enable" if state else "disable"
-    code = 'hl.dispatch(hl.dsp.dpms({{ action = "' + action + '" }}))'
+    code = 'hl.dispatch(hl.dsp.dpms({ action = "disable" }))'
     subprocess.run(["hyprctl", "eval", code], env=env,
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
 
 
-def dpms_toggle():
-    """Toggle display state."""
-    global display_on
-    display_on = not display_on
+def dpms_on():
+    """Force display on via Hyprland DPMS."""
     env = dict(os.environ)
     env.setdefault("XDG_RUNTIME_DIR", "/run/user/1001")
     env.setdefault("DBUS_SESSION_BUS_ADDRESS", "unix:path=/run/user/1001/bus")
@@ -53,7 +54,7 @@ def dpms_toggle():
     sigs = sorted(p.name for p in run_dir.iterdir() if p.is_dir()) if run_dir.exists() else []
     if sigs:
         env.setdefault("HYPRLAND_INSTANCE_SIGNATURE", sigs[-1])
-    code = 'hl.dispatch(hl.dsp.dpms({ action = "toggle" }))'
+    code = 'hl.dispatch(hl.dsp.dpms({ action = "enable" }))'
     subprocess.run(["hyprctl", "eval", code], env=env,
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
 
@@ -73,26 +74,38 @@ def find_hall_device():
 
 
 def main():
-    global display_on
+    global last_event_time, stable_state, last_stable_time
 
     dev = find_hall_device()
     if not dev:
-        print("hall_1 device not found, forcing display OFF")
-        dpms_set(False)
+        print("hall_1 device not found, keeping display OFF")
+        dpms_off()
         return
 
     # Start with display OFF (cover closed assumption)
     print(f"hall-cover: display OFF on startup at {dev}")
-    dpms_set(False)
+    dpms_off()
 
-    # Open device and watch for key events to toggle
+    fd = os.open(dev, os.O_RDONLY | os.O_NONBLOCK)
+    print(f"watching {dev} for cover events (0xFC=closed, 0xFD=open)")
+
     try:
-        fd = os.open(dev, os.O_RDONLY | os.O_NONBLOCK)
-        print(f"watching {dev} for hall key events")
-
         while True:
-            if not select.select([fd], [], [], 1.0)[0]:
+            if not select.select([fd], [], [], 0.5)[0]:
+                # Check if enough time has passed to stabilize state
+                now = time.monotonic()
+                if now - last_stable_time > 0.5 and stable_state == "open":
+                    # Cover has been open steadily for 500ms → turn display ON
+                    print("cover stable: OPEN → turning display ON")
+                    dpms_on()
+                    last_stable_time = now
+                elif now - last_stable_time > 0.5 and stable_state == "closed":
+                    # Cover has been closed steadily for 500ms → turn display OFF
+                    print("cover stable: CLOSED → keeping display OFF")
+                    dpms_off()
+                    last_stable_time = now
                 continue
+
             try:
                 data = os.read(fd, EVENT_SIZE * 32)
             except OSError:
@@ -104,21 +117,39 @@ def main():
                 except struct.error:
                     continue
 
-                # Any key press from hall_1 toggles display
-                if typ == EV_KEY and val == 1:
-                    print(f"hall key -> toggling display")
-                    dpms_toggle()
+                if typ != EV_KEY or val != 1:
+                    continue
 
+                now = time.monotonic()
+
+                if code == COVER_CLOSED:
+                    stable_state = "closed"
+                    last_event_time = now
+                    # Debounce: only act after stable for debounce_ms
+                    if now - last_stable_time > debounce_ms / 1000:
+                        print(f"cover closed (0xFC) → display OFF")
+                        dpms_off()
+                        last_stable_time = now
+
+                elif code == COVER_OPEN:
+                    stable_state = "open"
+                    last_event_time = now
+                    if now - last_stable_time > debounce_ms / 1000:
+                        print(f"cover open (0xFD) → display ON")
+                        dpms_on()
+                        last_stable_time = now
+
+
+except OSError:
+    print(f"hall-cover: device error, keeping display OFF")
+    dpms_off()
+finally:
+    try:
+        os.close(fd)
     except OSError:
-        print(f"could not open {dev}, display stays OFF")
-        dpms_set(False)
-    finally:
-        try:
-            os.close(fd)
-        except OSError:
-            pass
-        # Ensure display is OFF when script exits
-        dpms_set(False)
+        pass
+    # Ensure display is OFF when script exits
+    dpms_off()
 
 
 if __name__ == "__main__":
