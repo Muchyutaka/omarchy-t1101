@@ -1,23 +1,24 @@
 --- a/src/linux/up-device-supply-battery.c
 +++ b/src/linux/up-device-supply-battery.c
-@@ -101,6 +101,16 @@
+@@ -101,6 +101,17 @@
  		return voltage;
  	}
  
 +	/* T1101 (MT6789): the vendor gauge exports no voltage_*_design, so
-+	 * falling back to voltage_now makes energy-full (charge_full * design
-+	 * voltage) drift with state of charge (33-35 Wh). The fixed charge
-+	 * ceiling is a stable design voltage. */
++	 * UPower falls back to voltage_now and energy-full drifts with state of
++	 * charge. constant_charge_voltage is the 4.4 V charge ceiling, not the
++	 * nominal voltage; the gauge OCV profile averages ~3.85 V, matching the
++	 * 8000 mAh battery (8 Ah * 3.85 V = 30.8 Wh). */
 +	voltage = g_udev_device_get_sysfs_attr_as_double_uncached (native, "constant_charge_voltage") / 1000000.0;
 +	if (voltage > 1.00f) {
-+		g_debug ("using constant charge voltage as design voltage");
-+		return voltage;
++		g_debug ("using T1101 nominal design voltage");
++		return 3.85;
 +	}
 +
  	/* current voltage, alternate form */
  	voltage = g_udev_device_get_sysfs_attr_as_double_uncached (native, "voltage_now") / 1000000.0;
  	if (voltage > 1.00f) {
-@@ -446,6 +456,11 @@
+@@ -446,6 +457,11 @@
  		info.energy.full = 0.0;
  		info.energy.design = 0.0;
  	}
@@ -29,7 +30,7 @@
  
  	technology = get_sysfs_attr_uncached (native, "technology");
  	info.technology = up_convert_device_technology (technology);
-@@ -543,6 +558,18 @@
+@@ -543,6 +559,18 @@
  	    g_udev_device_get_sysfs_attr_as_double_uncached (native, "current_now") < 0.0)
  		values.state = UP_DEVICE_STATE_DISCHARGING;
  

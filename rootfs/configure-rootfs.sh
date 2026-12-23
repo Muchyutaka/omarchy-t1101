@@ -221,7 +221,7 @@ install -m 0644 -o hypr -g hypr "$REPO/omarchy/staged/monitors.lua" \
 # Patched upowerd: corrects the stuck charging icon when the charger terminates
 # (battery status stays Charging with current_now=0) and the 10x-small design
 # capacity. Built from pinned UPower 1.91.5 + rootfs/upower/upower-t1101.patch.
-UPower_SHA=89884fdfe123c08c208a24ad3fffefd0d1dc44f9c380c98961360f881b3bd635
+UPower_SHA=17d682ec8da39df119989a0ecc66dc4259097dc8930c9779431f29883eb11dae
 [[ $(sha256sum "$REPO/rootfs/prebuilt/upowerd-patched" | awk '{print $1}') == "$UPower_SHA" ]] || {
   echo "Patched upowerd checksum mismatch" >&2
   exit 1

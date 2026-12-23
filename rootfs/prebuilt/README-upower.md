@@ -12,9 +12,10 @@ The patch cross-checks `/sys/class/power_supply/charger/status` and reports
 small `charge_full_design` (0.8 Ah reported vs 8 Ah actual) so UPower's design
 energy and battery health are sane. The vendor gauge also exports no
 `voltage_*_design`, which made UPower fall back to `voltage_now` and drift
-`energy-full` between 33 and 35 Wh; the patch uses the fixed
-`constant_charge_voltage` (4.4 V) as the design voltage so the battery size is
-stable at 35.2 Wh (8 Ah × 4.4 V).
+`energy-full` between 33 and 35 Wh; the patch uses the nominal 3.85 V design
+voltage (the gauge OCV profile averages ~3.85 V; `constant_charge_voltage`
+4.4 V is the charge ceiling, not nominal) so the battery size is stable at
+30.8 Wh (8 Ah × 3.85 V).
 
 Rebuild on the tablet with:
 ```sh
@@ -24,4 +25,4 @@ Requires `glib2-devel` (for `gdbus-codegen`), `meson`, `ninja`, `gcc`, `pkgconf`
 
 Verified on device: plugged in + charging → `charging`; charger `Full` →
 `fully-charged` (`battery-full-charged-symbolic`); unplugged → `discharging`,
-`energy-full-design = energy-full = 35.2 Wh` (stable across state of charge).
+`energy-full-design = energy-full = 30.8 Wh` (stable across state of charge).
