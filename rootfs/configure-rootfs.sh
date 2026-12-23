@@ -212,6 +212,23 @@ data = json.loads(p.read_text())
 data['idle'] = {'screensaver': 0, 'lock': 0}
 p.write_text(json.dumps(data, indent=2) + '\n')
 PY
+# Panel: native 60Hz (90Hz caused DSI reset loops), scale 1.5, rotation from
+# tablet-transform; GDK_SCALE=1 so GTK/XWayland matches. Matches live tablet.
+install -m 0644 -o hypr -g hypr "$REPO/omarchy/staged/monitors.lua" \
+  "$ROOT/home/hypr/.config/hypr/monitors.lua"
+
+# T1101 ALSA UCM + WirePlumber profile (right-speaker route, S16LE capture).
+install -d "$ROOT/usr/share/alsa/ucm2/MediaTek" \
+  "$ROOT/usr/share/alsa/ucm2/conf.d/mt6789-mt6366" "$ROOT/etc/alsa/conf.d"
+cp -a "$REPO/rootfs/audio/ucm2/MediaTek/mt6789-mt6366" \
+  "$ROOT/usr/share/alsa/ucm2/MediaTek/"
+ln -sf "../../MediaTek/mt6789-mt6366/mt6789-mt6366.conf" \
+  "$ROOT/usr/share/alsa/ucm2/conf.d/mt6789-mt6366/mt6789-mt6366.conf"
+install -m 0644 "$REPO/rootfs/audio/tablet-speaker.conf" \
+  "$ROOT/etc/alsa/conf.d/99-tablet-speaker.conf"
+install -D -o hypr -g hypr -m 0644 "$REPO/rootfs/audio/51-tablet-speaker.conf" \
+  "$ROOT/home/hypr/.config/wireplumber/wireplumber.conf.d/51-tablet-speaker.conf"
+
 # MediaTek DRM's hardware cursor plane corrupts scanout on the T1101 when a
 # USB mouse moves. Use Hyprland's software cursor instead.
 F="$ROOT/home/hypr/.config/hypr/looknfeel.lua"
