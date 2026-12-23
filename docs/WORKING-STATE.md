@@ -1,4 +1,4 @@
-# T1101 Linux — current working state (2026-12-22)
+# T1101 Linux — current working state (2026-12-23)
 
 This is the known-good state after the first successful hardware boot. It is a
 snapshot, not a claim that everything is finished.
@@ -27,10 +27,9 @@ normally.
 | USB debug gadget: `172.16.42.1`, host side `172.16.42.2` | ✅ |
 | Display, backlight preset, power + volume buttons | ✅ |
 | USB mouse | ✅ after `no_hardware_cursors=true` (MediaTek cursor-plane corruption) and OTG re-plug |
-| On-screen keyboard | ✅ squeekboard auto-shows on text-field focus (needs `screen-keyboard-enabled=true` and a US layout in `input-sources`); Super+K toggles manually |
 | Touch | ✅ after firmware fix (was dead: `chipone_ts_fw_01.bin` not found) |
 | Wi-Fi | ✅ `wlan0` connected to Sibejo5G, internet OK |
-| On-screen keyboard | ✅ squeekboard 1.43.1, started on boot, shows on text focus |
+| On-screen keyboard | ✅ squeekboard 1.43.1, auto-shows on text-field focus (`fcitx5` masked, US layout + a11y set by `start-osk.sh`); Super+K toggles manually |
 | Lock screen | ✅ PAM config created; password set for `hypr` |
 | Root SSH (key only) | ✅ |
 | Rootfs grew to fill userdata | ✅ |
@@ -78,4 +77,5 @@ factory reset on Main; never wipe from ROM 2.
 
 ## Open work
 
-3. Verify first boot of a fresh rootfs with all fixes built in.
+3. Verify first boot of a fresh rootfs with all fixes built in (especially
+   `fgd-kernel-mode`, GPU payload, hall cover and 3-finger swipe).

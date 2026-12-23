@@ -15,7 +15,8 @@ jobs:
           sudo apt-get install -y \
             build-essential bc bison flex libssl-dev libelf-dev curl cpio lz4 kmod \
             e2fsprogs android-sdk-libsparse-utils libarchive-tools qemu-user-binfmt \
-            binfmt-support openssl gnupg ca-certificates zstd python3
+            binfmt-support openssl gnupg ca-certificates zstd python3 \
+            gcc-aarch64-linux-gnu
       - name: Enable aarch64 binfmt
         run: |
           sudo update-binfmts --enable qemu-aarch64
@@ -44,6 +45,10 @@ jobs:
           file connectivity/out/mtk-wmt-init connectivity/out/mtk-bt-bridge
           qemu-aarch64 connectivity/out/mtk-bt-bridge --selftest
           rm -rf "$tmp"
+      - name: Build fgd-kernel-mode (static aarch64) for rootfs
+        run: |
+          OUT=$PWD/power/out CC=aarch64-linux-gnu-gcc sh power/src/build-fgd.sh
+          file power/out/fgd-kernel-mode | grep -q 'ARM aarch64.*statically linked'
       - name: Build Arch Linux ARM + Omarchy 4.6.1 rootfs
         env:
           ROOTFS_SIZE: 16G

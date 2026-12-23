@@ -92,13 +92,23 @@ done
 for f in "$REPO"/rootfs/onboard/*.list; do
   install -m 0644 "$f" "$ROOT/opt/omarchy-tablet/${f##*/}"
 done
-for f in "$REPO"/connectivity/scripts/*.sh "$REPO"/rootfs/onboard/otg-mode.sh "$REPO"/rootfs/onboard/otg-auto.sh; do
+for f in "$REPO"/connectivity/scripts/*.sh "$REPO"/rootfs/onboard/otg-mode.sh "$REPO"/rootfs/onboard/otg-auto.sh \
+  "$REPO"/rootfs/onboard/start-osk.sh; do
   install -m 0755 "$f" "$ROOT/opt/omarchy-tablet/${f##*/}"
 done
 install -m 0644 "$REPO/rootfs/onboard/otg-auto.service" \
   "$ROOT/etc/systemd/system/otg-auto.service"
 install -m 0755 "$REPO/connectivity/out/mtk-wmt-init" "$ROOT/opt/omarchy-tablet/mtk-wmt-init"
 install -m 0755 "$REPO/connectivity/out/mtk-bt-bridge" "$ROOT/opt/omarchy-tablet/mtk-bt-bridge"
+# Fuel-gauge netlink handshake (replaces Android's fuelgauged so the in-kernel
+# GM3.0 algorithm reports capacity). Built in rootfs.yml as static aarch64.
+[[ -x $REPO/power/out/fgd-kernel-mode ]] || {
+  echo "Build power/out/fgd-kernel-mode first" >&2
+  exit 1
+}
+install -m 0755 "$REPO/power/out/fgd-kernel-mode" "$ROOT/opt/omarchy-tablet/fgd-kernel-mode"
+install -m 0644 "$REPO/power/systemd/fgd-kernel-mode.service" \
+  "$ROOT/etc/systemd/system/fgd-kernel-mode.service"
 install -m 0644 "$REPO/rootfs/onboard/omarchy-hw.service" \
   "$ROOT/etc/systemd/system/omarchy-hw.service"
 
@@ -127,7 +137,7 @@ for unit in NetworkManager.service systemd-resolved.service systemd-timesyncd.se
   bluetooth.service greetd.service cups.socket cups.path avahi-daemon.service docker.socket \
   systemd-oomd.service power-profiles-daemon.service omarchy-usb-gadget.service omarchy-hw.service \
   omarchy-tablet-grow-root.service omarchy-tablet-ssh-hostkeys.service \
-  omarchy-provision-hardware.service otg-auto.service; do
+  omarchy-provision-hardware.service otg-auto.service fgd-kernel-mode.service; do
   systemctl --root="$ROOT" enable "$unit"
 done
 # fcitx5 claims Hyprland's single input-method-v2 slot, which stops
@@ -327,7 +337,9 @@ if [ -f "$A" ] && ! grep -q three-finger-workspace "$A"; then
   printf '%s\n' 'o.launch_on_start("/opt/omarchy-tablet/three-finger-workspace.py")' >>"$A"
 fi
 
-# Auto-rotate is on by default (toggle with /opt/omarchy-tablet/tablet-orientation auto).
+# Auto-rotate watcher (sc7a20_acc via /dev/hf_manager) and default-on marker.
+install -m 0755 "$REPO/sensors/tablet-orientation" \
+  "$ROOT/opt/omarchy-tablet/tablet-orientation"
 install -d -o hypr -g hypr "$ROOT/home/hypr/.local/state/omarchy"
 install -m 0644 -o hypr -g hypr /dev/null "$ROOT/home/hypr/.local/state/omarchy/tablet-autorotate"
 
@@ -340,6 +352,9 @@ if [ ! -f "$F" ] || ! grep -q otg-mode "$F"; then
   if ! grep -q keyboard-toggle "$F"; then
     printf '%s\n' 'bind = SUPER, K, exec, /opt/omarchy-tablet/keyboard-toggle.sh' >>"$F"
   fi
+fi
+if ! grep -q tablet-orientation "$F"; then
+  printf '%s\n' 'bind = SUPER, R, exec, /opt/omarchy-tablet/tablet-orientation flip' >>"$F"
 fi
 chroot_target /usr/bin/chown -R hypr:hypr /home/hypr
 
