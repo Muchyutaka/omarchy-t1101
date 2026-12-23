@@ -243,6 +243,15 @@ patch + Hyprland glFinish shim) are required together.
 - 90Hz mode caused DSI instability after DRI3; panel set back to native 60Hz
   (backup `monitors.settings.90hz`).
 
+## 2026-12-23 — auto-rotate
+
+- `tablet-orientation watch` was already running as `hypr` and reading live
+  `sc7a20_acc` via `/dev/hf_manager`; only the `tablet-autorotate` marker was
+  missing (auto was off).
+- Enabled with `/opt/omarchy-tablet/tablet-orientation auto` as `hypr`.
+- User physically confirmed auto-rotate works (display + touch alignment).
+- Enabled by default in rootfs (`2ece10b`, `docs/WORKING-STATE.md` updated).
+
 ## Backups made
 
 - `/opt/omarchy-tablet/backups/gpu-aquamarine-20261222-162146/`: original
