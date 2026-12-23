@@ -1,2 +1,8 @@
-# T1101: vendor test power_supply, not a real battery (0 Wh, 0 W, unknown state).
-SUBSYSTEM=="power_supply", KERNEL=="tran-auto-test", ENV{UPowerIgnore}="1"
+# T1101 power_supply visibility for UPower.
+# - tran-auto-test is a vendor test power_supply, not a real battery.
+# - mtk-* charger/gauge supplies are vendor framework nodes whose "online"
+#   attribute stays 1 even after the charger is unplugged; UPower counts them
+#   as AC adapters, so OnBattery stays false and the shell shows a charging
+#   icon while running on battery. Only the real "charger" (SouthChip) supply
+#   and "battery" should be visible to UPower.
+SUBSYSTEM=="power_supply", KERNEL=="tran-auto-test|mtk-master-charger|mtk-slave-charger|mtk-mst-div-chg|mtk-slv-div-chg|mtk-gauge|mtk_charger_type", ENV{UPowerIgnore}="1"
