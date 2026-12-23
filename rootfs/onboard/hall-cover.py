@@ -1,12 +1,12 @@
 #!/usr/bin/python
 """
-TECNO T1101 hall smart-cover watcher - minimal toggle.
+TECNO T1101 hall smart-cover watcher - minimal.
 
-Forces display OFF on startup (cover closed assumption).
+Forces display OFF on startup (fixes: cover closed but display still on).
 Toggles display ON/OFF on any hall_1 key event.
 
-This fixes the reported problem: display stays ON even with cover closed.
-Any key press from the hall device toggles the display state.
+No need to know specific scancodes - works with whatever the T1101 generates.
+Adapted from the hallcoverfix Magisk module approach.
 """
 import os
 import select
@@ -21,12 +21,12 @@ EVENT_SIZE = struct.calcsize(EVENT_FMT)
 
 HALL_DEV = "/dev/input/event5"
 
-# State: display is currently ON or OFF
+# Track display state
 display_on = False
 
 
 def dpms_set(state):
-    """Set display state: True = ON, False = OFF."""
+    """Set display state explicitly."""
     global display_on
     display_on = state
     env = dict(os.environ)
@@ -37,7 +37,7 @@ def dpms_set(state):
     if sigs:
         env.setdefault("HYPRLAND_INSTANCE_SIGNATURE", sigs[-1])
     action = "enable" if state else "disable"
-    code = f'hl.dispatch(hl.dsp.dpms({{ action = "{action}" }}))'
+    code = 'hl.dispatch(hl.dsp.dpms({{ action = "' + action + '" }}))'
     subprocess.run(["hyprctl", "eval", code], env=env,
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
 
@@ -75,29 +75,20 @@ def find_hall_device():
 def main():
     global display_on
 
-    # Find hall device
     dev = find_hall_device()
     if not dev:
         print("hall_1 device not found, forcing display OFF")
         dpms_set(False)
-        # Wait and retry
-        time.sleep(3)
-        # Try once more
-        dev = find_hall_device()
-        if dev:
-            pass  # will use it below
-        else:
-            dpms_set(False)
-            return
+        return
 
     # Start with display OFF (cover closed assumption)
-    print(f"hall-cover: starting with display OFF at {dev}")
+    print(f"hall-cover: display OFF on startup at {dev}")
     dpms_set(False)
 
-    # Open the device and watch for events
+    # Open device and watch for key events to toggle
     try:
         fd = os.open(dev, os.O_RDONLY | os.O_NONBLOCK)
-        print(f"watching {dev} for hall events")
+        print(f"watching {dev} for hall key events")
 
         while True:
             if not select.select([fd], [], [], 1.0)[0]:
@@ -113,9 +104,9 @@ def main():
                 except struct.error:
                     continue
 
-                # Any key event from hall_1 toggles the display
+                # Any key press from hall_1 toggles display
                 if typ == EV_KEY and val == 1:
-                    print(f"hall key event: code={code:#x} -> toggling display")
+                    print(f"hall key -> toggling display")
                     dpms_toggle()
 
     except OSError:
@@ -126,6 +117,8 @@ def main():
             os.close(fd)
         except OSError:
             pass
+        # Ensure display is OFF when script exits
+        dpms_set(False)
 
 
 if __name__ == "__main__":
