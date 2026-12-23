@@ -1,8 +1,8 @@
 # T1101 boot chain and root filesystem
 
-**Status: build and hardware validation are in progress. Do not flash from this page.** Older versions described an Alldocube iPlay 50 mini Pro, GKI 5.10.149, and wrote `boot_a`/`userdata`; those instructions do not apply to the TECNO T1101/Morpheus port.
+**Status: validated on the TECNO T1101 (2026-12-22).** This page describes the boot chain used by the current install. For flashing and rollback, use [FLASHING.md](FLASHING.md) and [T1101-SAFETY.md](T1101-SAFETY.md). Older iPlay/GKI 5.10.149 notes do not apply here.
 
-## Intended boot chain
+## Boot chain
 
 1. The kernel's embedded stage0 starts at `/linuxinit`, mounts the early filesystems, and loads the stock T1101 vendor ramdisk's `modules.load` closure.
 2. Stage0 searches for shared `init_boot_b` and runs the stage1 raw newc cpio if present. The built-in init is the fallback.
@@ -10,7 +10,7 @@
 4. The rootfs runs Arch Linux ARM with Omarchy 4.6.1. `omarchy-hw.service` mounts Main's vendor EROFS/vendor_dlkm extents read-only, loads the audited T1101 module subsets, and attempts the MediaTek connectivity helpers.
 5. A first-boot systemd unit grows the ext4 filesystem to the userdata partition's full size.
 
-These steps are an implementation plan, not a claim that the T1101 has booted Linux. The only hardware evidence currently available is previously extracted stock firmware/module data and the recorded partition layout; this session has no connected tablet.
+The current install boots through this chain with `init_boot_b` left zeroed; stage0 falls back to the built-in full init when no stage1 is present. The original stock `boot.img` is the rollback source.
 
 ## Build
 
@@ -19,7 +19,7 @@ These steps are an implementation plan, not a claim that the T1101 has booted Li
 - Rootfs uses the verified Arch Linux ARM aarch64 bootstrap archive, official Omarchy stable packages pinned to 4.6.1, and an ext4 image with `orphan_file` and `metadata_csum_seed` disabled for GKI 5.10 compatibility.
 - The rootfs image is built at 16 GiB and expands online to the userdata partition at first boot.
 
-Neither workflow's artifact is ready for device use until it succeeds, the SHA-256 manifest is verified, and image metadata and contents are checked. No flashing or device-side deployment commands are provided here.
+New artifacts still need a successful workflow run, verified SHA-256 manifest, and checked image metadata before flashing. Deployment commands are in [FLASHING.md](FLASHING.md).
 
 ## Vendor partition handling
 
@@ -33,4 +33,4 @@ The remaining vendor_dlkm modules are intentionally **not** loaded: camera/ISP, 
 
 ## Recovery gate
 
-Run `boot/preflight-and-backup.sh` first, keep a second copy off-device, and verify live fastboot names/sizes/slot state. Only after that gate can a separate, reviewed flashing procedure be written. The original TECNO stock `boot.img` is the intended boot rollback source; Morpheus LK and all other shared partitions remain untouched.
+Run `boot/preflight-and-backup.sh` first, keep a second copy off-device, and verify live fastboot names/sizes/slot state. The reviewed procedure and rollback command are in [FLASHING.md](FLASHING.md). Morpheus LK and all other shared partitions remain untouched.

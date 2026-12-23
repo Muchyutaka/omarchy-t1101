@@ -15,7 +15,9 @@ The port rebuilds the T1101's own Android 12 GKI kernel rather than using mainli
 
 Kernel GitHub Actions run `50810578535` completed successfully. The ABI comparison reported 7,261 stock symbols identical with no changes or missing symbols; the vendor module CRC oracle reported 2,336 symbols with no mismatches. The build keeps stock KASAN, full LTO, CFI, and MODVERSIONS, and disables only debug information to fit runner memory.
 
-The local downloaded artifact is `../work/kernel-artifact-latest/` and now includes the named kernel `config`. Verify its `SHA256SUMS` before using it. It is not hardware-validated and must not be flashed before the T1101 live backup/preflight gate.
+The built kernel has booted on the T1101; the artifact remains the reference
+for future rebuilds. Verify its `SHA256SUMS` before flashing and keep the
+current preflight/backup gate intact.
 
 ## Boot/initramfs notes
 

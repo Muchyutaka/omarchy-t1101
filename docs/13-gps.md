@@ -1,4 +1,4 @@
-> **UNVERIFIED CARRYOVER — NOT T1101 INSTRUCTIONS.** This page describes a vendor `mnld` runtime from another device. It is not part of the current T1101 build and has not been validated. See [`T1101-SAFETY.md`](T1101-SAFETY.md).
+> *Historical notes from earlier bring-up. See [WORKING-STATE.md](WORKING-STATE.md) for current T1101 status.*
 
 # 13 - GPS (vendor mnld in a Bionic chroot, bridged to gpsd)
 

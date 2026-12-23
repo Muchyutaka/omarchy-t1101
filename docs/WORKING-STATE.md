@@ -1,70 +1,101 @@
 # T1101 Linux — current working state (2026-12-23)
 
-This is the known-good state after the first successful hardware boot. It is a
-snapshot, not a claim that everything is finished.
+Known-good state after hardware bring-up. This is a snapshot; see the open
+items at the end for what is still unverified.
 
 ## Flash state
 
-Main was selected in Morpheus (`fastboot oem rom list` → `1: Main, active`,
-slot `a`) before flashing. In that state the normal names are Main's and ROM 2
-is parked as `r2_*`.
+Main was selected in Morpheus (`fastboot oem rom list` showed `1: Main, active`,
+slot `a`) before flashing. With Main active, the normal partition names belong
+to Main and ROM 2 is parked as `r2_*`.
 
-Written to Main only:
-- `userdata` ← `rootfs.sparse.img` (16 GiB ext4 image, grew to 92 GB used / ~100 GB partition)
-- `boot_a` ← `boot-linux.img` (rebuilt GKI 5.10.237, built-in stage0)
+Written to Main:
 
-Also written: **shared `init_boot_b` (sdc57)** ← rescue cpio during debugging,
-then zeroed again. All other partitions, including every `m2_*` / `r2_*`
-partition, `super`, `vendor_boot`, `dtbo`, `vbmeta`, `metadata`, LK, preloader
-and shared firmware partitions, remain untouched. ROM 2 / HyperOS boots
-normally.
+- `userdata` — `rootfs.sparse.img` (16 GiB ext4 image, grown to fill the
+  ~100 GB partition)
+- `boot_a` — `boot-linux.img` (rebuilt GKI 5.10.237 with the stage0 initramfs)
 
-## What works
+`init_boot_b` was left zeroed. All other partitions, including every `m2_*` /
+`r2_*` partition, `super`, `vendor_boot`, `dtbo`, `vbmeta`, `metadata`, LK,
+preloader, and shared firmware partitions, remain untouched. ROM 2 / HyperOS
+still boots normally.
 
-| Item | State |
-|---|---|
-| Boot chain: kernel → stage0 → stage1 → systemd → Omarchy desktop | ✅ |
-| USB debug gadget: `172.16.42.1`, host side `172.16.42.2` | ✅ |
-| Display, backlight preset, power + volume buttons | ✅ |
-| USB mouse | ✅ after `no_hardware_cursors=true` (MediaTek cursor-plane corruption) and OTG re-plug |
-| Touch | ✅ after firmware fix (was dead: `chipone_ts_fw_01.bin` not found) |
-| Wi-Fi | ✅ `wlan0` connected to Sibejo5G, internet OK |
-| On-screen keyboard | ✅ squeekboard 1.43.1, auto-shows on text-field focus (`fcitx5` masked, US layout + a11y set by `start-osk.sh`); Super+K toggles manually |
-| Lock screen | ✅ PAM config created; password set for `hypr` |
-| Root SSH (key only) | ✅ |
-| Rootfs grew to fill userdata | ✅ |
-| 84 vendor modules loaded with no failures | ✅ |
-| Sound card detected (`mt6789-mt6366`, 3 PCM devices) | ✅ |
-| Bluetooth audio (soundcore R50i) | ✅ pairs and plays correct stereo L/R with no PipeWire filters |
-| Speaker output | ✅ works via HPL/HPR `LoudSPK Playback` + `Ext_Speaker_Amp Switch` (Transsion switches refuse writes on this build) |
-| Battery percentage | ✅ `fgd-kernel-mode` netlink handshake; in-kernel GM3.0 gauge active |
-| Battery icon / design capacity | ✅ patched `upowerd` 1.91.5 reads `charger/status=Full` to report `fully-charged` at termination, corrects 10× small `charge_full_design`, and uses fixed nominal 3.85 V as design voltage so size stays 30.8 Wh (was drifting 33–35 Wh with `voltage_now`); `omarchy-battery-status` skips the 0 Wh `tran-auto-test` supply; udev ignores bogus always-online `mtk-*` supplies so `OnBattery` and the shell icon follow the real charger |
-| Rotation | ✅ auto-rotate via `tablet-orientation` (sc7a20_acc / hf_manager); Super+R still flips manually |
-| Hall smart cover | ✅ `hall-cover.py` watches `hall_1` (`/dev/input/event5`, 24-byte `<QQHHI` evdev); `0xFD DOWN` (cover closed) → DPMS off, `0xFC DOWN` (cover open) → DPMS on. Physically verified both directions. |
-| 3-finger swipe | ✅ `three-finger-workspace.py` watches `mtk-tpd` (`/dev/input/event4`); 3-finger horizontal swipe left → previous workspace (`r-1`), right → next (`r+1`). Rotation-aware via `tablet-transform`. Physically verified both directions. |
-| OTG host | ✅ automatic: `otg-auto.service` watches extcon and switches to host on `USB-HOST=1`, back to device when unplugged. `Super+O` still toggles manually. Boots in device mode; USB debug link returns when no OTG adapter is connected. Re-plug the USB device after a switch. |
-| Suspend/resume, camera | ❌ not implemented / untested |
-| Battery helper | ✅ `fgd-kernel-mode` installed from CI helper artifact, unit enabled |
+## Hardware status
 
-## Fixes applied on the tablet (must be in future rootfs builds too)
+| Item | State | Notes |
+|---|---|---|
+| Boot chain | Works | GKI kernel, stage0, systemd, and the Omarchy desktop come up |
+| USB debug gadget | Works | Tablet `172.16.42.1`, host `172.16.42.2` |
+| Display | Works | 1920x1200 at 60 Hz, native rotation; backlight and buttons work |
+| Touch | Works | Requires the vendor firmware bind in `hw-up.sh` |
+| Wi-Fi | Works | `wlan0` connects and routes traffic |
+| Bluetooth | Works | Pairs and plays stereo to a soundcore R50i |
+| Internal speaker | Partial | Right channel only; left speaker is not enabled |
+| On-screen keyboard | Works | squeekboard 1.43.1 auto-shows on text fields; fcitx5 masked; Super+K toggles |
+| Lock screen | Works | PAM config created; desktop user has a password |
+| Root SSH | Works | Key-only access over USB gadget or Wi-Fi |
+| USB mouse | Works | Uses software cursor (`no_hardware_cursors=true`) to avoid a MediaTek cursor-plane bug |
+| OTG host | Works | `otg-auto.service` switches to host on `USB-HOST=1` and back to device when unplugged; Super+O toggles manually |
+| Auto-rotation | Works | `tablet-orientation` reads `sc7a20_acc` through `hf_manager`; Super+R flips manually |
+| Hall smart cover | Works | `hall-cover.py` reads `hall_1` (`/dev/input/event5`, 24-byte `<QQHHI` evdev); `0xFD DOWN` turns the screen off, `0xFC DOWN` turns it on |
+| Three-finger swipe | Works | `three-finger-workspace.py` reads `mtk-tpd` (`/dev/input/event4`); swipe left/right switches workspace with rotation-aware direction |
+| Battery reporting | Works | `fgd-kernel-mode` enables the in-kernel GM3.0 gauge; percentage/energy/rate reported |
+| Battery icon and capacity | Works | Patched `upowerd` 1.91.5 reports `fully-charged` when the charger terminates, uses nominal 3.85 V as design voltage (8 Ah × 3.85 V = 30.8 Wh), and `omarchy-battery-status` skips the 0 Wh `tran-auto-test` supply |
+| GPU compositor | Works | Hyprland uses Zink + PanVK on Mali-G57 MC2; blur and animations enabled |
+| Chromium GPU | Works | Chrome GPU process runs on the `panvk-apps` ICD with ANGLE/GLES-EGL and GPU rasterization |
+| Vendor modules | Works | 84 modules load without failures |
+| Rootfs grow | Works | First boot expands ext4 to the full `userdata` partition |
 
-- `/vendor/firmware` bind-mounted read-only at `/lib/firmware/updates` inside
-  `hw-up.sh`, so kernel `request_firmware()` finds touch and amp firmware.
-  The kernel ignores `firmware_class.path` for direct loads on this device.
-- Wi-Fi bring-up runs once; Bluetooth only runs after Wi-Fi succeeds. A second
-  WMT `SOC_HW_INIT` panics the kernel in `wmt_drv`'s devapc callback.
-- `omarchy-hw.service` no longer orders after `local-fs.target` (ordering cycle
-  with zram swap).
-- Omarchy lock-screen PAM config created by `omarchy-apply-lock`.
-- T1101 audio UCM (this repo's `rootfs/audio/`) installed in
-  `/usr/share/alsa/ucm2/MediaTek/mt6789-mt6366/`; PipeWire shows
-  `Built-in Audio Tablet speakers`.
+Not available or unverified:
 
-All fixes are committed to `master` (commits `cac6912`, `1e51148`, `0edb75e`,
-`970f9af`, `2814086`, and later). The rootfs image flashed today is from an
-earlier build, so missing fixes were installed live over SSH.
+- Left internal speaker channel.
+- Suspend/resume and camera.
+- 90 Hz display mode (causes DSI reset/blank loop; 60 Hz is stable).
+- On-screen boot logs (enabling `CONFIG_FB` / framebuffer console changed 46
+  DRM/backlight symbol CRCs and broke the vendor ABI; reverted).
+- Hardware video decode in Chromium.
+- Battery health/current accuracy beyond the kernel GM3.0 estimate (NVRAM
+  calibration daemon is absent, so the gauge runs in fallback mode).
 
-## Rollback if needed
+## Fixes baked into the rootfs build
+
+These are applied by `rootfs/configure-rootfs.sh` and should be present in
+fresh images:
+
+- `/vendor/firmware` bind-mounted read-only at `/lib/firmware/updates` in
+  `hw-up.sh`, so `request_firmware()` finds touch and amplifier firmware.
+- Wi-Fi bring-up runs once; Bluetooth runs only after Wi-Fi succeeds. A second
+  WMT `SOC_HW_INIT` panics the kernel in `wmt_drv`.
+- `omarchy-hw.service` no longer orders after `local-fs.target`.
+- Lock-screen PAM config (`omarchy-apply-lock`).
+- `fgd-kernel-mode` binary and service enabled.
+- Patched `upowerd` 1.91.5 (`rootfs/prebuilt/upowerd-patched`, SHA-256 checked)
+  built from `rootfs/upower/upower-t1101.patch`.
+- `rootfs/overlay/etc/udev/rules.d/99-t1101-upower.rules`.
+- `omarchy-battery-status` skip for `battery_tran_auto_test`.
+- T1101 ALSA UCM and WirePlumber configs from `rootfs/audio/`.
+- `monitors.lua` (60 Hz, scale 1.5, tablet rotation), Chrome GPU flags, and
+  prebuilt open-source GPU payload.
+- `tablet-orientation`, `hall-cover.py`, `three-finger-workspace.py`, and
+  `start-osk.sh`.
+- Default desktop/sudo password `admin` for fresh images; change it after
+  first login.
+
+## GPU stack
+
+The compositor uses a private PanVK build (`panvk-fourfect`) plus a
+`glFlush -> glFinish` shim in `compositor.env`. A signalled-export fence patch
+is applied to PanVK/kbase; no `eglDupNativeFenceFDANDROID` errors remain in the
+Hyprland log. Chrome uses a separate `panvk-apps` ICD and GPU launcher.
+
+Rollback: `/opt/omarchy-tablet/gpu/gpu-off.sh` removes the active GPU profile
+and reboots. The previous driver/config backup is in
+`/opt/omarchy-tablet/backups/gpu-aquamarine-20261222-162146/`.
+
+Do not re-add `PANVK_KBASE_DRI3=1`; it causes the DSI blank-panel loop. Keep
+the panel at 60 Hz.
+
+## Rollback to Android
 
 With Main active in fastboot:
 
@@ -72,11 +103,14 @@ With Main active in fastboot:
 fastboot flash boot_a /home/yutaka/t1101linux/work/preflight-main/m2_boot.img
 ```
 
-That `m2_boot.img` is Main's live boot captured while ROM 2 was active (it is
-Main's, not ROM 2's — `m` = Main). Restore Android data with TECNO recovery's
-factory reset on Main; never wipe from ROM 2.
+`m2_boot.img` is Main's original boot image captured while ROM 2 was active
+(`m` means Main). Restoring Android's `userdata` requires a factory reset from
+TECNO recovery with Main active. Never wipe from ROM 2.
 
-## Open work
+## Open items
 
-3. Verify first boot of a fresh rootfs with all fixes built in (especially
-   `fgd-kernel-mode`, GPU payload, hall cover and 3-finger swipe).
+- Verify first boot of a fresh rootfs image with all fixes built in.
+- Suspend/resume testing.
+- Camera support.
+- Left internal speaker channel.
+- Hardware video decode path.

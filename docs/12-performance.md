@@ -1,4 +1,4 @@
-> **UNVERIFIED CARRYOVER — NOT T1101 INSTRUCTIONS.** These measurements and tuning files were made for another device and are not validated for TECNO T1101. See [`T1101-SAFETY.md`](T1101-SAFETY.md).
+> *Historical notes from earlier bring-up. See [WORKING-STATE.md](WORKING-STATE.md) for current T1101 status.*
 
 # 12 - Performance and responsiveness
 

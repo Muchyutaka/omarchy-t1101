@@ -1,4 +1,4 @@
-> **UNVERIFIED CARRYOVER — NOT T1101 INSTRUCTIONS.** These charger, battery, and sleep measurements are from another device and are not validated for TECNO T1101. See [`T1101-SAFETY.md`](T1101-SAFETY.md).
+> *Historical notes from earlier bring-up. See [WORKING-STATE.md](WORKING-STATE.md) for current T1101 status.*
 
 # 11 - Power, charging and battery
 

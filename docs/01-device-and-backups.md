@@ -1,38 +1,46 @@
-# T1101 device facts and required backups
+# T1101 device facts and backups
 
-This page is for the TECNO MegaPad 11, model T1101 (MT6789/MT8781), using Morpheus multiboot. It replaces the unrelated Alldocube/iPlay notes that were present in the initial scaffold.
+The TECNO MegaPad 11 (T1101, MediaTek MT6789/MT8781) runs Morpheus multiboot.
 
-## Current evidence
+## Facts
 
-- Stock Android identifies the device as T1101 / MegaPad 11; platform is MediaTek MT6789/MT8781.
 - Stock Android kernel: Android 12 GKI 5.10.237, build 14119954.
-- Stock `boot.img`, `vendor_boot.img`, `vendor_dlkm`, `dtbo.img`, vendor EROFS and modules were collected previously under the local, ignored `work/t1101/` directory. They are proprietary and must not be committed or published.
-- Morpheus LK image supplied for the project is `../lk-t1101-2.1-gptfix.img`; do not overwrite or flash it as part of this port.
-- Morpheus naming: the active ROM owns the normal names. With ROM 2 active, Main is `m2_*`; with Main active, ROM 2 is `r2_*`. Run preflight and flash only with Main active.
+- Stock `boot.img`, `vendor_boot.img`, `vendor_dlkm`, `dtbo.img`, vendor EROFS
+  and modules are in the local, ignored `work/t1101/` directory. They are
+  proprietary and must not be committed or published.
+- Morpheus LK is `../lk-t1101-2.1-gptfix.img`; do not overwrite or flash it as
+  part of this port.
+- Morpheus naming: the active ROM owns the normal names. With Main active,
+  ROM 2 is `r2_*`; with ROM 2 active, Main is `m2_*`. Flash only with Main
+  active.
 
-## Mandatory live backup
+## Backup
 
-No device is currently connected, and no live Morpheus backup/preflight has been completed in this session. Before any future write:
+A read-only preflight with Main active is kept in `../work/preflight-main/`.
+`m2_boot.img` there is Main's original boot image and the rollback source.
+
+Before any future write, run a fresh preflight:
 
 ```sh
-boot/preflight-and-backup.sh
+boot/preflight-and-backup.sh        # ADB from host
+boot/preflight-and-backup.sh --local  # rooted Termux
 ```
 
-This uses ADB and root on the Android device, reads partition metadata and hashes, saves small critical partition images and large-partition head/tail samples, and mirrors the result to `/sdcard/Download/`. To run directly from rooted Termux:
+Copy the output off-device and check `state.txt`, `preflight.log`,
+`SHA256SUMS`, active slot, byte sizes, and that Main owns the normal names. If
+the script reports missing names, failed reads, a mismatched model, or an
+unexpected size, stop and investigate.
 
-```sh
-boot/preflight-and-backup.sh --local
-```
+The preflight does not copy Main's full `userdata` (~125 GiB) or either
+`super`; it records head/tail, filesystem metadata, and full hashes. Back up
+anything needed from Main's `userdata` separately before replacing it.
 
-Move the backup directory off the tablet before proceeding. Check `state.txt`, `preflight.log`, `SHA256SUMS`, active slot, all byte sizes, and that Main owns the normal names. If the script reports missing names, failed reads, mismatched model, or any unexpected size, stop and investigate. Do not use the script's output as authorization to flash by itself.
+## Never do
 
-**Important:** this preflight intentionally does not copy Main's full `userdata` (about 125 GiB) or either `super`. It records head/tail, filesystem metadata, and full hashes of both ROMs' `super`. Before replacing Main's `userdata`, back up everything you need from it off-device. A successful preflight alone is not that backup.
+- Use iPlay/T811M partition maps, kernel 5.10.149, or archived
+  `boot_a`/`userdata` recipes.
+- Flash any prefixed (`m2_*`, `r2_*`) partition or any `super` partition.
+- Flash the supplied LK image, `vendor_boot`, `dtbo`, `vbmeta`, preloader,
+  modem, TEE, NVRAM/NVDATA, persist, logo, misc, or another shared partition.
 
-## Do not assume
-
-- Do not use iPlay/T811M model details, partition maps, kernel version 5.10.149, or any `boot_a`/`userdata` fastboot recipe from archived notes.
-- Never flash any prefixed (`m2_*`, `r2_*`) partition.
-- Do not flash the supplied LK image, any `vendor_boot`, `dtbo`, `vbmeta`, `super`, preloader, modem, TEE, NVRAM/NVDATA, persist, logo, misc, or other shared partition.
-- Do not flash anything until the complete preflight and backup are reviewed and the boot/rootfs artifacts have passed validation.
-
-See [`T1101-SAFETY.md`](T1101-SAFETY.md) for the exact planned write scope and recovery gate.
+See [T1101-SAFETY.md](T1101-SAFETY.md) and [FLASHING.md](FLASHING.md).

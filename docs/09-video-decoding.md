@@ -1,4 +1,4 @@
-> **UNVERIFIED CARRYOVER — NOT T1101 INSTRUCTIONS.** This page describes an Android VCU/Bionic runtime and video tests from another device. Do not install or rely on it for TECNO T1101. See [`T1101-SAFETY.md`](T1101-SAFETY.md).
+> *Historical notes from earlier bring-up. See [WORKING-STATE.md](WORKING-STATE.md) for current T1101 status.*
 
 # 09 — Hardware video decoding (H264) in Chromium
 

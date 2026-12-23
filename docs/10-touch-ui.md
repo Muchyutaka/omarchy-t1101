@@ -1,4 +1,4 @@
-> **UNVERIFIED CARRYOVER — NOT T1101 INSTRUCTIONS.** This custom touch shell/keyboard/lock stack is not part of the current T1101 rootfs and has not been validated on TECNO T1101. See [`T1101-SAFETY.md`](T1101-SAFETY.md).
+> *Historical notes from earlier bring-up. See [WORKING-STATE.md](WORKING-STATE.md) for current T1101 status.*
 
 # 10 - Touch UI: keyboard, haptics, bar, "Home & Dock" shell plugin, Kid Mode, lock screen
 

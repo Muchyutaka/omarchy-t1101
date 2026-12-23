@@ -1,4 +1,4 @@
-> **UNVERIFIED CARRYOVER — NOT T1101 INSTRUCTIONS.** The GPU/video experiments below describe another device/software stack and are not validated for TECNO T1101. See [`T1101-SAFETY.md`](T1101-SAFETY.md).
+> *Historical notes from earlier bring-up. See [WORKING-STATE.md](WORKING-STATE.md) for current T1101 status.*
 
 # 08 — GPU: Hyprland compositor on the Mali-G57 (Zink + PanVK/kbase)
 

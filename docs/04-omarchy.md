@@ -1,6 +1,6 @@
 # Omarchy 4.6.1 on T1101
 
-The planned desktop is the official aarch64 Omarchy 4.6.1 package set installed onto Arch Linux ARM. No Omarchy ISO, Limine bootloader, or replacement kernel is used; Android's boot chain and the stock GKI/vendor-module stack remain responsible for boot and device hardware.
+The desktop is the official aarch64 Omarchy 4.6.1 package set installed onto Arch Linux ARM. No Omarchy ISO, Limine bootloader, or replacement kernel is used; Android's boot chain and the stock GKI/vendor-module stack remain responsible for boot and device hardware.
 
 ## Rootfs workflow behavior
 
@@ -11,8 +11,8 @@ The T1101 image does not blindly run `omarchy-apply-system`: that upstream insta
 ## Account and access notes
 
 - Desktop user is `hypr` (UID 1001), seeded from Omarchy's packaged `/etc/skel` and finalized with `omarchy-provision-user --first-install` in its image-build context.
-- It autologins for initial setup. No account password is baked into the image; idle lock/saver are disabled until the owner sets a password and opts in.
-- The image contains a single public key for root SSH access over the USB gadget. The private key is generated locally and must remain private. SSH server host keys and the pacman master keyring are generated uniquely on first boot; the SSH helper uses trust-on-first-use rather than a shared host key.
-- `hypr` is in the wheel group but has no password at image build time. Autologin is enabled and idle lock/saver are disabled until the owner sets a password. Sudo requires that password and is intentionally unavailable until then; set it over the private USB SSH link before enabling the lock screen or exposing the tablet to another network.
+- Fresh images set the desktop/sudo password to `admin`. Change it after first login before enabling the lock screen or exposing the tablet to another network. `root` and `alarm` are locked; use `sudo -i` from `hypr`.
+- Autologin is enabled for initial setup. Idle lock and screensaver are disabled by default until the owner opts in.
+- The image contains a single public key for root SSH access. The private key stays local. SSH server host keys and the pacman master keyring are generated uniquely on first boot, and the SSH helper uses trust-on-first-use rather than a shared host key.
 
-These are build-time choices, not hardware-validated behavior. See `README.md` and `docs/T1101-SAFETY.md` for current status and boundaries.
+See `README.md` and `docs/WORKING-STATE.md` for the current hardware status.
