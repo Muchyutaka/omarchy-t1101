@@ -1,12 +1,13 @@
 #!/usr/bin/python
 """
-TECNO T1101 hall smart-cover watcher - v2 (codes from live device).
+TECNO T1101 hall smart-cover watcher - v3 (fixed val handling).
 
 Watches /dev/input/event5 (hall_1) for cover open/close events.
-- code=0xFC, val=1 → cover closed → screen OFF
-- code=0xFD, val=1 → cover open → screen ON
+- code=0xFC → cover closed events (val=0 or val=1) → screen OFF
+- code=0xFD → cover open events (val=0 or val=1) → screen ON
 
-These codes match the Android hallcoverfix Magisk module.
+Fixed to handle both val=0 (key release) and val=1 (key press),
+matching the actual live event data from the T1101 device.
 """
 import os
 import select
@@ -25,7 +26,6 @@ COVER_CLOSED = 0xFC
 COVER_OPEN = 0xFD
 
 # State tracking
-last_event_time = 0
 stable_state = "closed"  # start assuming cover closed
 last_stable_time = 0
 debounce_ms = 200  # require events to be stable for this long
@@ -73,8 +73,19 @@ def find_hall_device():
     return None
 
 
+def should_act(code, val):
+    """Check if this event should trigger cover state change."""
+    # Act on cover closed (0xFC) or cover open (0xFD) codes,
+    # regardless of val (0=release, 1=press)
+    if code == COVER_CLOSED:
+        return True  # any val for cover closed
+    if code == COVER_OPEN:
+        return True  # any val for cover open
+    return False
+
+
 def main():
-    global last_event_time, stable_state, last_stable_time
+    global stable_state, last_stable_time
 
     dev = find_hall_device()
     if not dev:
@@ -117,15 +128,19 @@ def main():
                 except struct.error:
                     continue
 
-                if typ != EV_KEY or val != 1:
+                if typ != EV_KEY:
+                    continue
+
+                # Check if this is a cover event (0xFC or 0xFD),
+                # regardless of val (0=release, 1=press)
+                if not should_act(code, val):
                     continue
 
                 now = time.monotonic()
 
                 if code == COVER_CLOSED:
                     stable_state = "closed"
-                    last_event_time = now
-                    # Debounce: only act after stable for debounce_ms
+                    # Debounce: only act after stable period
                     if now - last_stable_time > debounce_ms / 1000:
                         print(f"cover closed (0xFC) → display OFF")
                         dpms_off()
@@ -133,7 +148,6 @@ def main():
 
                 elif code == COVER_OPEN:
                     stable_state = "open"
-                    last_event_time = now
                     if now - last_stable_time > debounce_ms / 1000:
                         print(f"cover open (0xFD) → display ON")
                         dpms_on()
