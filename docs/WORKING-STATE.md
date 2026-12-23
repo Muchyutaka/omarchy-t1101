@@ -39,7 +39,7 @@ normally.
 | Bluetooth audio (soundcore R50i) | ✅ pairs and plays correct stereo L/R with no PipeWire filters |
 | Speaker output | ✅ works via HPL/HPR `LoudSPK Playback` + `Ext_Speaker_Amp Switch` (Transsion switches refuse writes on this build) |
 | Battery percentage | ✅ 52% after `fgd-kernel-mode` netlink handshake; in-kernel GM3.0 gauge active |
-| Rotation | ⚠️ manual via Super+R (portrait ↔ landscape transform 3); sensor auto is unreliable on T1101 |
+| Rotation | ✅ auto-rotate via `tablet-orientation` (sc7a20_acc / hf_manager); Super+R still flips manually |
 | OTG host | ✅ automatic: `otg-auto.service` watches extcon and switches to host on `USB-HOST=1`, back to device when unplugged. `Super+O` still toggles manually. Boots in device mode; USB debug link returns when no OTG adapter is connected. Re-plug the USB device after a switch. |
 | Suspend/resume, camera | ❌ not implemented / untested |
 | Battery helper | ✅ `fgd-kernel-mode` installed from CI helper artifact, unit enabled |

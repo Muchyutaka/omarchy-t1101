@@ -284,6 +284,10 @@ if [ -f "$A" ] && ! grep -q squeekboard "$A"; then
   printf '%s\n' 'o.launch_on_start("/opt/omarchy-tablet/start-osk.sh")' >>"$A"
 fi
 
+# Auto-rotate is on by default (toggle with /opt/omarchy-tablet/tablet-orientation auto).
+install -d -o hypr -g hypr "$ROOT/home/hypr/.local/state/omarchy"
+install -m 0644 -o hypr -g hypr /dev/null "$ROOT/home/hypr/.local/state/omarchy/tablet-autorotate"
+
 # Super+O toggles USB OTG host mode. Boot stays in device mode so the
 # 172.16.42.1 debug link is available; re-plug the USB device after toggling.
 F="$ROOT/home/hypr/.config/hypr/bindings.conf"
