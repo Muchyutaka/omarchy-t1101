@@ -157,6 +157,30 @@ Device (after reboot into Omarchy):
 - Diagnostic config restored: `looknfeel.lua` red background removed (backup
   `/opt/omarchy-tablet/backups/gpu-aquamarine-20261222-162146/looknfeel.lua.before-red`).
 
+## 2026-12-23 — full hardware acceleration (shell + apps)
+
+- fastfetch's `GPU:` line showed `llvmpipe` because terminals inherited the
+  app profile (llvmpipe), while only Hyprland was on Zink/Mali.
+- Built `/opt/omarchy-tablet/gpu/zink-kopper-hw.so` from
+  `graphics/shim/zink-kopper-hw.c` (hides `LIBGL_ALWAYS_SOFTWARE` from
+  `libgallium`, so Mesa EGL picks Zink's kopper Vulkan swapchain on Mali
+  instead of black wl_shm copies).
+- `gpu-app-env` sets `LIBGL_ALWAYS_SOFTWARE=1`,
+  `MESA_LOADER_DRIVER_OVERRIDE=zink`, `GALLIUM_DRIVER=zink`,
+  `PANVK_KBASE_DRI3=1`, `panvk-fourfect` ICD and
+  `LD_PRELOAD=zink-kopper-hw.so:drm-no-cursor.so`.
+- Tested Quickshell under `gpu-app-env`: renders perfectly, maps
+  `panvk-fourfect` + `zink-kopper-hw.so`, no llvmpipe.
+- Made it persistent: `app-env` delegates to `gpu-app-env` when the marker is
+  enabled; `autostart.lua` clears compositor-only vars from the user manager,
+  then imports the GPU app env so terminals/dock launches inherit it.
+- Verified after reboot: `fastfetch -s gpu` → **Mali-G57 MC2**, Quickshell on
+  panvk + kopper, full desktop renders (screenshot `work/full-gpu2.png`).
+- Chrome GPU process kept on llvmpipe via `--gpu-launcher` =
+  `/opt/omarchy-tablet/gpu/browser/software-gpu-launcher` until the
+  `panvk-apps` signalled-export fence patch is built (doc 08).
+- Baked into rootfs: commit `3c83d1e`.
+
 ## Backups made
 
 - `/opt/omarchy-tablet/backups/gpu-aquamarine-20261222-162146/`: original
