@@ -25,14 +25,14 @@ chroot_target /usr/bin/groupadd --force seat
 chroot_target /usr/bin/groupadd --force wheel
 chroot_target /usr/bin/useradd --create-home --uid 1001 --user-group \
   --groups wheel,video,render,input,audio,seat --shell /usr/bin/bash hypr
-chroot_target /usr/bin/passwd --lock hypr >/dev/null
+# Default desktop/sudo password for fresh images; change it after first login.
+printf 'hypr:admin\n' | chroot_target /usr/bin/chpasswd
 # useradd copies /etc/skel; assert the brand-new home belongs to hypr before it
 # is used as HOME below.
 chown -R 1001:1001 "$ROOT/home/hypr"
 
-# No desktop password is baked into the image. The account autologins for
-# first setup, but sudo and the lock screen remain unavailable until the owner
-# sets a password over the private USB SSH link.
+# The desktop account autologins, but has a password so sudo and the lock
+# screen work out of the box. root and alarm stay locked; use sudo -i.
 install -d -m 0755 "$ROOT/etc/ssh/sshd_config.d"
 install -d -m 0700 "$ROOT/root/.ssh"
 install -m 0600 "$REPO/rootfs/authorized_keys/omarchy-tablet.pub" "$ROOT/root/.ssh/authorized_keys"
@@ -202,8 +202,9 @@ restore_hwvm_detector
 trap - EXIT
 
 # This first boot is headless with respect to user authentication: no account
-# password is baked into the image, so turn off idle lock/saver until the owner
-# sets a password and opts in. Do not edit the package-owned Omarchy defaults.
+# idle lock/saver stay off by default until the owner opts in (the desktop
+# password is "admin" by default, so change it before enabling lock). Do not
+# edit the package-owned Omarchy defaults.
 chroot_target /usr/bin/python3 - <<'PY'
 import json
 from pathlib import Path

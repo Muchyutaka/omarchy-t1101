@@ -99,9 +99,10 @@ else
   for u in root alarm hypr; do check "user $u present" 1; done
 fi
 if cat_file etc/shadow "$WORK/shadow"; then
-  for u in root alarm hypr; do grep_check "user $u password locked" "^$u:!" "$WORK/shadow"; done
+  for u in root alarm; do grep_check "user $u password locked" "^$u:!" "$WORK/shadow"; done
+  grep_check "user hypr has a password" '^hypr:\$' "$WORK/shadow"
 else
-  for u in root alarm hypr; do check "user $u password locked" 1; done
+  for u in root alarm hypr; do check "user $u password check" 1; done
 fi
 if cat_file root/.ssh/authorized_keys "$WORK/authorized_keys"; then
   grep_check "root authorized key present" 'ssh-ed25519 ' "$WORK/authorized_keys"
