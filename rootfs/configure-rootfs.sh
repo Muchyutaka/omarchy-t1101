@@ -319,6 +319,14 @@ if [ -f "$A" ] && ! grep -q hall-cover "$A"; then
   printf '%s\n' 'o.launch_on_start("/opt/omarchy-tablet/hall-cover.py")' >>"$A"
 fi
 
+# Three-finger horizontal swipe switches workspaces (left = previous, right = next).
+# Watches mtk-tpd evdev directly since Hyprland's hl.gesture is touchpad-only.
+install -m 0755 "$REPO/rootfs/onboard/three-finger-workspace.py" \
+  "$ROOT/opt/omarchy-tablet/three-finger-workspace.py"
+if [ -f "$A" ] && ! grep -q three-finger-workspace "$A"; then
+  printf '%s\n' 'o.launch_on_start("/opt/omarchy-tablet/three-finger-workspace.py")' >>"$A"
+fi
+
 # Auto-rotate is on by default (toggle with /opt/omarchy-tablet/tablet-orientation auto).
 install -d -o hypr -g hypr "$ROOT/home/hypr/.local/state/omarchy"
 install -m 0644 -o hypr -g hypr /dev/null "$ROOT/home/hypr/.local/state/omarchy/tablet-autorotate"
