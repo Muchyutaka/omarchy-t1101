@@ -181,6 +181,23 @@ Device (after reboot into Omarchy):
   `panvk-apps` signalled-export fence patch is built (doc 08).
 - Baked into rootfs: commit `3c83d1e`.
 
+## 2026-12-23 — graphical corruption during motion: fence root cause
+
+- Symptom: idle desktop renders fine; moving windows, scrolling and animations
+  show split/displaced/partly updated image regions.
+- Hyprland log shows continuous
+  `[EGL] Command eglDupNativeFenceFDANDROID errored out with EGL_BAD_PARAMETER
+  (0x12300)` — exactly the PanVK kbase signalled-fence bug documented in
+  `docs/08-gpu.md`: when GPU work has already finished, PanVK's CPU sync-fd
+  export returns `-1` (spec-legal), which Mesa EGL treats as failure. Without
+  a valid native fence, frames are presented before GPU work completes →
+  partial/corrupt frames during motion.
+- Fix: `graphics/panvk/patches/panvk-kbase-signalled-export.patch` applied to
+  `/home/hypr/src/panvk-kbase` (applies cleanly), incremental rebuild of
+  `panvk-fourfect`, backup of old `libvulkan_panfrost.so` in
+  `/opt/omarchy-tablet/backups/gpu-aquamarine-20261222-162146/`, install and
+  reboot. To be verified after rebuild.
+
 ## Backups made
 
 - `/opt/omarchy-tablet/backups/gpu-aquamarine-20261222-162146/`: original
