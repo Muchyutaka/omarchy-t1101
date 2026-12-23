@@ -218,6 +218,16 @@ PY
 install -m 0644 -o hypr -g hypr "$REPO/omarchy/staged/monitors.lua" \
   "$ROOT/home/hypr/.config/hypr/monitors.lua"
 
+# Patched upowerd: corrects the stuck charging icon when the charger terminates
+# (battery status stays Charging with current_now=0) and the 10x-small design
+# capacity. Built from pinned UPower 1.91.5 + rootfs/upower/upower-t1101.patch.
+UPower_SHA=d0de9c26b80144ca6602719f846aeead4ead0bd75d45028827492ce9b0cb51fb
+[[ $(sha256sum "$REPO/rootfs/prebuilt/upowerd-patched" | awk '{print $1}') == "$UPower_SHA" ]] || {
+  echo "Patched upowerd checksum mismatch" >&2
+  exit 1
+}
+install -m 0755 "$REPO/rootfs/prebuilt/upowerd-patched" "$ROOT/usr/lib/upowerd"
+
 # T1101 ALSA UCM + WirePlumber profile (right-speaker route, S16LE capture).
 install -d "$ROOT/usr/share/alsa/ucm2/MediaTek" \
   "$ROOT/usr/share/alsa/ucm2/conf.d/mt6789-mt6366" "$ROOT/etc/alsa/conf.d"
