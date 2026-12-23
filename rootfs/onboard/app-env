@@ -1,0 +1,14 @@
+#!/bin/sh
+# Application graphics profile. With the GPU marker enabled, apps and the
+# shell render on Zink/PanVK via the kopper Vulkan swapchain. Otherwise apps
+# stay on llvmpipe.
+if [ -e /opt/omarchy-tablet/gpu/enabled ]; then
+  exec /opt/omarchy-tablet/gpu/gpu-app-env "$@"
+fi
+unset VK_DRIVER_FILES VK_ICD_FILENAMES PAN_I_WANT_A_BROKEN_VULKAN_DRIVER
+unset PANVK_KBASE_USER_CACHE_SYNC AQ_TABLET_ZINK_PRIMARY TABLET_FINISH_SOFTWARE_FRAMES
+unset MESA_LOADER_DRIVER_OVERRIDE PANVK_KBASE_DRI3
+export GALLIUM_DRIVER=llvmpipe LIBGL_ALWAYS_SOFTWARE=1 GBM_ALWAYS_SOFTWARE=1
+export LD_PRELOAD=/opt/omarchy-tablet/gpu/drm-no-cursor.so
+export UWSM_APP_UNIT_TYPE=service
+exec "$@"

@@ -1,12 +1,16 @@
 #!/bin/sh
-# Clean graphics environment for applications and the Omarchy shell: the
-# compositor renders on Zink/PanVK, apps stay on llvmpipe to avoid black
-# Qt/GTK Wayland windows on this display-only DRM device.
-unset VK_DRIVER_FILES VK_ICD_FILENAMES PAN_I_WANT_A_BROKEN_VULKAN_DRIVER
-unset PANVK_KBASE_USER_CACHE_SYNC AQ_TABLET_ZINK_PRIMARY TABLET_FINISH_SOFTWARE_FRAMES
+# GPU application profile: Zink over PanVK with kopper swapchain.
+# zink-kopper-hw.so hides LIBGL_ALWAYS_SOFTWARE from libgallium so Mesa EGL
+# uses Zink Vulkan swapchain on the Mali GPU instead of black wl_shm copies.
 unset MESA_GLES_VERSION_OVERRIDE MESA_GL_VERSION_OVERRIDE MESA_EXTENSION_OVERRIDE
-unset MESA_LOADER_DRIVER_OVERRIDE PANVK_KBASE_DRI3
-export GALLIUM_DRIVER=llvmpipe LIBGL_ALWAYS_SOFTWARE=1 GBM_ALWAYS_SOFTWARE=1
-export LD_PRELOAD=/opt/omarchy-tablet/gpu/drm-no-cursor.so
+export LIBGL_ALWAYS_SOFTWARE=1
+export MESA_LOADER_DRIVER_OVERRIDE=zink
+export GALLIUM_DRIVER=zink
+export GBM_ALWAYS_SOFTWARE=1
+export VK_DRIVER_FILES=/opt/omarchy-tablet/gpu/panvk-fourfect/share/vulkan/icd.d/panfrost_icd.aarch64.json
+export PAN_I_WANT_A_BROKEN_VULKAN_DRIVER=1
+export PANVK_KBASE_USER_CACHE_SYNC=0
+export PANVK_KBASE_DRI3=1
+export LD_PRELOAD=/opt/omarchy-tablet/gpu/zink-kopper-hw.so:/opt/omarchy-tablet/gpu/drm-no-cursor.so
 export UWSM_APP_UNIT_TYPE=service
 exec "$@"

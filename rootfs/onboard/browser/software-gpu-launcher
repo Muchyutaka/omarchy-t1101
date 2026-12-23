@@ -1,0 +1,8 @@
+#!/bin/sh
+# Chrome GPU process stays on llvmpipe until the panvk-apps fence patch is
+# built; the desktop compositor and shell run on Zink/PanVK.
+unset VK_DRIVER_FILES VK_ICD_FILENAMES PAN_I_WANT_A_BROKEN_VULKAN_DRIVER
+unset PANVK_KBASE_USER_CACHE_SYNC PANVK_KBASE_DRI3 MESA_LOADER_DRIVER_OVERRIDE
+export GALLIUM_DRIVER=llvmpipe LIBGL_ALWAYS_SOFTWARE=1 GBM_ALWAYS_SOFTWARE=1
+export LD_PRELOAD=/opt/omarchy-tablet/gpu/drm-no-cursor.so
+exec "$@"
