@@ -22,3 +22,7 @@ rootfs boots with full hardware acceleration without a 15-minute rebuild:
 
 No proprietary vendor modules, firmware, or Android partitions are included.
 SHA-256 is verified by `rootfs/configure-rootfs.sh` before extraction.
+
+Note: `.gitignore` ignores `*.tar.gz`; after replacing the tarball, stage it with
+`git add -f rootfs/prebuilt/omarchy-tablet-gpu.tar.gz` and update
+`EXPECTED_GPU_SHA` in `rootfs/configure-rootfs.sh`.
