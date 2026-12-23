@@ -198,6 +198,27 @@ Device (after reboot into Omarchy):
   `/opt/omarchy-tablet/backups/gpu-aquamarine-20261222-162146/`, install and
   reboot. To be verified after rebuild.
 
+## 2026-12-23 — motion corruption fixed (two causes)
+
+User confirmed scrolling in terminal and YouTube still showed split/displaced
+regions after the fence patch. Second root cause: Hyprland 0.57 on the
+display-only mediatek node misclassifies the Zink software-EGL path and calls
+`glFlush` instead of `glFinish`, so partly rasterised frames reach the panel
+(doc 08's known issue).
+
+Fix: minimal `rootfs/onboard/gl-finish.c` (`LD_PRELOAD` for Hyprland only,
+`TABLET_FINISH_SOFTWARE_FRAMES=1`) that turns `glFlush` into the real
+`glFinish` for process `Hyprland`. No Aquamarine symbol hooks (0.16 is built
+with `-Bsymbolic-functions`). Added to `/opt/omarchy-tablet/gpu/compositor.env`
+alongside `drm-no-cursor.so`, compiled to `/opt/omarchy-tablet/gpu/gl-finish.so`.
+Backed up previous `compositor.env` in
+`/opt/omarchy-tablet/backups/gpu-aquamarine-20261222-162146/compositor.env.before-gl-finish`.
+
+User confirmed: **no screen artifacts in terminal or YouTube**. Verified
+`gl-finish.so` + `panvk-fourfect` mapped in Hyprland, `TABLET_FINISH_SOFTWARE_FRAMES=1`,
+zero `eglDupNativeFenceFDANDROID` errors. Both fixes (PanVK signalled-export
+patch + Hyprland glFinish shim) are required together.
+
 ## Backups made
 
 - `/opt/omarchy-tablet/backups/gpu-aquamarine-20261222-162146/`: original

@@ -268,6 +268,9 @@ install -D -m 0755 "$REPO/rootfs/onboard/browser/software-gpu-launcher" \
 install -m 0644 "$REPO/rootfs/onboard/gpu-compositor.env.example" \
   "$ROOT/opt/omarchy-tablet/gpu/compositor.env.example"
 install -m 0755 "$REPO/rootfs/onboard/gpu-off.sh" "$ROOT/opt/omarchy-tablet/gpu/gpu-off.sh"
+# Source for the compositor-only glFlush -> glFinish shim (compiled on tablet
+# alongside the native PanVK build).
+install -m 0644 "$REPO/rootfs/onboard/gl-finish.c" "$ROOT/opt/omarchy-tablet/gpu/gl-finish.c"
 install -D -o hypr -g hypr -m 0644 "$REPO/rootfs/onboard/omarchy-autostart.lua" \
   "$ROOT/home/hypr/.config/default/hypr/autostart.lua"
 chown -R hypr:hypr "$ROOT/home/hypr/.config/uwsm"
