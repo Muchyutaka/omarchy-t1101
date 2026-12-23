@@ -1,0 +1,12 @@
+#!/bin/sh
+# Clean graphics environment for applications and the Omarchy shell: the
+# compositor renders on Zink/PanVK, apps stay on llvmpipe to avoid black
+# Qt/GTK Wayland windows on this display-only DRM device.
+unset VK_DRIVER_FILES VK_ICD_FILENAMES PAN_I_WANT_A_BROKEN_VULKAN_DRIVER
+unset PANVK_KBASE_USER_CACHE_SYNC AQ_TABLET_ZINK_PRIMARY TABLET_FINISH_SOFTWARE_FRAMES
+unset MESA_GLES_VERSION_OVERRIDE MESA_GL_VERSION_OVERRIDE MESA_EXTENSION_OVERRIDE
+unset MESA_LOADER_DRIVER_OVERRIDE PANVK_KBASE_DRI3
+export GALLIUM_DRIVER=llvmpipe LIBGL_ALWAYS_SOFTWARE=1 GBM_ALWAYS_SOFTWARE=1
+export LD_PRELOAD=/opt/omarchy-tablet/gpu/drm-no-cursor.so
+export UWSM_APP_UNIT_TYPE=service
+exec "$@"

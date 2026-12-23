@@ -254,6 +254,21 @@ fi
 EOF
 fi
 
+# T1101 GPU compositor profile (Zink + native PanVK, installed later on the
+# tablet). Gated off on a fresh rootfs: compositor.env and enabled are created
+# only after the PanVK build is installed; until then everything stays on llvmpipe.
+install -m 0644 "$REPO/rootfs/onboard/50-t1101-gpu" \
+  "$ROOT/home/hypr/.config/uwsm/env.d/50-t1101-gpu"
+install -D -m 0644 "$REPO/rootfs/overlay/etc/systemd/user/wayland-wm@hyprland.desktop.service.d/50-t1101-gpu.conf" \
+  "$ROOT/etc/systemd/user/wayland-wm@hyprland.desktop.service.d/50-t1101-gpu.conf"
+install -m 0755 "$REPO/rootfs/onboard/gpu-app-env" "$ROOT/opt/omarchy-tablet/gpu/app-env"
+install -m 0644 "$REPO/rootfs/onboard/gpu-compositor.env.example" \
+  "$ROOT/opt/omarchy-tablet/gpu/compositor.env.example"
+install -m 0755 "$REPO/rootfs/onboard/gpu-off.sh" "$ROOT/opt/omarchy-tablet/gpu/gpu-off.sh"
+install -D -o hypr -g hypr -m 0644 "$REPO/rootfs/onboard/omarchy-autostart.lua" \
+  "$ROOT/home/hypr/.config/default/hypr/autostart.lua"
+chown -R hypr:hypr "$ROOT/home/hypr/.config/uwsm"
+
 # T1101 has no physical keyboard: start the on-screen keyboard with the
 # desktop session. It appears when a text field is focused.
 A="$ROOT/home/hypr/.config/hypr/autostart.lua"

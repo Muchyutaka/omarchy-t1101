@@ -1,0 +1,8 @@
+# T1101 hardware acceleration: keep only the mandatory cursor ioctl shim in
+# the shared session environment. Compositor GPU variables live in the
+# wayland-wm unit drop-in so apps (Quickshell, GTK, Qt) do not inherit Zink.
+if [ -e /opt/omarchy-tablet/gpu/enabled ]; then
+  export LD_PRELOAD=/opt/omarchy-tablet/gpu/drm-no-cursor.so
+else
+  unset LD_PRELOAD
+fi

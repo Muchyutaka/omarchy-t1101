@@ -1,0 +1,139 @@
+# Freebuff findings — GPU / hardware acceleration on T1101
+
+Working notes. Newest at the bottom. All device commands use `tools/tablet`
+with `TABLET_ADDRESS=192.168.1.130`.
+
+## 2026-12-22 — state at start
+
+Device (after reboot into Omarchy):
+
+- `hyprland 0.57.2-12.1`, `aquamarine 0.16.0-1.4`, `mesa 1:26.3.1-3`.
+- Desktop starts through `greetd` → `uwsm` → `/usr/bin/start-hyprland`
+  (compiled watchdog binary) → `Hyprland --watchdog-fd 4`.
+  There is **no** `omarchy-desktop.service` on this install.
+- GPU marker absent (`/opt/omarchy-tablet/gpu/enabled` and
+  `/run/tablet-gpu-trial` do not exist). Hyprland runs the software profile
+  (llvmpipe), no `GALLIUM_*`/`LD_PRELOAD` in its environment.
+- `/opt/omarchy-tablet/gpu/` holds only: `aq-primary-zink.c/.so`,
+  `drm-no-cursor.c/.so`, `gpu-off.sh`, `panvk-fourfect/`.
+  The old `start-hyprland` wrapper, `tablet-gpu-trial-env`, `app-env`,
+  `gpu-app-env`, `zink-kopper-hw.so` are **not present**.
+- `/dev/dri/` has only `card0` (no render node). `/dev/mali0` is 0666.
+- Current Hyprland log is clean for llvmpipe: `CDRMRenderer(drm): Can't create
+  renderer, no matching devices found` (once), then llvmpipe.
+
+### Root cause of the Aquamarine 0.16 black screen / CPU spin
+
+1. **`-Bsymbolic-functions` breaks the shim.** Aquamarine 0.16's
+   `CMakeLists.txt` adds `-Wl,-Bsymbolic-functions` ("Bind our own calls to our
+   own functions. Otherwise a host exporting a symbol with the same name would
+   interpose it."). Confirmed on the tablet: in
+   `CDRMBackend::updateSecondaryRendererState` the calls are direct `bl`
+   instructions inside `libaquamarine.so`, not PLT calls. So
+   `LD_PRELOAD=aq-primary-zink.so` can never intercept
+   `updateSecondaryRendererState` / `shouldBlit` in 0.16. That is why no
+   `[tablet] ... Skipping unused Aquamarine secondary renderer` lines showed
+   up in the failed GPU boot and the old 0.15.1 shim approach does not work.
+2. **Retry loop on single-GPU systems without a render node** (upstream issue
+   hyprwm/aquamarine#370). In 0.16.0
+   `updateSecondaryRendererState()` does: `if (!backend->ready ||
+   !rendererRequired) return true; if (!primary) { ...; return initMgpu(); }`.
+   On this tablet `primary` is null (single GPU), `rendererRequired` stays
+   true (only evdi sets it false), and there is no render node, so
+   `CDRMRenderer::attempt()` fails on every call and is retried on every
+   commit (`applyCommit` → `updateSecondaryRendererState`). That is the EGL
+   errors (`eglQueryDeviceStringEXT`, `eglCreateContext` EGL_BAD_MATCH) every
+   frame and the load average ~12. `shouldBlit()` is `primary &&
+   rendererRequired`, so the renderer it tries to create can never be used.
+3. `glFlush → glFinish` shim is also an interposed symbol; Hyprland links
+   libgallium directly, not affected by aquamarine's `-Bsymbolic`, but 0.57.2
+   may or may not need it for Zink. Check later.
+
+### Planned fix
+
+- Build Aquamarine 0.16.0 (same version as packaged) with a small patch that
+  stops the retry when there is no render node / no primary. Install it in
+  place of `/usr/lib/libaquamarine.so` (backup original first). Keep the patch
+  in this repo.
+- Wire the GPU profile for Hyprland under UWSM (no `omarchy-desktop.service`):
+  add a drop-in or wrapper that sources the Zink/PanVK environment
+  (`VK_DRIVER_FILES` → panvk-fourfect, `GALLIUM_DRIVER=zink`,
+  `GBM_ALWAYS_SOFTWARE=1`, `PAN_I_WANT_A_BROKEN_VULKAN_DRIVER=1`,
+  `PANVK_KBASE_USER_CACHE_SYNC=0`, `LD_PRELOAD` with `drm-no-cursor.so`),
+  gated by the existing marker file. Back up every replaced file.
+
+## 2026-12-22 — research phase (brief followed; no tablet changes)
+
+- Repo baseline: `omarchy-t1101` on `master` (clean except this file).
+- Wrote the research/decision report: `docs/14-gpu-research-2026-12.md`.
+- Upstream fix confirmed: Aquamarine PR #522 (merged 2026-12-13) fixes
+  issue #370 by making `initMgpu()` set `rendererRequired = false` and return
+  `true` when the primary GPU has no renderer. It is in `main` only; the
+  latest release is still v0.16.0 (2026-11-01), so no Arch package has it yet.
+- Chosen route stays: vendor `mali_kbase` + `panvk-fourfect` + Zink, with the
+  Aquamarine 0.16.0 backport and the profile re-installed. No kernel change.
+- Live-install gaps found: `50-t1101-gpu` (UWSM env) lives only on the tablet;
+  repo `omarchy/uwsm/20-tablet` still names the old
+  `/opt/omarchy-tablet/aq-software-primary.so`; the old `app-env` /
+  autostart separation (needed so Zink apps do not show black windows) is
+  missing on the current install.
+- Next step (needs user go-ahead): backport PR #522 hunk to v0.16.0, build
+  (GitHub Actions preferred per brief; tablet build needs approval), back up
+  and install, then test with marker + rollback.
+
+## 2026-12-22 — first live GPU attempt and rollback
+
+- Backed up `/usr/lib/libaquamarine.so.0.16.0` and the env file to
+  `/opt/omarchy-tablet/backups/gpu-aquamarine-20261222-162146/`
+  (original lib sha256 `d95f824e...a0cd51`).
+- Built Aquamarine v0.16.0 with the PR #522 `initMgpu()` backport
+  (`graphics/aquamarine/patches/aquamarine-0.16.0-no-renderer-retry.patch`)
+  on the tablet; installed `hyprwayland-scanner` (build dependency, from the
+  `extra` repo) to configure it. Build kept at `/home/hypr/src/aquamarine-0.16.0`.
+- Installed the patched lib (sha256 `fef006bd...a1524`), enabled the GPU
+  marker, and rebooted. The retry-loop warning did not appear (patch path
+  worked), but **Hyprland 0.57.2 crashed with SIGSEGV on startup** right after
+  the modeset (`Couldn't get the gamma_size prop`; crash report
+  `/home/hypr/.cache/hyprland/hyprlandCrashReport4121.txt`). The log also
+  shows `eglCreateContext ... EGL_BAD_MATCH: dri2_create_context` with Zink
+  under Mesa 26.3.1. Cause not yet found; see `docs/14-gpu-research-2026-12.md`.
+- **Display restored**: removed the GPU marker, restored the original
+  `libaquamarine.so.0.16.0`, rebooted. Hyprland is back on llvmpipe (software).
+- Next: find why EGL/Zink context creation fails for Hyprland on Mesa 26.3.1
+  (test with `egl-smoke`/`egl-smoke gbm` under the GPU env first), and why
+  the manual `uwsm stop` + `uwsm start` left greetd in a greeter crash loop.
+
+## 2026-12-23 — Zink confirmed working; black-frame investigation
+
+- Standalone EGL probes on the tablet with GPU env (`GALLIUM_DRIVER=zink`,
+  `GBM_ALWAYS_SOFTWARE=1`, `panvk-fourfect` ICD) **PASS** on Mesa 26.3.1:
+  - `/tmp/egl-smoke` (surfaceless and `gbm`): GLES 3.1,
+    `zink Vulkan 1.3(Mali-G57 MC2 (MESA_PANVK))`, hardware shader draw +
+    readback + transform feedback.
+  - `/tmp/egl-versions`: GLES 3.2 FAIL (`0x3009`), 3.1/3.0/2.0 OK with all
+    Aquamarine context attributes on both GBM and EGL_DEVICE platforms.
+- Root cause of Aquamarine 0.16 rejecting the GPU: `eglDeviceFromDRMFD()`
+  requires `EGL_DRM_DEVICE_FILE_EXT`; `mediatek-drm card0` has no render node,
+  so `eglQueryDeviceStringEXT` fails and `CDRMRenderer::attempt` returns null.
+  Upstream issues #370/#425/#467 and PR #406; Omarchy's
+  `aquamarine-0001-gbm-egl-fallback.patch` explicitly targets display-only KMS
+  with Venus/Zink (`xring_drm`, same shape as ours). Latest omarchy-pkgs master
+  (`0.16.0-2.3`) has a hardened fallback that also terminates the private
+  EGLDisplay properly.
+- **Stock `omarchy/aquamarine 0.16.0-1.4` + GPU marker**: Hyprland did NOT
+  crash; log shows `Using: OpenGL ES 3.1 Mesa 26.3.1-arch1.3`,
+  `Renderer: zink Vulkan 1.3(Mali-G57 MC2 (MESA_PANVK))`,
+  `libvulkan_panfrost` mapped 4×, `initMgpu` retry spam absent (163 log lines).
+  **But** screen stayed black (backlight on), Hyprland idle at 0.6% CPU,
+  GPU util 0%, `grim` hung waiting for a frame. No new crash report.
+- Hypothesis: old `aq-primary-zink.so` `glFlush -> glFinish` shim (0.15.1-era)
+  breaks frame presentation under Zink. Testing with only
+  `drm-no-cursor.so` preloaded (env backed up to
+  `/opt/omarchy-tablet/backups/gpu-aquamarine-20261222-162146/50-t1101-gpu.before-no-shim`).
+
+## Backups made
+
+- `/opt/omarchy-tablet/backups/gpu-aquamarine-20261222-162146/`: original
+  `libaquamarine.so.0.16.0`, `50-t1101-gpu`, `gpu-off.sh`, `SHA256SUMS`.
+- `/home/hypr/src/aquamarine-patches/aquamarine-0.16.0-no-renderer-retry.patch`
+  (same as repo copy).
