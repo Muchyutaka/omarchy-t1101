@@ -254,9 +254,37 @@ fi
 EOF
 fi
 
-# T1101 GPU compositor profile (Zink + native PanVK, installed later on the
-# tablet). Gated off on a fresh rootfs: compositor.env and enabled are created
-# only after the PanVK build is installed; until then everything stays on llvmpipe.
+# Device udev rules required by GPU, auto-rotate and battery reporting.
+install -m 0644 "$REPO/rootfs/overlay/etc/udev/rules.d/99-tablet-gpu.rules" \
+  "$ROOT/etc/udev/rules.d/99-tablet-gpu.rules"
+install -m 0644 "$REPO/rootfs/overlay/etc/udev/rules.d/99-t1101-upower.rules" \
+  "$ROOT/etc/udev/rules.d/99-t1101-upower.rules"
+install -m 0644 "$REPO/sensors/99-tablet-sensors.rules" \
+  "$ROOT/etc/udev/rules.d/99-tablet-sensors.rules"
+
+# Chrome GPU flags (Mali via panvk-apps --gpu-launcher).
+install -m 0644 -o hypr -g hypr "$REPO/rootfs/onboard/chrome-gpu-flags.conf" \
+  "$ROOT/home/hypr/.config/chrome-flags.conf"
+install -m 0644 -o hypr -g hypr "$REPO/rootfs/onboard/chrome-gpu-flags.conf" \
+  "$ROOT/home/hypr/.config/chromium-flags.conf"
+
+# Prebuilt open-source GPU payload: panvk-fourfect (compositor/shell),
+# panvk-apps (Chrome), shims, helper scripts, and active GPU env. Built
+# natively from pinned Mesa + FourFect patches + signalled-export patch;
+# contains no proprietary vendor code. Verified by SHA-256 before extraction.
+GPU_TARBALL="$REPO/rootfs/prebuilt/omarchy-tablet-gpu.tar.gz"
+EXPECTED_GPU_SHA=d2292fe65318c2b856a25ff5e77f37222e6f59033d4a00eb8438b214ca1616f4
+ACTUAL_GPU_SHA=$(sha256sum "$GPU_TARBALL" | awk '{print $1}')
+[[ $ACTUAL_GPU_SHA == $EXPECTED_GPU_SHA ]] || {
+  echo "Prebuilt GPU tarball checksum mismatch" >&2
+  exit 1
+}
+mkdir -p "$ROOT/opt/omarchy-tablet/gpu"
+tar -xzf "$GPU_TARBALL" -C "$ROOT/opt/omarchy-tablet"
+chown -R root:root "$ROOT/opt/omarchy-tablet/gpu"
+
+# T1101 GPU compositor profile (Zink + PanVK). Prebuilt driver is active via
+# compositor.env + enabled; delete those two files to fall back to llvmpipe.
 install -m 0644 "$REPO/rootfs/onboard/50-t1101-gpu" \
   "$ROOT/home/hypr/.config/uwsm/env.d/50-t1101-gpu"
 install -D -m 0644 "$REPO/rootfs/overlay/etc/systemd/user/wayland-wm@hyprland.desktop.service.d/50-t1101-gpu.conf" \
