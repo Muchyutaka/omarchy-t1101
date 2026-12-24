@@ -17,7 +17,7 @@ Written to Main:
 
 `init_boot_b` was left zeroed. All other partitions, including every `m2_*` /
 `r2_*` partition, `super`, `vendor_boot`, `dtbo`, `vbmeta`, `metadata`, LK,
-preloader, and shared firmware partitions, remain untouched. ROM 2 / HyperOS
+preloader, and shared firmware partitions, remain untouched. ROM 2
 still boots normally.
 
 ## Hardware status

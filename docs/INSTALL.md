@@ -2,7 +2,7 @@
 
 This guide covers the whole path for a TECNO MegaPad 11 (T1101):
 
-1. Set up Morpheus multiboot with Android/HyperOS in ROM 2.
+1. Set up Morpheus multiboot with Android in ROM 2.
 2. Take a read-only preflight backup of Main's original boot and data.
 3. Build the kernel and rootfs with GitHub Actions (fork) or locally.
 4. Flash Linux to Main and boot it.
@@ -17,7 +17,7 @@ Main's `userdata` and `boot_a` while Main is active; never flash a prefixed
 - TECNO MegaPad 11 (T1101, MT6789/MT8781), bootloader unlocked, with working
   `adb` and `fastboot` on the host.
 - Morpheus 2.1 installed on the T1101, running from slot `a`, with two ROM
-  slots: **Main** (the target for Linux) and **ROM 2** (Android/HyperOS, kept
+  slots: **Main** (the target for Linux) and **ROM 2** (Android, kept
   untouched).
 - Root access in the Android ROM used for the preflight (`su` from
   KernelSU/Magisk, or `adb root` on a userdebug build), or rooted Termux with
@@ -75,7 +75,7 @@ not touch `lk_a`/`lk_b` again when installing or updating Linux.
 ### Add a second ROM (if you do not already have ROM 2)
 
 This repo's reviewed preflight gate expects the tested layout: **ROM 2
-(Android/HyperOS) active with Main parked as `m2_*`**, so booting ROM 2 is how
+(Android) active with Main parked as `m2_*`**, so booting ROM 2 is how
 the rollback image and partition evidence are captured.
 
 1. In the Morpheus boot menu (volume keys move, power selects) go to

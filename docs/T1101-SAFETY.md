@@ -5,7 +5,7 @@ trusting old notes: connected ROM, active slot, partition names, and sizes.
 
 ## Before any write
 
-1. Boot Android into **ROM 2 / HyperOS** with the expected Morpheus LK and root
+1. Boot Android into **ROM 2** with the expected Morpheus LK and root
    access available. In this state ROM 2 owns the normal names and Main is
    parked as `m2_*`, so `m2_boot.img` is Main's rollback boot image. Run
    `boot/preflight-and-backup.sh` (host ADB mode) or
@@ -36,7 +36,7 @@ With Main active in fastboot:
 No other partition is in scope. Never write a prefixed (`m2_*`/`r2_*`)
 partition, any `super`, `vendor_boot*`, `dtbo*`, `metadata`, `vbmeta*`, `lk`,
 `preloader`, modem, TEE, NVRAM/NVDATA, logo, persist, misc, or inactive slot
-partitions. Preserve HyperOS, Morpheus LK, and shared partitions.
+partitions. Preserve ROM 2, Morpheus LK, and shared partitions.
 
 Main owns the normal names whenever Main is the active ROM. If ROM 2 is active,
 the names change; stop and re-run preflight instead of substituting names.

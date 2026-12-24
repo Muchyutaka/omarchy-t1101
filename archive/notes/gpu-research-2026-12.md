@@ -258,6 +258,6 @@ Mesa 26.3.1-3, native `panvk-fourfect`):
 
 ## 8. Safety statement
 
-No flashing, partition writes, bootloader/LK changes, HyperOS changes,
+No flashing, partition writes, bootloader/LK changes, ROM 2 changes,
 tablet package installs, or tablet file changes were made in this research
 phase. The tablet was left running the software desktop.
