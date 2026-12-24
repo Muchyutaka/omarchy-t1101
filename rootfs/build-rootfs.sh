@@ -144,7 +144,9 @@ Color
 ParallelDownloads = 5
 DownloadUser = alpm
 DisableSandbox
-IgnorePkg = linux-aarch64 upower
+# upower is added to IgnorePkg by apply-t1101-fixes.sh after packages are
+# installed; ignoring it during install breaks dependency resolution.
+IgnorePkg = linux-aarch64
 SigLevel = Required DatabaseOptional
 LocalFileSigLevel = Optional
 
