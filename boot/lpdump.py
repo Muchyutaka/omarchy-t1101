@@ -7,8 +7,8 @@ with their extents as byte offsets, i.e. what you need for
 Only the first 384 KiB are read, so a dump is enough:
     dd if=/dev/sdc60 of=super-head.bin bs=4096 count=96      (on the tablet; find super by PARTNAME)
 
-The project hard-coded vendor_a at 0xfb400000 and vendor_dlkm_a at 0x135700000 (rootfs/onboard/mount-vendor.sh).
-Run this against your own tablet's super before trusting those numbers: an OTA can move them.
+rootfs/onboard/mount-vendor.sh now reads the same LP metadata at runtime (no hard-coded offsets),
+so this is only an inspection/debug tool; an OTA can move extents, and the script follows them.
 Partitions with more than one extent (system_a on the project's tablet: 7) cannot be loop-mounted; they need
 device-mapper (dmsetup), which was never needed here.
 """
