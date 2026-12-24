@@ -144,7 +144,7 @@ Color
 ParallelDownloads = 5
 DownloadUser = alpm
 DisableSandbox
-IgnorePkg = linux-aarch64
+IgnorePkg = linux-aarch64 upower
 SigLevel = Required DatabaseOptional
 LocalFileSigLevel = Optional
 

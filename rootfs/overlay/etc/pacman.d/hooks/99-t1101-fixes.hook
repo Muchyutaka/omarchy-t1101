@@ -1,0 +1,18 @@
+[Trigger]
+Type = Package
+Operation = Install
+Target = upower
+Target = omarchy
+Target = omarchy-settings
+
+[Trigger]
+Type = Package
+Operation = Upgrade
+Target = upower
+Target = omarchy
+Target = omarchy-settings
+
+[Action]
+Description = Reapply T1101 package patches
+When = PostTransaction
+Exec = /opt/omarchy-tablet/apply-t1101-fixes.sh

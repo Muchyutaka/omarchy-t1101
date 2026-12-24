@@ -246,41 +246,17 @@ UPower_SHA=17d682ec8da39df119989a0ecc66dc4259097dc8930c9779431f29883eb11dae
   exit 1
 }
 install -m 0755 "$REPO/rootfs/prebuilt/upowerd-patched" "$ROOT/usr/lib/upowerd"
+# Keep a verified copy so updates can be repaired offline after an upower upgrade.
+install -m 0755 "$REPO/rootfs/prebuilt/upowerd-patched" "$ROOT/opt/omarchy-tablet/upowerd-patched"
 
-# The vendor test supply (tran-auto-test) reports 0 Wh and sorts before the
-# real battery in UPower's list; skip it so the power panel reads real values.
-BATTERY_STATUS="$ROOT/usr/bin/omarchy-battery-status"
-if [ -f "$BATTERY_STATUS" ] && ! grep -q battery_tran_auto_test "$BATTERY_STATUS"; then
-  sed -i '/^while read -r candidate; do$/a\  [[ $candidate == *"/battery_tran_auto_test" ]] && continue' "$BATTERY_STATUS"
-fi
-
-# MediaTek mtk_leds exposes the panel backlight as an LED-class device under
-# /sys/class/leds, not /sys/class/backlight. Let omarchy-hw-display fall back
-# to it so the Display panel's brightness slider and brightness keys work.
-HW_DISPLAY="$ROOT/usr/bin/omarchy-hw-display"
-if [ -f "$HW_DISPLAY" ] && ! grep -q 'leds_path=/sys/class/leds' "$HW_DISPLAY"; then
-  python3 - "$HW_DISPLAY" <<'PYEOF'
-import sys
-p = sys.argv[1]
-s = open(p).read()
-anchor = 'if [[ -n $device ]]; then\n  printf \'%s\\n\' "$device"\nelse\n  exit 1\nfi\n'
-insert = """# MediaTek mtk_leds registers the panel backlight under /sys/class/leds
-# instead of /sys/class/backlight; brightnessctl drives LED-class devices too.
-if [[ -z $device ]]; then
-  leds_path=/sys/class/leds
-  for candidate in "$leds_path"/lcd-backlight "$leds_path"/*backlight*; do
-    if [[ -e $candidate/max_brightness && -e $candidate/brightness ]] && usable "${candidate##*/}"; then
-      device="${candidate##*/}"
-      break
-    fi
-  done
-fi
-
-"""
-if anchor in s and 'leds_path=/sys/class/leds' not in s:
-    open(p, 'w').write(s.replace(anchor, insert + anchor))
-PYEOF
-fi
+# Reapply the patched upowerd, omarchy-battery-status skip, LED-class backlight
+# fallback and pacman IgnorePkg on boot and after package updates.
+install -m 0644 "$REPO/rootfs/overlay/etc/systemd/system/t1101-apply-fixes.service" \
+  "$ROOT/etc/systemd/system/t1101-apply-fixes.service"
+install -D -m 0644 "$REPO/rootfs/overlay/etc/pacman.d/hooks/99-t1101-fixes.hook" \
+  "$ROOT/etc/pacman.d/hooks/99-t1101-fixes.hook"
+systemctl --root="$ROOT" enable t1101-apply-fixes.service >/dev/null
+chroot_target /opt/omarchy-tablet/apply-t1101-fixes.sh
 
 # T1101 ALSA UCM + WirePlumber profile (right-speaker route, S16LE capture).
 install -d "$ROOT/usr/share/alsa/ucm2/MediaTek" \

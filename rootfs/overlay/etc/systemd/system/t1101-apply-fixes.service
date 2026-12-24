@@ -1,0 +1,10 @@
+[Unit]
+Description=Reapply T1101 package patches after updates
+After=local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=/opt/omarchy-tablet/apply-t1101-fixes.sh
+
+[Install]
+WantedBy=multi-user.target
