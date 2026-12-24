@@ -35,7 +35,26 @@ chown -R 1001:1001 "$ROOT/home/hypr"
 # screen work out of the box. root and alarm stay locked; use sudo -i.
 install -d -m 0755 "$ROOT/etc/ssh/sshd_config.d"
 install -d -m 0700 "$ROOT/root/.ssh"
-install -m 0600 "$REPO/rootfs/authorized_keys/omarchy-tablet.pub" "$ROOT/root/.ssh/authorized_keys"
+# No SSH key is baked into this repository. Builders must supply their own
+# ed25519 public key via OMARCHY_TABLET_SSH_KEY (path) or
+# OMARCHY_TABLET_SSH_PUBKEY (key text).
+SSH_KEY_FILE=${OMARCHY_TABLET_SSH_KEY:-}
+SSH_PUBKEY=${OMARCHY_TABLET_SSH_PUBKEY:-}
+if [[ -z $SSH_KEY_FILE && -z $SSH_PUBKEY ]]; then
+  echo "Set OMARCHY_TABLET_SSH_KEY=<path to your ed25519 public key> or OMARCHY_TABLET_SSH_PUBKEY=<key text>" >&2
+  exit 1
+fi
+if [[ -n $SSH_KEY_FILE ]]; then
+  [[ -f $SSH_KEY_FILE ]] || { echo "SSH public key file not found: $SSH_KEY_FILE" >&2; exit 1; }
+  SSH_PUBKEY=$(<"$SSH_KEY_FILE")
+fi
+SSH_KEY_LINE=$(printf '%s\n' "$SSH_PUBKEY" | sed -n '1p')
+if [[ ! $SSH_KEY_LINE =~ ^ssh-ed25519[[:space:]]+[A-Za-z0-9+/=]+([[:space:]].*)?$ ]]; then
+  echo "Expected an ssh-ed25519 public key (public key only, no private keys)" >&2
+  exit 1
+fi
+printf '%s\n' "$SSH_KEY_LINE" >"$ROOT/root/.ssh/authorized_keys"
+chmod 0600 "$ROOT/root/.ssh/authorized_keys"
 chown 0:0 "$ROOT/root/.ssh" "$ROOT/root/.ssh/authorized_keys"
 install -m 0644 "$REPO/rootfs/overlay/etc/ssh/sshd_config.d/10-omarchy-tablet.conf" \
   "$ROOT/etc/ssh/sshd_config.d/10-omarchy-tablet.conf"
