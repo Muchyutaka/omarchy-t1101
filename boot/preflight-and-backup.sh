@@ -233,7 +233,8 @@ hash_dev m2_super
 	echo "This backup was taken with ROM 2 active: m2_* partitions belong to Main and m2_boot.img is Main's rollback boot image. Normal names belong to ROM 2 (HyperOS) in this state."
 	echo "Never restore Main from boot_a.img captured while ROM 2 is active: that is ROM 2's boot image, not Main's."
 	echo "Full small-partition images are in *.img. dd stderr is in dd.log. Full log is preflight.log."
-	echo "Before writing any partition, keep this directory off-device as well (/sdcard/Download/$NAME)."
+	echo "PRIVATE / SENSITIVE: this directory contains device-unique data from modem, tee, nvram, nvdata, persist and similar partitions (IMEI/MEID, radio and sensor calibration, Wi-Fi/BT MACs, serial numbers). Keep it offline and private, never commit, upload, publish or attach it to bug reports."
+	echo "Before writing any partition, keep this directory off-device as well (/sdcard/Download/$NAME) in private storage."
 } > "$OUT/README.txt"
 
 say "backup finished: Morpheus=$MORPHEUS failures=$FAIL files=$(ls "$OUT" 2>/dev/null | wc -l)"

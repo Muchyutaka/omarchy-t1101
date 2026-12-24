@@ -39,6 +39,13 @@ The preflight does not copy Main's full `userdata` (~125 GiB) or either
 `super`; it records head/tail, filesystem metadata, and full hashes. Back up
 anything needed from Main's `userdata` separately before replacing it.
 
+**Backups are sensitive.** The full small-partition dumps include `modem`,
+`tee`, `nvram`, `nvdata`, `persist` and similar partitions, which hold
+device-unique data: IMEI/MEID and other identifiers, radio and sensor
+calibration, Wi-Fi/Bluetooth MAC addresses and serial numbers. Keep the backup
+directory and its copies in private encrypted storage, never commit, upload,
+publish or attach them to bug reports or issues.
+
 ## Never do
 
 - Use iPlay/T811M partition maps, kernel 5.10.149, or archived

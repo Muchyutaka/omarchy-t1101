@@ -14,6 +14,10 @@ trusting old notes: connected ROM, active slot, partition names, and sizes.
 2. Move the preflight output off-device and keep `state.txt`, `SHA256SUMS`,
    `preflight.log`, and the partition table. The script does not copy Main's
    full `m2_userdata` (~125 GiB); back up anything needed from it separately.
+   The output is sensitive: dumps of `modem`, `tee`, `nvram`, `nvdata`,
+   `persist` and similar partitions contain IMEI/MEID, calibration data,
+   MAC addresses and serials. Store it privately and never commit, upload,
+   publish or attach it to a bug report.
 3. Before flashing, confirm Main is active in fastboot
    (`fastboot oem rom list` shows `1: Main, active`), on slot `a`, and check the
    live byte sizes for Main's `boot_a`, Main's `userdata`, and shared
