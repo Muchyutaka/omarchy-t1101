@@ -5,6 +5,7 @@ hl.config({ cursor = { no_hardware_cursors = true } })
 
 -- Mali-G57 MC2 / Zink: Omarchy's 2-pass size-4 blur dominates compositor GPU
 -- time (~16 fps in egl-wayland-test, ~12 fps in framebench). Measured on
--- 2026-12-24: 1 pass at size 2 keeps the frosted look for a small gain, while
--- disabling blur entirely gives ~25-35 / ~45 fps. Scale 1 / 2 did not help.
-hl.config({ decoration = { blur = { enabled = true, passes = 1, size = 2 } } })
+-- 2026-12-24: blur off gives ~31-33 / ~45-49 fps; 1 light pass only ~18-20 /
+-- ~13-17 fps, and scale 1 / 2 gave no consistent gain. Animations off did not
+-- improve frame time, so they stay on.
+hl.config({ decoration = { blur = { enabled = false } } })

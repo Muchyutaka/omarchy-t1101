@@ -89,20 +89,22 @@ The compositor uses a private PanVK build (`panvk-fourfect`) plus a
 is applied to PanVK/kbase; no `eglDupNativeFenceFDANDROID` errors remain in the
 Hyprland log. Chrome uses a separate `panvk-apps` ICD and GPU launcher.
 
-`omarchy/staged/looknfeel.lua` sets `decoration.blur = { enabled = true,
-passes = 1, size = 2 }`: on Mesa 26.3.1 / Hyprland 0.57.2, Omarchy's default
-2-pass size-4 blur dominated compositor GPU time (`framebench` ~12 fps,
-`egl-wayland-test` ~16 fps). One light pass keeps the frosted bar/dock for a
-small gain; blur fully off gives ~45 / ~25-35 fps. Scale 1 or 2 gave no
-consistent gain, and the ~12 idle load average is D-state vendor kernel threads,
-not CPU contention.
+`omarchy/staged/looknfeel.lua` disables blur: on Mesa 26.3.1 / Hyprland
+0.57.2, Omarchy's 2-pass size-4 blur dominated compositor GPU time
+(`framebench` ~12 fps, `egl-wayland-test` ~16 fps); blur off gives ~45-49 /
+~31-33 fps, while 1 light pass only ~13-17 / ~18-20 fps. Animations off and
+scale 1/2 gave no consistent gain. `tablet-touch-boost.service` raises both CPU
+clusters' minimum frequency while the touchscreen is active for faster first
+frames. The ~12 idle load average is D-state vendor kernel threads, not CPU
+contention.
 
 Rollback: `/opt/omarchy-tablet/gpu/gpu-off.sh` removes the active GPU profile
 and reboots. The previous driver/config backup is in
 `/opt/omarchy-tablet/backups/gpu-aquamarine-20261222-162146/`.
-Restore the previous blur with `hyprctl eval "hl.config({decoration={blur={enabled=true,passes=2,size=4}}})"`
-and remove the light-blur lines from `~/.config/hypr/looknfeel.lua` (backup:
-`looknfeel.lua.bak-light-blur-20261224`).
+Restore blur with `hyprctl eval "hl.config({decoration={blur={enabled=true,passes=2,size=4}}})"`
+and remove the blur override from `~/.config/hypr/looknfeel.lua` (backup:
+`looknfeel.lua.bak-light-blur-20261224`). Disable touch boost with
+`systemctl disable --now tablet-touch-boost`.
 
 Do not re-add `PANVK_KBASE_DRI3=1`; it causes the DSI blank-panel loop. Keep
 the panel at 60 Hz.

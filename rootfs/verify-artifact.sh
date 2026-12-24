@@ -69,6 +69,8 @@ for p in \
   opt/omarchy-tablet/gpu/compositor.env opt/omarchy-tablet/gpu/enabled \
   opt/omarchy-tablet/gpu/panvk-fourfect/share/vulkan/icd.d/panfrost_icd.aarch64.json \
   opt/omarchy-tablet/power-vol-screenshot.py \
+  opt/omarchy-tablet/perf/tablet-touch-boost \
+  etc/systemd/system/tablet-touch-boost.service \
   etc/systemd/system/omarchy-tablet-screenshot-key.service; do
   if exists "$p"; then check "exists $p" 0; else check "exists $p" 1; fi
 done

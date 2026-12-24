@@ -131,6 +131,11 @@ install -m 0644 "$REPO/rootfs/overlay/etc/systemd/system/omarchy-tablet-screensh
   "$ROOT/etc/systemd/system/omarchy-tablet-screenshot-key.service"
 install -m 0644 "$REPO/rootfs/overlay/etc/systemd/system/omarchy-tablet-ssh-hostkeys.service" \
   "$ROOT/etc/systemd/system/omarchy-tablet-ssh-hostkeys.service"
+install -m 0644 "$REPO/rootfs/overlay/etc/systemd/system/tablet-touch-boost.service" \
+  "$ROOT/etc/systemd/system/tablet-touch-boost.service"
+install -d -m 0755 "$ROOT/opt/omarchy-tablet/perf"
+install -m 0755 "$REPO/rootfs/onboard/tablet-touch-boost" \
+  "$ROOT/opt/omarchy-tablet/perf/tablet-touch-boost"
 install -m 0644 "$REPO/rootfs/overlay/etc/systemd/system/sshd.service.d/10-tablet-hostkeys.conf" \
   "$ROOT/etc/systemd/system/sshd.service.d/10-tablet-hostkeys.conf"
 install -m 0644 "$REPO/rootfs/overlay/etc/systemd/system/greetd.service.d/10-tablet-charger.conf" \
@@ -147,7 +152,7 @@ for unit in NetworkManager.service systemd-resolved.service systemd-timesyncd.se
   bluetooth.service greetd.service cups.socket cups.path avahi-daemon.service docker.socket \
   systemd-oomd.service power-profiles-daemon.service omarchy-usb-gadget.service omarchy-hw.service \
   omarchy-tablet-grow-root.service omarchy-tablet-ssh-hostkeys.service \
-  omarchy-tablet-screenshot-key.service \
+  omarchy-tablet-screenshot-key.service tablet-touch-boost.service \
   omarchy-provision-hardware.service otg-auto.service fgd-kernel-mode.service; do
   systemctl --root="$ROOT" enable "$unit"
 done
