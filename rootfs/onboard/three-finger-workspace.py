@@ -14,6 +14,7 @@ next/previous workspace.
 Direction is mapped through the current output transform stored by
 tablet-orientation in ~/.local/state/omarchy/tablet-transform.
 """
+import errno
 import os
 import select
 import struct
@@ -111,7 +112,6 @@ def main():
     last_avg = None
     had_multi = False
     last_motion = time.monotonic()
-    missing_since = 0
 
     def reset():
         nonlocal active, start_avg, last_avg, had_multi
@@ -134,42 +134,46 @@ def main():
             return None
         return (sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts))
 
+    def reopen(reason):
+        nonlocal fd, dev
+        log(reason)
+        time.sleep(1)
+        try:
+            os.close(fd)
+        except OSError:
+            pass
+        reset()
+        while True:
+            path = find_device()
+            if path is not None:
+                try:
+                    fd = os.open(path, os.O_RDONLY | os.O_NONBLOCK)
+                except OSError:
+                    pass
+                else:
+                    dev = path
+                    log(f"watching {dev} ({SIZE}-byte events)")
+                    return
+            time.sleep(2)
+
     try:
         while True:
             if not select.select([fd], [], [], 1.0)[0]:
                 if active and time.monotonic() - last_motion > 1.0:
                     reset()
-                if not os.path.exists(dev) and time.monotonic() - missing_since > 2:
-                    log(f"{dev} disappeared; reopening")
-                    os.close(fd)
-                    dev = None
-                    while dev is None:
-                        dev = find_device()
-                        if dev is None:
-                            time.sleep(2)
-                    fd = os.open(dev, os.O_RDONLY | os.O_NONBLOCK)
-                    log(f"watching {dev}")
-                    reset()
+                if not os.path.exists(dev):
+                    reopen(f"{dev} disappeared; reopening")
                 continue
             try:
                 data = os.read(fd, SIZE * 256)
-            except OSError:
+            except OSError as e:
+                if e.errno in (errno.EAGAIN, errno.EWOULDBLOCK, errno.EINTR):
+                    continue
+                reopen(f"{dev} read error ({e}); reopening")
                 continue
             if not data:
-                if time.monotonic() - missing_since > 2:
-                    log(f"{dev} read EOF; reopening")
-                    os.close(fd)
-                    dev = None
-                    while dev is None:
-                        dev = find_device()
-                        if dev is None:
-                            time.sleep(2)
-                    fd = os.open(dev, os.O_RDONLY | os.O_NONBLOCK)
-                    log(f"watching {dev}")
-                    reset()
-                missing_since = time.monotonic()
+                reopen(f"{dev} read EOF; reopening")
                 continue
-            missing_since = time.monotonic()
 
             for off in range(0, len(data) - SIZE + 1, SIZE):
                 sec, usec, typ, code, val = struct.unpack_from(FMT, data, off)
