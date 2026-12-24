@@ -1,5 +1,8 @@
 # T1101 build workflow
 
+For the complete fork/GitHub Actions and local build walkthrough, see
+[INSTALL.md](INSTALL.md).
+
 Build components through GitHub Actions. Local scripts are for inspection or controlled reproductions; do not build on the tablet.
 
 ## Kernel

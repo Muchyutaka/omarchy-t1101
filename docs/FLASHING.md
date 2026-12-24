@@ -1,5 +1,8 @@
 # Flashing T1101 Linux
 
+For the complete preparation and install walkthrough (Morpheus, preflight,
+builds, flash and rollback), start with [INSTALL.md](INSTALL.md).
+
 Linux is written only while **Main** is the active ROM in Morpheus, using the
 normal partition names. Never flash a prefixed (`m2_*`, `r2_*`) partition or any
 `super` partition.

@@ -6,6 +6,10 @@ multiboot. It runs the stock Android 12 GKI 5.10.237 kernel rebuilt with an
 ABI-compatible config plus the original vendor modules and firmware from Main's
 read-only partitions. ROM 2 / HyperOS is untouched.
 
+**New to this port? Follow [docs/INSTALL.md](docs/INSTALL.md)** for Morpheus
+setup, backup/preflight, building locally or with GitHub Actions, flashing,
+first boot and rollback.
+
 ![Omarchy desktop on the T1101](docs/images/t1101-desktop.jpg)
 
 ![foot with fastfetch on the T1101](docs/images/t1101-fastfetch.jpg)
@@ -80,7 +84,8 @@ Builds run in GitHub Actions:
   connectivity helpers, `fgd-kernel-mode`, and the prebuilt GPU payload.
 - `.github/workflows/helpers.yml` — standalone helper binaries.
 
-See [docs/BUILD.md](docs/BUILD.md) for details.
+See [docs/BUILD.md](docs/BUILD.md) for details and
+[docs/INSTALL.md](docs/INSTALL.md) for the complete install walkthrough.
 
 ## Layout
 
