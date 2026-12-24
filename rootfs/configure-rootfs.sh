@@ -31,6 +31,7 @@ printf 'root:admin\nhypr:admin\n' | chroot_target /usr/bin/chpasswd
 # useradd copies /etc/skel; assert the brand-new home belongs to hypr before it
 # is used as HOME below.
 chown -R 1001:1001 "$ROOT/home/hypr"
+install -d -o 1001 -g 1001 -m 0755 "$ROOT/home/hypr/Pictures/Screenshots"
 
 # Password SSH for root; no builder key is needed. The overlay config enables
 # root password login, and root gets default password admin above.
@@ -94,6 +95,8 @@ install -m 0644 "$REPO/rootfs/onboard/90-omarchy-quiet.conf" "$ROOT/etc/sysctl.d
 for f in "$REPO"/rootfs/onboard/*.sh; do
   install -m 0755 "$f" "$ROOT/opt/omarchy-tablet/${f##*/}"
 done
+install -m 0755 "$REPO/rootfs/onboard/power-vol-screenshot.py" \
+  "$ROOT/opt/omarchy-tablet/power-vol-screenshot.py"
 for f in "$REPO"/rootfs/onboard/*.list; do
   install -m 0644 "$f" "$ROOT/opt/omarchy-tablet/${f##*/}"
 done
@@ -124,6 +127,8 @@ install -m 0644 "$REPO/rootfs/overlay/etc/systemd/system/omarchy-usb-gadget.serv
   "$ROOT/etc/systemd/system/omarchy-usb-gadget.service"
 install -m 0644 "$REPO/rootfs/overlay/etc/systemd/system/omarchy-tablet-grow-root.service" \
   "$ROOT/etc/systemd/system/omarchy-tablet-grow-root.service"
+install -m 0644 "$REPO/rootfs/overlay/etc/systemd/system/omarchy-tablet-screenshot-key.service" \
+  "$ROOT/etc/systemd/system/omarchy-tablet-screenshot-key.service"
 install -m 0644 "$REPO/rootfs/overlay/etc/systemd/system/omarchy-tablet-ssh-hostkeys.service" \
   "$ROOT/etc/systemd/system/omarchy-tablet-ssh-hostkeys.service"
 install -m 0644 "$REPO/rootfs/overlay/etc/systemd/system/sshd.service.d/10-tablet-hostkeys.conf" \
@@ -142,6 +147,7 @@ for unit in NetworkManager.service systemd-resolved.service systemd-timesyncd.se
   bluetooth.service greetd.service cups.socket cups.path avahi-daemon.service docker.socket \
   systemd-oomd.service power-profiles-daemon.service omarchy-usb-gadget.service omarchy-hw.service \
   omarchy-tablet-grow-root.service omarchy-tablet-ssh-hostkeys.service \
+  omarchy-tablet-screenshot-key.service \
   omarchy-provision-hardware.service otg-auto.service fgd-kernel-mode.service; do
   systemctl --root="$ROOT" enable "$unit"
 done

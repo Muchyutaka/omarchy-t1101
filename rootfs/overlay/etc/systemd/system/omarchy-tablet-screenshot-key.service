@@ -1,0 +1,11 @@
+[Unit]
+Description=T1101 Power + Volume Down full screenshot
+After=multi-user.target
+
+[Service]
+ExecStart=/usr/bin/python3 /opt/omarchy-tablet/power-vol-screenshot.py
+Restart=always
+RestartSec=1
+
+[Install]
+WantedBy=multi-user.target
