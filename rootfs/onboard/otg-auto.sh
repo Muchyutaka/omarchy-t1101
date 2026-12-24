@@ -9,12 +9,19 @@ MARK=/run/omarchy-tablet/otg-manual
 
 [ -x "$TOGGLE" ] || exit 1
 
+last_host=
 while :; do
 	[ -r "$EXT" ] || { sleep 2; continue; }
-	# A manual Super+O / otg-mode.sh host|device clears automatic control.
-	[ -e "$MARK" ] && { sleep 1; continue; }
 	host=0
 	grep -qx 'USB-HOST=1' "$EXT" && host=1
+	# A manual Super+O / otg-mode.sh host|device pauses automatic control,
+	# but a cable-state change (keyboard/host adapter plugged or unplugged)
+	# clears the override so auto-switching resumes.
+	if [ -n "$last_host" ] && [ "$host" != "$last_host" ]; then
+		rm -f "$MARK"
+	fi
+	last_host=$host
+	[ -e "$MARK" ] && { sleep 1; continue; }
 	role=$(cat "$ROLE" 2>/dev/null || echo '?')
 	ctl=$(cat /sys/devices/platform/odm/odm:tran_battery/OTG_CTL 2>/dev/null || echo '?')
 	udc=$(cat /sys/kernel/config/usb_gadget/omarchy/UDC 2>/dev/null || echo '')
