@@ -55,6 +55,16 @@ if anchor in s and 'leds_path=/sys/class/leds' not in s:
 PYEOF
 fi
 
+# MediaTek gen4m exposes unmanaged ap0/wlan1/p2p0 interfaces before wlan0.
+# Omarchy's network panel picks the first Wi-Fi device, so skip unmanaged ones.
+NETPANEL=/usr/share/omarchy/shell/plugins/panels/network/Panel.qml
+if [ -f "$NETPANEL" ] && ! grep -q 'device.nmManaged === false' "$NETPANEL"; then
+  if grep -q 'if (!device || device.type !== type) continue' "$NETPANEL"; then
+    sed -i '/if (!device || device.type !== type) continue/a\      if (device.nmManaged === false) continue' "$NETPANEL" &&
+      log "reapplied network panel unmanaged-device filter"
+  fi
+fi
+
 # omarchy-refresh-pacman replaces /etc/pacman.conf; keep the T1101 ignores.
 PAC=/etc/pacman.conf
 if [ -f "$PAC" ] && grep -q '^\[options\]' "$PAC"; then
