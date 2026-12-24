@@ -3,7 +3,13 @@
 #
 #   otg-mode.sh device   - USB gadget (172.16.42.1 debug/SSH link), Type-C sink
 #   otg-mode.sh host     - USB host / OTG (keyboard, flash drive), Type-C source
+#   otg-mode.sh toggle   - pick the other mode
+#   otg-mode.sh clear    - clear the manual override and resume automatic switching
 #   otg-mode.sh status   - print current roles
+#
+# A manual host/device/toggle sets the override marker below, so otg-auto.sh
+# does not undo the choice when a cable is plugged or unplugged. Run `clear`
+# (or reboot, since /run is wiped) to hand control back to otg-auto.sh.
 #
 # Wi-Fi works on this port, so use it for SSH when in host mode:
 #   TABLET_ADDRESS=192.168.1.130 tools/tablet '...'
@@ -12,6 +18,9 @@ set -u
 G=/sys/kernel/config/usb_gadget/omarchy
 P=/sys/class/typec/port0
 OTGCTL=/sys/devices/platform/odm/odm:tran_battery/OTG_CTL
+MARK=/run/omarchy-tablet/otg-manual
+
+mark_manual() { mkdir -p "${MARK%/*}" 2>/dev/null && : > "$MARK" 2>/dev/null || true; }
 
 cur_role() { cat "$P/preferred_role" 2>/dev/null || echo '?'; }
 cur_udc()  { cat "$G/UDC" 2>/dev/null || echo ''; }
@@ -31,7 +40,7 @@ osk_enable() {
 
 case "${1:-status}" in
 status)
-	echo "preferred_role=$(cur_role) data_role=$(data_role) UDC=$(cur_udc) otg_ctl=$(cat "$OTGCTL" 2>/dev/null || echo '?')"
+	echo "preferred_role=$(cur_role) data_role=$(data_role) UDC=$(cur_udc) otg_ctl=$(cat "$OTGCTL" 2>/dev/null || echo '?') manual_override=$([ -e "$MARK" ] && echo yes || echo no)"
 	if [ -f /sys/class/typec/port0-partner/accessory_mode ]; then
 		echo "partner_accessory=$(cat /sys/class/typec/port0-partner/accessory_mode)"
 	fi
@@ -61,6 +70,7 @@ device)
 	fi
 	systemctl restart omarchy-usb-gadget.service 2>/dev/null || true
 	osk_enable true
+	[ "${2:-}" = auto ] || mark_manual
 	echo "device: preferred_role=$(cur_role) UDC=$(cur_udc)"
 	;;
 host)
@@ -77,6 +87,7 @@ host)
 	done
 	if echo host > /sys/class/usb_role/mt_usb-role-switch/role 2>/dev/null &&
 	   { [ ! -w "$OTGCTL" ] || echo 1 > "$OTGCTL" 2>/dev/null; }; then
+		[ "${2:-}" = auto ] || mark_manual
 		echo "host: role=$(cat /sys/class/usb_role/mt_usb-role-switch/role) preferred_role=$(cur_role) data_role=$(data_role)"
 		echo "Plug/re-plug the USB device after switching; enumeration follows ID_GROUND." >&2
 	else
@@ -91,8 +102,12 @@ toggle)
 		exec "$0" host
 	fi
 	;;
+clear)
+	rm -f "$MARK"
+	echo "manual override cleared; otg-auto will switch on the next check"
+	;;
 *)
-	echo "usage: $0 device|host|toggle|status" >&2
+	echo "usage: $0 device|host|toggle|clear|status" >&2
 	exit 2
 	;;
 esac

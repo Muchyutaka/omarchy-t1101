@@ -64,6 +64,9 @@ install -d -m 0750 "$ROOT/etc/sudoers.d"
 install -m 0440 "$REPO/rootfs/overlay/etc/sudoers.d/10-wheel" \
   "$ROOT/etc/sudoers.d/10-wheel"
 chown 0:0 "$ROOT/etc/sudoers.d/10-wheel"
+install -m 0440 "$REPO/rootfs/overlay/etc/sudoers.d/20-t1101-otg" \
+  "$ROOT/etc/sudoers.d/20-t1101-otg"
+chown 0:0 "$ROOT/etc/sudoers.d/20-t1101-otg"
 
 printf '%s\n' omarchy-tablet >"$ROOT/etc/hostname"
 cat >"$ROOT/etc/hosts" <<'EOF'
@@ -412,7 +415,7 @@ F="$ROOT/home/hypr/.config/hypr/bindings.lua"
 mkdir -p "$(dirname "$F")"
 [ -f "$F" ] || printf '%s\n' '-- T1101 tablet keybindings' >"$F"
 if ! grep -q otg-mode "$F"; then
-  printf '%s\n' 'o.rebind("SUPER + O", "USB OTG host/device", "/opt/omarchy-tablet/otg-mode.sh toggle")' >>"$F"
+  printf '%s\n' 'o.rebind("SUPER + O", "USB OTG host/device", "sudo -n /opt/omarchy-tablet/otg-mode.sh toggle")' >>"$F"
 fi
 if ! grep -q keyboard-toggle "$F"; then
   printf '%s\n' 'o.rebind("SUPER + K", "On-screen keyboard", "/opt/omarchy-tablet/keyboard-toggle.sh")' >>"$F"

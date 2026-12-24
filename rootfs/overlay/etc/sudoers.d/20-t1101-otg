@@ -1,0 +1,3 @@
+# Let the desktop user switch USB OTG mode from Super+O without a password.
+# Only this root-owned script and its fixed subcommands are allowed.
+hypr ALL=(root) NOPASSWD: /opt/omarchy-tablet/otg-mode.sh toggle, /opt/omarchy-tablet/otg-mode.sh host, /opt/omarchy-tablet/otg-mode.sh device, /opt/omarchy-tablet/otg-mode.sh clear

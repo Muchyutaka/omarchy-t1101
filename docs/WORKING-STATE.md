@@ -35,7 +35,7 @@ still boots normally.
 | Lock screen | Works | PAM config created; desktop user has a password |
 | Root SSH | Works | Key-only access over USB gadget or Wi-Fi |
 | USB mouse | Works | Uses software cursor (`no_hardware_cursors=true`) to avoid a MediaTek cursor-plane bug |
-| OTG host | Works | `otg-auto.service` switches to host on `USB-HOST=1` and back to device when unplugged; Super+O toggles manually |
+| OTG host | Works | `otg-auto.service` switches to host on `USB-HOST=1` and back to device when unplugged; Super+O (via the narrow sudoers rule for `otg-mode.sh`) toggles manually and sets `/run/omarchy-tablet/otg-manual`; clear with `sudo /opt/omarchy-tablet/otg-mode.sh clear` |
 | Auto-rotation | Works | `tablet-orientation` reads `sc7a20_acc` through `hf_manager`; Super+R flips manually |
 | Hall smart cover | Works | `hall-cover.py` reads `hall_1` (`/dev/input/event5`, 24-byte `<QQHHI` evdev); `0xFD DOWN` turns the screen off, `0xFC DOWN` turns it on |
 | Three-finger swipe | Works | `three-finger-workspace.py` reads `mtk-tpd` (`/dev/input/event4`); swipe left/right switches workspace with rotation-aware direction |
