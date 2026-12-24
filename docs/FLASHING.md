@@ -18,23 +18,24 @@ Main active, ROM 2 is `r2_*`.
 
 ## Files
 
-In `work/transfer/t1101-linux/`:
+From the GitHub Actions artifacts `omarchy-t1101-kernel` and
+`omarchy-t1101-rootfs`, plus the ROM-2-active preflight backup:
 
-| File | Target |
-|---|---|
-| `boot-linux.img` | `boot_a` (rebuilt GKI 5.10.237 with embedded stage0) |
-| `rootfs.sparse.img` | `userdata` (16 GiB ext4 Omarchy root, Android sparse) |
-| `main-boot-rollback.img` | rollback only (Main's original `boot_a`) |
-| `SHA256SUMS` | checksums |
+| File | Artifact / source | Target |
+|---|---|---|
+| `boot-linux.img` | `omarchy-t1101-kernel` | `boot_a` (rebuilt GKI 5.10.237 with embedded stage0) |
+| `omarchy-t1101-rootfs.sparse.img` | `omarchy-t1101-rootfs` | `userdata` (16 GiB ext4 Omarchy root, Android sparse) |
+| `m2_boot.img` | ROM-2-active preflight (`../work/preflight-main/`) | rollback only (Main's original boot) |
+| `SHA256SUMS` | each artifact directory | checksums |
 
 `init_boot_b` (shared 8 MiB scratch) is optional; the install leaves it zeroed
 and stage0 falls back to the built-in init.
 
-Verify checksums first:
+Verify checksums in each artifact directory first:
 
 ```sh
-cd work/transfer/t1101-linux
-sha256sum -c SHA256SUMS
+(cd omarchy-t1101-kernel && sha256sum -c SHA256SUMS)
+(cd omarchy-t1101-rootfs && sha256sum -c SHA256SUMS)
 ```
 
 ## Flash (Main active only)
@@ -51,7 +52,7 @@ fastboot getvar current-slot     # expect: a
 Only if Main is active:
 
 ```sh
-fastboot flash userdata rootfs.sparse.img
+fastboot flash userdata omarchy-t1101-rootfs.sparse.img
 fastboot flash boot_a   boot-linux.img
 fastboot reboot
 ```
