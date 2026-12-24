@@ -64,7 +64,10 @@ for p in \
   var/lib/omarchy/image/target var/lib/omarchy/image/pacman-keyring \
   var/lib/omarchy-tablet/packages.txt home/hypr/.config/omarchy/shell.json \
   etc/systemd/system/omarchy-hw.service etc/systemd/system/omarchy-usb-gadget.service \
-  etc/systemd/system/omarchy-provision-hardware.service; do
+  etc/systemd/system/omarchy-provision-hardware.service \
+  opt/omarchy-tablet/gpu/drm-no-cursor.so opt/omarchy-tablet/gpu/gl-finish.so \
+  opt/omarchy-tablet/gpu/compositor.env opt/omarchy-tablet/gpu/enabled \
+  opt/omarchy-tablet/gpu/panvk-fourfect/share/vulkan/icd.d/panfrost_icd.aarch64.json; do
   if exists "$p"; then check "exists $p" 0; else check "exists $p" 1; fi
 done
 for p in etc/pacman.d/gnupg etc/ssh/ssh_host_ed25519_key etc/ssh/ssh_host_rsa_key \

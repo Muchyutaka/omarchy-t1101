@@ -337,8 +337,11 @@ ACTUAL_GPU_SHA=$(sha256sum "$GPU_TARBALL" | awk '{print $1}')
   echo "Prebuilt GPU tarball checksum mismatch" >&2
   exit 1
 }
+# The tarball's paths are relative to /opt/omarchy-tablet/gpu: shims, panvk-*
+# drivers, compositor.env and enabled all live there. Older images extracted
+# it one level up, leaving the LD_PRELOAD shims missing and forcing llvmpipe.
 mkdir -p "$ROOT/opt/omarchy-tablet/gpu"
-tar -xzf "$GPU_TARBALL" -C "$ROOT/opt/omarchy-tablet"
+tar -xzf "$GPU_TARBALL" -C "$ROOT/opt/omarchy-tablet/gpu"
 chown -R root:root "$ROOT/opt/omarchy-tablet/gpu"
 
 # T1101 GPU compositor profile (Zink + PanVK). Prebuilt driver is active via
