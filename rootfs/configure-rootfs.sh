@@ -217,7 +217,7 @@ PY
 # tablet-transform; GDK_SCALE=1 so GTK/XWayland matches. Matches live tablet.
 # Host-side install/chown must use numeric hypr IDs (1001); the builder
 # host does not have the target's hypr user in /etc/passwd.
-install -m 0644 -o 1001 -g 1001 "$REPO/omarchy/staged/monitors.lua" \
+install -D -m 0644 -o 1001 -g 1001 "$REPO/omarchy/staged/monitors.lua" \
   "$ROOT/home/hypr/.config/hypr/monitors.lua"
 
 # Patched upowerd: corrects the stuck charging icon when the charger terminates
@@ -314,9 +314,9 @@ install -m 0644 "$REPO/sensors/99-tablet-sensors.rules" \
   "$ROOT/etc/udev/rules.d/99-tablet-sensors.rules"
 
 # Chrome GPU flags (Mali via panvk-apps --gpu-launcher).
-install -m 0644 -o 1001 -g 1001 "$REPO/rootfs/onboard/chrome-gpu-flags.conf" \
+install -D -m 0644 -o 1001 -g 1001 "$REPO/rootfs/onboard/chrome-gpu-flags.conf" \
   "$ROOT/home/hypr/.config/chrome-flags.conf"
-install -m 0644 -o 1001 -g 1001 "$REPO/rootfs/onboard/chrome-gpu-flags.conf" \
+install -D -m 0644 -o 1001 -g 1001 "$REPO/rootfs/onboard/chrome-gpu-flags.conf" \
   "$ROOT/home/hypr/.config/chromium-flags.conf"
 
 # Prebuilt open-source GPU payload: panvk-fourfect (compositor/shell),
@@ -336,7 +336,7 @@ chown -R root:root "$ROOT/opt/omarchy-tablet/gpu"
 
 # T1101 GPU compositor profile (Zink + PanVK). Prebuilt driver is active via
 # compositor.env + enabled; delete those two files to fall back to llvmpipe.
-install -m 0644 "$REPO/rootfs/onboard/50-t1101-gpu" \
+install -D -m 0644 "$REPO/rootfs/onboard/50-t1101-gpu" \
   "$ROOT/home/hypr/.config/uwsm/env.d/50-t1101-gpu"
 install -D -m 0644 "$REPO/rootfs/overlay/etc/systemd/user/wayland-wm@hyprland.desktop.service.d/50-t1101-gpu.conf" \
   "$ROOT/etc/systemd/user/wayland-wm@hyprland.desktop.service.d/50-t1101-gpu.conf"
