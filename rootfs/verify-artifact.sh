@@ -60,7 +60,7 @@ cat_file() { # path, output file
 }
 for p in \
   usr/lib/systemd/systemd etc/omarchy-tablet-release etc/locale.conf etc/hostname \
-  root/.ssh/authorized_keys etc/ssh/sshd_config.d/10-omarchy-tablet.conf \
+  etc/ssh/sshd_config.d/10-omarchy-tablet.conf \
   var/lib/omarchy/image/target var/lib/omarchy/image/pacman-keyring \
   var/lib/omarchy-tablet/packages.txt home/hypr/.config/omarchy/shell.json \
   etc/systemd/system/omarchy-hw.service etc/systemd/system/omarchy-usb-gadget.service \
@@ -99,15 +99,17 @@ else
   for u in root alarm hypr; do check "user $u present" 1; done
 fi
 if cat_file etc/shadow "$WORK/shadow"; then
-  for u in root alarm; do grep_check "user $u password locked" "^$u:!" "$WORK/shadow"; done
+  grep_check "user alarm password locked" '^alarm:!' "$WORK/shadow"
+  grep_check "user root has a password" '^root:\$' "$WORK/shadow"
   grep_check "user hypr has a password" '^hypr:\$' "$WORK/shadow"
 else
   for u in root alarm hypr; do check "user $u password check" 1; done
 fi
-if cat_file root/.ssh/authorized_keys "$WORK/authorized_keys"; then
-  grep_check "root authorized key present" 'ssh-ed25519 ' "$WORK/authorized_keys"
+if cat_file etc/ssh/sshd_config.d/10-omarchy-tablet.conf "$WORK/sshd.conf"; then
+  grep_check "sshd root password login enabled" '^PermitRootLogin yes' "$WORK/sshd.conf"
+  grep_check "sshd password auth enabled" '^PasswordAuthentication yes' "$WORK/sshd.conf"
 else
-  check "root authorized key present" 1
+  check "sshd password config" 1
 fi
 
 stat_out=$(dbg 'stat /home/hypr' | tr '\n' ' ')

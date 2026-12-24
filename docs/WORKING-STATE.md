@@ -33,7 +33,7 @@ still boots normally.
 | Internal speaker | Partial | Right channel only; left speaker is not enabled |
 | On-screen keyboard | Works | squeekboard 1.43.1 auto-shows on text fields; fcitx5 masked; Super+K toggles |
 | Lock screen | Works | PAM config created; desktop user has a password |
-| Root SSH | Works | Key-only access over USB gadget or Wi-Fi |
+| Root SSH | Works | Password access over USB gadget or Wi-Fi (default password `admin`) |
 | USB mouse | Works | Uses software cursor (`no_hardware_cursors=true`) to avoid a MediaTek cursor-plane bug |
 | OTG host | Works | `otg-auto.service` switches to host on `USB-HOST=1` and back to device when unplugged; Super+O (via the narrow sudoers rule for `otg-mode.sh`) toggles manually and sets `/run/omarchy-tablet/otg-manual`; clear with `sudo /opt/omarchy-tablet/otg-mode.sh clear` |
 | Auto-rotation | Works | `tablet-orientation` reads `sc7a20_acc` through `hf_manager`; Super+R flips manually |
@@ -79,8 +79,8 @@ fresh images:
   prebuilt open-source GPU payload.
 - `tablet-orientation`, `hall-cover.py`, `three-finger-workspace.py`, and
   `start-osk.sh`.
-- Default desktop/sudo password `admin` for fresh images; change it after
-  first login.
+- Default password `admin` for `root` (SSH) and `hypr` (desktop/sudo) on fresh
+  images; change both after first login.
 
 ## GPU stack
 

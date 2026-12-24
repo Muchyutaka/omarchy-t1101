@@ -12,9 +12,8 @@ REPO=${2:?usage: configure-rootfs.sh <root-tree> <repository>}
 
 chroot_target() { chroot "$ROOT" "$@"; }
 
-# The factory account has a public default password in the ALARM tarball. Linux
-# boots from Main only; keep it unavailable and use the explicit root SSH key.
-chroot_target /usr/bin/passwd --lock root >/dev/null
+# The factory alarm account has a public default password in the ALARM tarball.
+# Keep it locked and unavailable; root and hypr get explicit defaults below.
 chroot_target /usr/bin/passwd --lock alarm >/dev/null
 chroot_target /usr/bin/usermod --shell /usr/bin/nologin alarm
 chroot_target /usr/bin/groupadd --force audio
@@ -25,37 +24,16 @@ chroot_target /usr/bin/groupadd --force seat
 chroot_target /usr/bin/groupadd --force wheel
 chroot_target /usr/bin/useradd --create-home --uid 1001 --user-group \
   --groups wheel,video,render,input,audio,seat --shell /usr/bin/bash hypr
-# Default desktop/sudo password for fresh images; change it after first login.
-printf 'hypr:admin\n' | chroot_target /usr/bin/chpasswd
+# Default passwords for fresh images: root for SSH and hypr for desktop/sudo.
+# Change both after first login.
+printf 'root:admin\nhypr:admin\n' | chroot_target /usr/bin/chpasswd
 # useradd copies /etc/skel; assert the brand-new home belongs to hypr before it
 # is used as HOME below.
 chown -R 1001:1001 "$ROOT/home/hypr"
 
-# The desktop account autologins, but has a password so sudo and the lock
-# screen work out of the box. root and alarm stay locked; use sudo -i.
+# Password SSH for root; no builder key is needed. The overlay config enables
+# root password login, and root gets default password admin above.
 install -d -m 0755 "$ROOT/etc/ssh/sshd_config.d"
-install -d -m 0700 "$ROOT/root/.ssh"
-# No SSH key is baked into this repository. Builders must supply their own
-# ed25519 public key via OMARCHY_TABLET_SSH_KEY (path) or
-# OMARCHY_TABLET_SSH_PUBKEY (key text).
-SSH_KEY_FILE=${OMARCHY_TABLET_SSH_KEY:-}
-SSH_PUBKEY=${OMARCHY_TABLET_SSH_PUBKEY:-}
-if [[ -z $SSH_KEY_FILE && -z $SSH_PUBKEY ]]; then
-  echo "Set OMARCHY_TABLET_SSH_KEY=<path to your ed25519 public key> or OMARCHY_TABLET_SSH_PUBKEY=<key text>" >&2
-  exit 1
-fi
-if [[ -n $SSH_KEY_FILE ]]; then
-  [[ -f $SSH_KEY_FILE ]] || { echo "SSH public key file not found: $SSH_KEY_FILE" >&2; exit 1; }
-  SSH_PUBKEY=$(<"$SSH_KEY_FILE")
-fi
-SSH_KEY_LINE=$(printf '%s\n' "$SSH_PUBKEY" | sed -n '1p')
-if [[ ! $SSH_KEY_LINE =~ ^ssh-ed25519[[:space:]]+[A-Za-z0-9+/=]+([[:space:]].*)?$ ]]; then
-  echo "Expected an ssh-ed25519 public key (public key only, no private keys)" >&2
-  exit 1
-fi
-printf '%s\n' "$SSH_KEY_LINE" >"$ROOT/root/.ssh/authorized_keys"
-chmod 0600 "$ROOT/root/.ssh/authorized_keys"
-chown 0:0 "$ROOT/root/.ssh" "$ROOT/root/.ssh/authorized_keys"
 install -m 0644 "$REPO/rootfs/overlay/etc/ssh/sshd_config.d/10-omarchy-tablet.conf" \
   "$ROOT/etc/ssh/sshd_config.d/10-omarchy-tablet.conf"
 

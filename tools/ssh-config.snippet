@@ -1,10 +1,8 @@
 # Add to ~/.ssh/config (or: Include <repo>/tools/ssh-config.snippet). Then: ssh omarchy-tablet
-# (Adapted from the project's poc/ssh-config.snippet: key and known_hosts locations.)
+# Uses password auth by default (root password is admin on fresh images).
 Host omarchy-tablet
     HostName 172.16.42.1
     User root
-    IdentityFile ~/.ssh/omarchy-tablet_ed25519
-    IdentitiesOnly yes
     UserKnownHostsFile ~/.ssh/known_hosts
     HostKeyAlias 172.16.42.1
     StrictHostKeyChecking accept-new

@@ -2,18 +2,17 @@
 # rootfs/deploy-onboard.sh [extra-dir...]: push rootfs/onboard (plus any extra directories, e.g. the Wi-Fi/BT/power
 # helpers from docs/05 and docs/11) to the tablet's /opt/omarchy-tablet and install the system bits
 # (omarchy-hw.service, quiet-console sysctl). Does not enable services.
-# Needs a running Arch on the tablet reachable with tools/tablet (TABLET_ADDRESS, TABLET_SSH_KEY, TABLET_KNOWN_HOSTS).
+# Needs a running Arch on the tablet reachable with tools/tablet (TABLET_ADDRESS, TABLET_KNOWN_HOSTS;
+# optional TABLET_SSH_KEY; otherwise ssh prompts for the root password).
 # (Adapted from the project's tools/deploy-onboard.sh: ssh options shared with tools/tablet; source dirs as arguments.
 #  Not re-run on a device in this form.)
 set -euo pipefail
 REPO=$(cd "$(dirname "$0")/.." && pwd)
 TAB=$REPO/tools/tablet
 HOST=${TABLET_ADDRESS:-172.16.42.1}
-DEFAULT_KEY=$(dirname -- "$REPO")/work/keys/omarchy-tablet_ed25519
-[[ -f $DEFAULT_KEY ]] || DEFAULT_KEY=$HOME/.ssh/omarchy-tablet_ed25519
-SO=(-o ConnectTimeout=5 -o BatchMode=yes -o HostKeyAlias=172.16.42.1 -o StrictHostKeyChecking=accept-new
-    -i "${TABLET_SSH_KEY:-$DEFAULT_KEY}"
+SO=(-o ConnectTimeout=5 -o HostKeyAlias=172.16.42.1 -o StrictHostKeyChecking=accept-new
     -o UserKnownHostsFile="${TABLET_KNOWN_HOSTS:-$HOME/.ssh/known_hosts}")
+[[ -z ${TABLET_SSH_KEY:-} ]] || SO+=(-i "$TABLET_SSH_KEY" -o IdentitiesOnly=yes)
 "$TAB" 'mkdir -p /opt/omarchy-tablet'
 STAGE=$("$TAB" 'mktemp -d /opt/omarchy-tablet/.deploy.XXXXXXXX')
 [[ $STAGE == /opt/omarchy-tablet/.deploy.* ]] || exit 1

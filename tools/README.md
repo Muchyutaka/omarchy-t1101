@@ -21,13 +21,13 @@ tools/host-usbnet.sh --wait
 ping 172.16.42.1
 ```
 
-Early initramfs rescue uses unauthenticated telnet on port 23 (or fallback netcat on 2323) and is reachable only over the directly attached USB link. The installed rootfs is intended to use key-only SSH and generate unique server host keys on first boot. `tools/tablet` uses OpenSSH `accept-new` on first contact, then checks the recorded host key on later connections.
+Early initramfs rescue uses unauthenticated telnet on port 23 (or fallback netcat on 2323) and is reachable only over the directly attached USB link. The installed rootfs uses password SSH and generates unique server host keys on first boot. `tools/tablet` uses OpenSSH `accept-new` on first contact, then checks the recorded host key on later connections.
 
-## SSH key handling
+## SSH access
 
-The rootfs image authorizes one public key for root. The matching private key is local-only and must never be committed or uploaded as a public workflow artifact. The current build key is kept under ignored `../work/keys/`; `tools/tablet` and `rootfs/deploy-onboard.sh` use it by default if present. Keep a separate backup. No root SSH key is stored in the repository. Set `OMARCHY_TABLET_SSH_KEY` to your own ed25519 `.pub` file (or `OMARCHY_TABLET_SSH_PUBKEY` to the key text) when building, and set `TABLET_SSH_KEY` to the matching private key when connecting.
+No SSH key is needed to build or connect. Fresh images enable root password SSH; the default password for both `root` and `hypr` is `admin`. `tools/tablet` and `ssh omarchy-tablet` prompt for the root password. Set `TABLET_SSH_KEY` to use a key instead if you prefer; never commit private keys. Run `passwd` as `hypr` and `sudo passwd root` after first boot to replace `admin` before enabling the lock screen or exposing the tablet to another network.
 
-The `hypr` desktop account has the default password `admin` and initially autologins; its idle lock/saver are disabled. Sudo works with that password. Run `passwd` as `hypr` after first boot to replace `admin` before enabling the lock screen or exposing the tablet to another network.
+The `hypr` desktop account initially autologins; its idle lock/saver are disabled. Sudo works with its password.
 
 ## Rescue utilities
 

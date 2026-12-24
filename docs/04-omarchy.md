@@ -11,8 +11,8 @@ The T1101 image does not blindly run `omarchy-apply-system`: that upstream insta
 ## Account and access notes
 
 - Desktop user is `hypr` (UID 1001), seeded from Omarchy's packaged `/etc/skel` and finalized with `omarchy-provision-user --first-install` in its image-build context.
-- Fresh images set the desktop/sudo password to `admin`. Change it after first login before enabling the lock screen or exposing the tablet to another network. `root` and `alarm` are locked; use `sudo -i` from `hypr`.
+- Fresh images set the password for both `root` (SSH) and `hypr` (desktop/sudo) to `admin`. Change both after first login before enabling the lock screen or exposing the tablet to another network. `alarm` is locked.
 - Autologin is enabled for initial setup. Idle lock and screensaver are disabled by default until the owner opts in.
-- The image contains a single public key for root SSH access. The private key stays local. SSH server host keys and the pacman master keyring are generated uniquely on first boot, and the SSH helper uses trust-on-first-use rather than a shared host key.
+- No SSH key is baked in; root password SSH is enabled by default. SSH server host keys and the pacman master keyring are generated uniquely on first boot, and the SSH helper uses trust-on-first-use rather than a shared host key.
 
 See `README.md` and `docs/WORKING-STATE.md` for the current hardware status.

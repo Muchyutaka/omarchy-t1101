@@ -49,21 +49,10 @@ jobs:
         run: |
           OUT=$PWD/power/out CC=aarch64-linux-gnu-gcc sh power/src/build-fgd.sh
           file power/out/fgd-kernel-mode | grep -q 'ARM aarch64.*statically linked'
-      - name: Prepare builder SSH public key
-        env:
-          SSH_PUBKEY: ${{ secrets.OMARCHY_TABLET_SSH_PUBKEY }}
-        run: |
-          if [[ -z ${SSH_PUBKEY:-} ]]; then
-            echo "Set the repository secret OMARCHY_TABLET_SSH_PUBKEY to your ed25519 public key" >&2
-            exit 1
-          fi
-          printf '%s\n' "$SSH_PUBKEY" > "$RUNNER_TEMP/omarchy-tablet-ssh.pub"
-          chmod 600 "$RUNNER_TEMP/omarchy-tablet-ssh.pub"
       - name: Build Arch Linux ARM + Omarchy 4.6.1 rootfs
         env:
           ROOTFS_SIZE: 16G
-          OMARCHY_TABLET_SSH_KEY: ${{ runner.temp }}/omarchy-tablet-ssh.pub
-        run: sudo --preserve-env=ROOTFS_SIZE,OMARCHY_TABLET_SSH_KEY rootfs/build-rootfs.sh
+        run: sudo --preserve-env=ROOTFS_SIZE rootfs/build-rootfs.sh
       - name: Save pinned compilers and verified source archives
         if: always() && steps.rootfs-cache.outputs.cache-hit != 'true'
         continue-on-error: true

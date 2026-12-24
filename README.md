@@ -63,11 +63,11 @@ Before flashing anything, run `boot/preflight-and-backup.sh` and read
 
 ## First boot and accounts
 
-Fresh images autologin as desktop user `hypr` with the default password `admin`,
-and idle lock/screensaver are disabled. Run `passwd` after first boot to replace
-`admin` before exposing the tablet to other networks. `root` and `alarm` are
-locked; use `ssh` to root with your own ed25519 public key, or `sudo -i` from
-`hypr`.
+Fresh images autologin as desktop user `hypr` with the default password `admin`;
+`root` also uses password `admin` for SSH, and idle lock/screensaver are
+disabled. Run `passwd` as `hypr` and `sudo passwd root` after first boot to
+replace `admin` before exposing the tablet to other networks. `alarm` is locked;
+use `tools/tablet` for password SSH to root, or `sudo -i` from `hypr`.
 
 ## Builds
 

@@ -66,11 +66,11 @@ NVRAM/NVDATA, logo, persist, or misc partition.
 ```sh
 cd omarchy-t1101
 tools/host-usbnet.sh --wait
-tools/tablet          # root SSH over USB (key in ../work/keys/)
+tools/tablet          # root SSH over USB (prompts for password: admin)
 ```
 
-Root has no password; desktop user `hypr` has password `admin` on fresh images.
-Change it after first login.
+Both `root` and desktop user `hypr` have password `admin` on fresh images.
+Change both after first login (`passwd`, `sudo passwd root`).
 
 ## Rollback
 

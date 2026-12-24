@@ -39,10 +39,8 @@ The host can verify the ALARM archive with:
 ROOTFS_DL_DIR="$PWD/work/rootfs/dl" rootfs/fetch-alarm.sh
 ```
 
-A rootfs build requires an ed25519 public key for root SSH (no key is shipped
-in the repository). Set the repository secret `OMARCHY_TABLET_SSH_PUBKEY` for
-GitHub Actions, or pass `OMARCHY_TABLET_SSH_KEY=/path/to/id_ed25519.pub` (or
-`OMARCHY_TABLET_SSH_PUBKEY=<key text>`) to `rootfs/configure-rootfs.sh` for
-local builds. The private key stays on your own machine.
+No SSH key is needed to build the rootfs. Fresh images enable password SSH for
+`root` and set the default password for `root` and `hypr` to `admin`; change
+both after first boot.
 
 A full rootfs build requires root, `qemu-aarch64` binfmt, `bsdtar`, `mke2fs`, and `img2simg`; the workflow installs these on an Ubuntu runner. Do not manually flash outputs. See [`T1101-SAFETY.md`](T1101-SAFETY.md) for the required live preflight and backup gate.
