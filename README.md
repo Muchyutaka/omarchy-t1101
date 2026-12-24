@@ -10,9 +10,7 @@ read-only partitions. ROM 2 / HyperOS is untouched.
 setup, backup/preflight, building locally or with GitHub Actions, flashing,
 first boot and rollback.
 
-![Omarchy desktop on the T1101](docs/images/t1101-desktop.jpg)
-
-![foot with fastfetch on the T1101](docs/images/t1101-fastfetch.jpg)
+![Omarchy on the TECNO MegaPad 11 T1101](docs/images/t1101-hero.jpg)
 
 ## Status
 
