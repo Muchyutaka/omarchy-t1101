@@ -424,6 +424,9 @@ install -m 0755 "$REPO/sensors/tablet-orientation" \
   "$ROOT/opt/omarchy-tablet/tablet-orientation"
 install -d -o hypr -g hypr "$ROOT/home/hypr/.local/state/omarchy"
 install -m 0644 -o hypr -g hypr /dev/null "$ROOT/home/hypr/.local/state/omarchy/tablet-autorotate"
+if [ -f "$A" ] && ! grep -q 'tablet-orientation watch' "$A"; then
+  printf '%s\n' 'o.launch_on_start("/opt/omarchy-tablet/tablet-orientation watch")' >>"$A"
+fi
 
 # Omarchy 4.6.1 loads ~/.config/hypr/bindings.lua (Lua o.bind/o.rebind), not
 # bindings.conf. Super+O toggles USB OTG host mode (boot stays in device mode
