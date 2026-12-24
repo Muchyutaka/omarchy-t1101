@@ -2,13 +2,14 @@
 """
 TECNO T1101 three-finger horizontal swipe -> workspace switch.
 
-The T1101 touchscreen (mtk-tpd, /dev/input/event4) reports 3 MT slots
-(0,1,2) with ABS_MT_POSITION_X/Y and ABS_MT_BLAST_WIDTH (57) as the
-per-slot active marker (-1 = lifted), plus BTN_TOUCH for the gesture.
+The T1101 touchscreen (mtk-tpd) reports MT slots with ABS_MT_POSITION_X/Y and
+ABS_MT_BLAST_WIDTH (57) as the per-slot active marker (-1 = lifted), plus
+BTN_TOUCH for the gesture. The event number is not stable across boots, so the
+device is located by its evdev name in /proc/bus/input/devices.
 
-This watcher tracks all 3 slots during a touch and, on release, if all
-three were down and moved predominantly horizontally, dispatches
-Hyprland's next/previous workspace.
+This watcher tracks every slot during a touch and, on release, if at least
+three were down and moved predominantly horizontally, dispatches Hyprland's
+next/previous workspace.
 
 Direction is mapped through the current output transform stored by
 tablet-orientation in ~/.local/state/omarchy/tablet-transform.
@@ -22,7 +23,7 @@ from pathlib import Path
 
 FMT = "<QQHHI"
 SIZE = struct.calcsize(FMT)
-DEV = "/dev/input/event4"
+DEV_NAME = "mtk-tpd"
 TRANSFORM = Path("/home/hypr/.local/state/omarchy/tablet-transform")
 LOG = Path("/tmp/three-finger.log")
 
@@ -38,6 +39,23 @@ BTN_TOUCH = 0x14A
 # Minimum horizontal travel (panel pixels) and horizontal dominance
 MIN_TRAVEL = 260
 DOMINANCE = 2.0
+
+
+def find_device(devices="/proc/bus/input/devices", name=DEV_NAME):
+    """Return /dev/input/eventN for the evdev device named `name`, or None."""
+    current = None
+    try:
+        text = Path(devices).read_text()
+    except OSError:
+        return None
+    for line in text.splitlines():
+        if line.startswith('N: Name="'):
+            current = line.split('"')[1]
+        elif line.startswith("H: Handlers=") and current == name:
+            for token in line.split("Handlers=", 1)[1].split():
+                if token.startswith("event"):
+                    return "/dev/input/" + token
+    return None
 
 
 def hypr_env():
@@ -76,42 +94,82 @@ def screen_delta(raw_dx, raw_dy, transform):
 
 
 def main():
-    fd = os.open(DEV, os.O_RDONLY | os.O_NONBLOCK)
-    log(f"watching {DEV} ({SIZE}-byte events)")
+    dev = None
+    while dev is None:
+        dev = find_device()
+        if dev is None:
+            log(f"waiting for {DEV_NAME} evdev device")
+            time.sleep(2)
+    fd = os.open(dev, os.O_RDONLY | os.O_NONBLOCK)
+    log(f"watching {dev} ({SIZE}-byte events)")
 
-    slots = {i: {"x": None, "y": None, "active": False} for i in range(3)}
+    slots = {}
     cur_slot = 0
     btn_touch = 0
     active = False
     start_avg = None
     last_avg = None
-    had_three = False
-    last_motion = (time.monotonic(),)
+    had_multi = False
+    last_motion = time.monotonic()
+    missing_since = 0
 
     def reset():
-        nonlocal active, start_avg, last_avg, had_three
+        nonlocal active, start_avg, last_avg, had_multi
         active = False
         start_avg = None
         last_avg = None
-        had_three = False
+        had_multi = False
+        for s in slots.values():
+            s["x"] = None
+            s["y"] = None
+            s["active"] = False
+
+    def slot():
+        return slots.setdefault(cur_slot, {"x": None, "y": None, "active": False})
 
     def avg():
         pts = [(s["x"], s["y"]) for s in slots.values()
                if s["active"] and s["x"] is not None and s["y"] is not None]
-        if len(pts) != 3:
+        if len(pts) < 3:
             return None
-        return (sum(p[0] for p in pts) / 3.0, sum(p[1] for p in pts) / 3.0)
+        return (sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts))
 
     try:
         while True:
             if not select.select([fd], [], [], 1.0)[0]:
-                if active and time.monotonic() - last_motion[0] > 1.0:
+                if active and time.monotonic() - last_motion > 1.0:
+                    reset()
+                if not os.path.exists(dev) and time.monotonic() - missing_since > 2:
+                    log(f"{dev} disappeared; reopening")
+                    os.close(fd)
+                    dev = None
+                    while dev is None:
+                        dev = find_device()
+                        if dev is None:
+                            time.sleep(2)
+                    fd = os.open(dev, os.O_RDONLY | os.O_NONBLOCK)
+                    log(f"watching {dev}")
                     reset()
                 continue
             try:
                 data = os.read(fd, SIZE * 256)
             except OSError:
                 continue
+            if not data:
+                if time.monotonic() - missing_since > 2:
+                    log(f"{dev} read EOF; reopening")
+                    os.close(fd)
+                    dev = None
+                    while dev is None:
+                        dev = find_device()
+                        if dev is None:
+                            time.sleep(2)
+                    fd = os.open(dev, os.O_RDONLY | os.O_NONBLOCK)
+                    log(f"watching {dev}")
+                    reset()
+                missing_since = time.monotonic()
+                continue
+            missing_since = time.monotonic()
 
             for off in range(0, len(data) - SIZE + 1, SIZE):
                 sec, usec, typ, code, val = struct.unpack_from(FMT, data, off)
@@ -122,11 +180,11 @@ def main():
                         active = True
                         start_avg = None
                         last_avg = None
-                        had_three = False
-                        last_motion = (time.monotonic(),)
+                        had_multi = False
+                        last_motion = time.monotonic()
                     elif val == 0 and active:
                         # Evaluate completed gesture
-                        if had_three and start_avg and last_avg:
+                        if had_multi and start_avg and last_avg:
                             try:
                                 transform = int(TRANSFORM.read_text().strip()) % 4
                             except (OSError, ValueError):
@@ -135,31 +193,30 @@ def main():
                                                   last_avg[1] - start_avg[1], transform)
                             if abs(dx) >= MIN_TRAVEL and abs(dx) > DOMINANCE * abs(dy):
                                 direction = -1 if dx < 0 else 1
-                                log(f"3-finger swipe dx={dx:.0f} dy={dy:.0f} "
+                                log(f"3+ finger swipe dx={dx:.0f} dy={dy:.0f} "
                                     f"transform={transform} -> workspace {direction:+d}")
                                 workspace(direction)
                             else:
-                                log(f"3-finger ignored dx={dx:.0f} dy={dy:.0f}")
+                                log(f"3+ finger ignored dx={dx:.0f} dy={dy:.0f}")
                         reset()
                     continue
 
                 if typ == EV_ABS:
                     if code == ABS_MT_SLOT:
-                        if 0 <= val < 3:
-                            cur_slot = val
+                        cur_slot = val
                     elif code == ABS_MT_BLAST_WIDTH:
-                        slots[cur_slot]["active"] = (val < 0x80000000)
+                        slot()["active"] = (val < 0x80000000)
                     elif code == ABS_MT_POSITION_X:
-                        slots[cur_slot]["x"] = val
+                        slot()["x"] = val
                     elif code == ABS_MT_POSITION_Y:
-                        slots[cur_slot]["y"] = val
+                        slot()["y"] = val
                     continue
 
                 if typ == EV_SYN and active:
-                    last_motion = (time.monotonic(),)
+                    last_motion = time.monotonic()
                     a = avg()
                     if a:
-                        had_three = True
+                        had_multi = True
                         if start_avg is None:
                             start_avg = a
                         last_avg = a
