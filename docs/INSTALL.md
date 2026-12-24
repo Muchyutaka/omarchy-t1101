@@ -14,18 +14,17 @@ Main's `userdata` and `boot_a` while Main is active; never flash a prefixed
 
 ## How Morpheus names partitions
 
-Morpheus gives the normal partition names to the **active** ROM. The parked
-Main gets `m2_*`, and the extra ROM 2 gets `r2_*`:
+When Main (ROM 1) active :
+Main's partitions : boot_a, super, userdata...
+ROM 2's partitions : r2_boot, r2_super...
+When ROM 2 active :
+Main's partitions : m2_boot, m2_super, m2_userdata...
+ROM 2's partitions : boot_a, super, userdata...
 
-| What's on the phone | Main (ROM 1) active | ROM 2 active |
-|---|---|---|
-| Main's partitions | `boot_a`, `super`, `userdata`… | `m2_boot`, `m2_super`, `m2_userdata`… |
-| ROM 2's partitions | `r2_boot`, `r2_super`… | `boot_a`, `super`, `userdata`… |
-
-So the preflight runs with **ROM 2 active**: Main is `m2_*`, and
-`m2_boot.img` is Main's rollback image. Flashing Linux runs with **Main
-active**, using the normal `boot_a` and `userdata` names. Never flash an
-`m2_*` or `r2_*` partition.
+The active ROM owns the normal names. So the preflight runs with **ROM 2
+active**: Main is `m2_*`, and `m2_boot.img` is Main's rollback image. Flashing
+Linux runs with **Main active**, using the normal `boot_a` and `userdata`
+names. Never flash an `m2_*` or `r2_*` partition.
 
 ## What you need
 
