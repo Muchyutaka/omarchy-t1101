@@ -14,6 +14,23 @@ OMARCHY_KEY=$HERE/keys/omarchy.gpg
 OMARCHY_FINGERPRINT=40DFB630FF42BCFFB047046CF0134EE680CAC571
 
 [[ $EUID -eq 0 ]] || { echo "Run with sudo: sudo rootfs/build-rootfs.sh" >&2; exit 1; }
+# Fail before downloading/extracting/installing anything if the builder has not
+# supplied a valid root SSH public key (configure-rootfs.sh enforces it again).
+SSH_KEY_FILE=${OMARCHY_TABLET_SSH_KEY:-}
+SSH_PUBKEY=${OMARCHY_TABLET_SSH_PUBKEY:-}
+if [[ -z $SSH_KEY_FILE && -z $SSH_PUBKEY ]]; then
+  echo "Set OMARCHY_TABLET_SSH_KEY=<path to your ed25519 public key> or OMARCHY_TABLET_SSH_PUBKEY=<key text>" >&2
+  exit 1
+fi
+if [[ -n $SSH_KEY_FILE ]]; then
+  [[ -f $SSH_KEY_FILE ]] || { echo "SSH public key file not found: $SSH_KEY_FILE" >&2; exit 1; }
+  SSH_PUBKEY=$(<"$SSH_KEY_FILE")
+fi
+SSH_KEY_LINE=$(printf '%s\n' "$SSH_PUBKEY" | sed -n '1p')
+if [[ ! $SSH_KEY_LINE =~ ^ssh-ed25519[[:space:]]+[A-Za-z0-9+/=]+([[:space:]].*)?$ ]]; then
+  echo "Expected an ssh-ed25519 public key (public key only, no private keys)" >&2
+  exit 1
+fi
 for cmd in bsdtar chroot mount umount sha256sum mke2fs img2simg; do
   command -v "$cmd" >/dev/null || { echo "Missing build tool: $cmd" >&2; exit 1; }
 done
