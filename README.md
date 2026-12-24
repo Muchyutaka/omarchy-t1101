@@ -57,6 +57,14 @@ Before flashing anything, run `boot/preflight-and-backup.sh` and read
 [docs/FLASHING.md](docs/FLASHING.md). Never flash a prefixed partition
 (`m2_*`, `r2_*`) or any `super` partition.
 
+## First boot and accounts
+
+Fresh images autologin as desktop user `hypr` with the default password `admin`,
+and idle lock/screensaver are disabled. Run `passwd` after first boot to replace
+`admin` before exposing the tablet to other networks. `root` and `alarm` are
+locked; use `ssh` to root with your own ed25519 public key, or `sudo -i` from
+`hypr`.
+
 ## Builds
 
 Builds run in GitHub Actions:
