@@ -9,7 +9,7 @@ WORK=${ROOTFS_WORK_DIR:-$REPO/work/rootfs}
 DL=${ROOTFS_DL_DIR:-$WORK/dl}
 TREE=${ROOTFS_TREE_DIR:-$WORK/tree}
 OUT=${ROOTFS_OUT_DIR:-$WORK/out}
-ARCHIVE=$DL/ArchLinuxARM-aarch64-latest.tar.gz
+ARCHIVE=$DL/ArchLinuxARM-2026.08-aarch64-rootfs.tar.gz
 OMARCHY_KEY=$HERE/keys/omarchy.gpg
 OMARCHY_FINGERPRINT=40DFB630FF42BCFFB047046CF0134EE680CAC571
 
@@ -25,9 +25,9 @@ done
 mkdir -p "$WORK" "$OUT"
 
 if [[ ! -s $ARCHIVE ]]; then
-  if [[ -s $REPO/ArchLinuxARM-aarch64-latest.tar.gz ]]; then
+  if [[ -s $REPO/ArchLinuxARM-2026.08-aarch64-rootfs.tar.gz ]]; then
     mkdir -p "$DL"
-    install -m 0644 "$REPO/ArchLinuxARM-aarch64-latest.tar.gz" "$ARCHIVE"
+    install -m 0644 "$REPO/ArchLinuxARM-2026.08-aarch64-rootfs.tar.gz" "$ARCHIVE"
   else
     ROOTFS_DL_DIR=$DL "$HERE/fetch-alarm.sh"
   fi

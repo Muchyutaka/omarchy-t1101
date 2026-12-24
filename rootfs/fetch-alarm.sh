@@ -4,8 +4,8 @@ set -euo pipefail
 
 REPO=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 DL=${ROOTFS_DL_DIR:-$REPO/work/rootfs/dl}
-BASE=${ALARM_BASE:-https://ca.us.mirror.archlinuxarm.org/os}
-ARCHIVE=ArchLinuxARM-aarch64-latest.tar.gz
+BASE=${ALARM_BASE:-https://ca.us.mirror.archlinuxarm.org/os/multi}
+ARCHIVE=ArchLinuxARM-2026.08-aarch64-rootfs.tar.gz
 EXPECTED_SHA256=42a4eeaa038994ffd31fa173256ef2f0ef511358eeb41b9ea1f8626391b9b319
 KEY=$REPO/rootfs/keys/archlinuxarm-build-system.asc
 
