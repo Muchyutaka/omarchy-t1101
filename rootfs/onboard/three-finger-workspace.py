@@ -119,9 +119,9 @@ def main():
         start_avg = None
         last_avg = None
         had_multi = False
+        # Keep the last x/y: evdev only sends values that changed, so a new
+        # contact on a reused slot may act on coordinates from the old touch.
         for s in slots.values():
-            s["x"] = None
-            s["y"] = None
             s["active"] = False
 
     def slot():
