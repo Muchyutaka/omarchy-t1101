@@ -22,8 +22,9 @@ chroot_target /usr/bin/groupadd --force input
 chroot_target /usr/bin/groupadd --force render
 chroot_target /usr/bin/groupadd --force seat
 chroot_target /usr/bin/groupadd --force wheel
+chroot_target /usr/bin/groupadd --force rfkill
 chroot_target /usr/bin/useradd --create-home --uid 1001 --user-group \
-  --groups wheel,video,render,input,audio,seat --shell /usr/bin/bash hypr
+  --groups wheel,video,render,input,audio,seat,rfkill --shell /usr/bin/bash hypr
 # Default passwords for fresh images: root for SSH and hypr for desktop/sudo.
 # Change both after first login.
 printf 'root:admin\nhypr:admin\n' | chroot_target /usr/bin/chpasswd
@@ -314,6 +315,8 @@ install -m 0644 "$REPO/rootfs/overlay/etc/udev/rules.d/99-tablet-gpu.rules" \
   "$ROOT/etc/udev/rules.d/99-tablet-gpu.rules"
 install -m 0644 "$REPO/rootfs/overlay/etc/udev/rules.d/99-t1101-upower.rules" \
   "$ROOT/etc/udev/rules.d/99-t1101-upower.rules"
+install -m 0644 "$REPO/rootfs/overlay/etc/udev/rules.d/99-t1101-rfkill.rules" \
+  "$ROOT/etc/udev/rules.d/99-t1101-rfkill.rules"
 install -m 0644 "$REPO/sensors/99-tablet-sensors.rules" \
   "$ROOT/etc/udev/rules.d/99-tablet-sensors.rules"
 

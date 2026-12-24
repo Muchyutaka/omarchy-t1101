@@ -1,0 +1,3 @@
+# logind uaccess ACLs are not applied to /dev/rfkill on this tablet, which
+# leaves Omarchy's Bluetooth toggle unable to write the rfkill soft block.
+KERNEL=="rfkill", SUBSYSTEM=="misc", GROUP="rfkill", MODE="0666", TAG+="uaccess"

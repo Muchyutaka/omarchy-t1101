@@ -32,6 +32,14 @@ if [ -f "$BTCONF_SRC" ]; then
   fi
 fi
 
+# Ask the Bluetooth helper for the direction rather than comparing against
+# Quickshell's adapter.enabled, which can lag behind an rfkill change.
+BTPANEL=/usr/share/omarchy/shell/plugins/panels/bluetooth/Panel.qml
+if [ -f "$BTPANEL" ] && grep -q 'adapter.enabled ? "off" : "on"' "$BTPANEL"; then
+  sed -i 's/\["omarchy-bluetooth", adapter.enabled ? "off" : "on"\]/["omarchy-bluetooth", "toggle"]/' "$BTPANEL" &&
+    log "reapplied Bluetooth toggle direction fix"
+fi
+
 # Skip the 0 Wh battery_tran_auto_test supply in the shell's battery status.
 BAT=/usr/bin/omarchy-battery-status
 if [ -f "$BAT" ] && ! grep -q battery_tran_auto_test "$BAT"; then
