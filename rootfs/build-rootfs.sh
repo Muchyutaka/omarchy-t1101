@@ -196,7 +196,7 @@ chroot "$TREE" /usr/bin/pacman -Syu --noconfirm --ignore linux-aarch64
 # provider up front so the dependency resolves to it and no interactive prompt
 # is needed.
 chroot "$TREE" /usr/bin/pacman -S --needed --noconfirm \
-  maplemono-nf-cn-basic omarchy=4.6.1-1 omarchy-settings=4.6.1-1 openssh wpa_supplicant iw
+  maplemono-nf-cn-basic omarchy=4.6.2-1 omarchy-settings=4.6.2-1 openssh wpa_supplicant iw
 
 mapfile -t defaults < <(chroot "$TREE" /usr/bin/env OMARCHY_PATH=/usr/share/omarchy \
   /usr/bin/omarchy-pkg-defaults aarch64)
@@ -224,8 +224,8 @@ chroot "$TREE" /usr/bin/pacman -S --needed --noconfirm qt6-multimedia-ffmpeg squ
 # Validate exact Omarchy runtime versions and verify the resulting local DB has
 # each package in the resolved architecture manifest.
 chroot "$TREE" /usr/bin/pacman -Q omarchy omarchy-settings | tee "$WORK/omarchy-versions.txt"
-grep -Fxq 'omarchy 4.6.1-1' "$WORK/omarchy-versions.txt"
-grep -Fxq 'omarchy-settings 4.6.1-1' "$WORK/omarchy-versions.txt"
+grep -Fxq 'omarchy 4.6.2-1' "$WORK/omarchy-versions.txt"
+grep -Fxq 'omarchy-settings 4.6.2-1' "$WORK/omarchy-versions.txt"
 chroot "$TREE" /usr/bin/pacman -Q >"$WORK/installed-packages.txt"
 while IFS= read -r package; do
   grep -q "^${package} " "$WORK/installed-packages.txt" || {

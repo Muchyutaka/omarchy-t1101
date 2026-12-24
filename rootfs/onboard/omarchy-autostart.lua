@@ -1,7 +1,7 @@
 -- T1101: full GPU desktop (Zink + PanVK). Clear compositor-only variables
 -- from the user manager, then import the GPU application profile so apps
 -- launched from the shell inherit Zink/kopper instead of raw Zink/llvmpipe.
--- Based on Omarchy 4.6.1 default/hypr/autostart.lua.
+-- Based on Omarchy 4.6.2 default/hypr/autostart.lua.
 local function app(command)
   local quoted = "\x27" .. command:gsub("\x27", "\x27\\\x27\x27") .. "\x27"
   hl.exec_cmd("/opt/omarchy-tablet/gpu/app-env sh -c " .. quoted)

@@ -1,10 +1,10 @@
-# Omarchy 4.6.1 on T1101
+# Omarchy 4.6.2 on T1101
 
-The desktop is the official aarch64 Omarchy 4.6.1 package set installed onto Arch Linux ARM. No Omarchy ISO, Limine bootloader, or replacement kernel is used; Android's boot chain and the stock GKI/vendor-module stack remain responsible for boot and device hardware.
+The desktop is the official aarch64 Omarchy 4.6.2 package set installed onto Arch Linux ARM. No Omarchy ISO, Limine bootloader, or replacement kernel is used; Android's boot chain and the stock GKI/vendor-module stack remain responsible for boot and device hardware.
 
 ## Rootfs workflow behavior
 
-`.github/workflows/rootfs.yml` installs the official `omarchy` and `omarchy-settings` packages pinned to `4.6.1-1`, applies the upstream aarch64 default package composition, and records the resolved package list. The two current package-name changes are handled explicitly (`nvim` maps to `neovim`; `dotnet-runtime` maps to `dotnet-runtime-bin`). The workflow refuses to produce an image if the expected package set or Omarchy versions are missing.
+`.github/workflows/rootfs.yml` installs the official `omarchy` and `omarchy-settings` packages pinned to `4.6.2-1`, applies the upstream aarch64 default package composition, and records the resolved package list. The two current package-name changes are handled explicitly (`nvim` maps to `neovim`; `dotnet-runtime` maps to `dotnet-runtime-bin`). The workflow refuses to produce an image if the expected package set or Omarchy versions are missing.
 
 The T1101 image does not blindly run `omarchy-apply-system`: that upstream installer runs many laptop/UEFI/vendor-specific setup steps unrelated to this Android GKI device. Instead, the image configures only the required services and user state: greetd/UWSM session, NetworkManager/systemd-resolved, USB gadget, SSH host keys, T1101 hardware bring-up, and the ext4 growth service.
 

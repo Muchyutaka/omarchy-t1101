@@ -26,8 +26,8 @@ if [ -s "$ART/SHA256SUMS" ]; then check "SHA256SUMS present" 0; else check "SHA2
 
 grep_check "IMAGE-METADATA label" 'Filesystem label: omarchy-root' "$ART/IMAGE-METADATA.txt"
 grep_check "IMAGE-METADATA type" 'Filesystem type: ext4' "$ART/IMAGE-METADATA.txt"
-grep_check "Omarchy 4.6.1 pinned" 'omarchy 4.6.1-1' "$ART/omarchy-versions.txt"
-grep_check "Omarchy settings 4.6.1 pinned" 'omarchy-settings 4.6.1-1' "$ART/omarchy-versions.txt"
+grep_check "Omarchy 4.6.2 pinned" 'omarchy 4.6.2-1' "$ART/omarchy-versions.txt"
+grep_check "Omarchy settings 4.6.2 pinned" 'omarchy-settings 4.6.2-1' "$ART/omarchy-versions.txt"
 for p in neovim dotnet-runtime-bin hyprland greetd; do
   grep_check "package manifest has $p" "$p" "$ART/omarchy-packages.txt"
 done
@@ -118,7 +118,7 @@ stat_out=$(dbg 'stat /etc/pacman.d' | tr '\n' ' ')
 echo "$stat_out" | grep -qE 'User: +0 +Group: +0'; check "/etc/pacman.d owner 0" $?
 
 if cat_file etc/omarchy-tablet-release "$WORK/release"; then
-  grep_check "release marker" 'Omarchy 4.6.1 / TECNO T1101' "$WORK/release"
+  grep_check "release marker" 'Omarchy 4.6.2 / TECNO T1101' "$WORK/release"
 else
   check "release marker" 1
 fi
