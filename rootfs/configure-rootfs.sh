@@ -215,7 +215,9 @@ p.write_text(json.dumps(data, indent=2) + '\n')
 PY
 # Panel: native 60Hz (90Hz caused DSI reset loops), scale 1.5, rotation from
 # tablet-transform; GDK_SCALE=1 so GTK/XWayland matches. Matches live tablet.
-install -m 0644 -o hypr -g hypr "$REPO/omarchy/staged/monitors.lua" \
+# Host-side install/chown must use numeric hypr IDs (1001); the builder
+# host does not have the target's hypr user in /etc/passwd.
+install -m 0644 -o 1001 -g 1001 "$REPO/omarchy/staged/monitors.lua" \
   "$ROOT/home/hypr/.config/hypr/monitors.lua"
 
 # Patched upowerd: corrects the stuck charging icon when the charger terminates
@@ -248,7 +250,7 @@ ln -sf "../../MediaTek/mt6789-mt6366/mt6789-mt6366.conf" \
   "$ROOT/usr/share/alsa/ucm2/conf.d/mt6789-mt6366/mt6789-mt6366.conf"
 install -m 0644 "$REPO/rootfs/audio/tablet-speaker.conf" \
   "$ROOT/etc/alsa/conf.d/99-tablet-speaker.conf"
-install -D -o hypr -g hypr -m 0644 "$REPO/rootfs/audio/51-tablet-speaker.conf" \
+install -D -o 1001 -g 1001 -m 0644 "$REPO/rootfs/audio/51-tablet-speaker.conf" \
   "$ROOT/home/hypr/.config/wireplumber/wireplumber.conf.d/51-tablet-speaker.conf"
 
 # MediaTek DRM's hardware cursor plane corrupts scanout on the T1101 when a
@@ -312,9 +314,9 @@ install -m 0644 "$REPO/sensors/99-tablet-sensors.rules" \
   "$ROOT/etc/udev/rules.d/99-tablet-sensors.rules"
 
 # Chrome GPU flags (Mali via panvk-apps --gpu-launcher).
-install -m 0644 -o hypr -g hypr "$REPO/rootfs/onboard/chrome-gpu-flags.conf" \
+install -m 0644 -o 1001 -g 1001 "$REPO/rootfs/onboard/chrome-gpu-flags.conf" \
   "$ROOT/home/hypr/.config/chrome-flags.conf"
-install -m 0644 -o hypr -g hypr "$REPO/rootfs/onboard/chrome-gpu-flags.conf" \
+install -m 0644 -o 1001 -g 1001 "$REPO/rootfs/onboard/chrome-gpu-flags.conf" \
   "$ROOT/home/hypr/.config/chromium-flags.conf"
 
 # Prebuilt open-source GPU payload: panvk-fourfect (compositor/shell),
@@ -350,9 +352,9 @@ install -m 0755 "$REPO/rootfs/onboard/gpu-off.sh" "$ROOT/opt/omarchy-tablet/gpu/
 # Source for the compositor-only glFlush -> glFinish shim (compiled on tablet
 # alongside the native PanVK build).
 install -m 0644 "$REPO/rootfs/onboard/gl-finish.c" "$ROOT/opt/omarchy-tablet/gpu/gl-finish.c"
-install -D -o hypr -g hypr -m 0644 "$REPO/rootfs/onboard/omarchy-autostart.lua" \
+install -D -o 1001 -g 1001 -m 0644 "$REPO/rootfs/onboard/omarchy-autostart.lua" \
   "$ROOT/home/hypr/.config/default/hypr/autostart.lua"
-chown -R hypr:hypr "$ROOT/home/hypr/.config/uwsm"
+chown -R 1001:1001 "$ROOT/home/hypr/.config/uwsm"
 
 # T1101 has no physical keyboard: start the on-screen keyboard with the
 # desktop session. It appears when a text field is focused.
@@ -379,8 +381,8 @@ fi
 # Auto-rotate watcher (sc7a20_acc via /dev/hf_manager) and default-on marker.
 install -m 0755 "$REPO/sensors/tablet-orientation" \
   "$ROOT/opt/omarchy-tablet/tablet-orientation"
-install -d -o hypr -g hypr "$ROOT/home/hypr/.local/state/omarchy"
-install -m 0644 -o hypr -g hypr /dev/null "$ROOT/home/hypr/.local/state/omarchy/tablet-autorotate"
+install -d -o 1001 -g 1001 "$ROOT/home/hypr/.local/state/omarchy"
+install -m 0644 -o 1001 -g 1001 /dev/null "$ROOT/home/hypr/.local/state/omarchy/tablet-autorotate"
 if [ -f "$A" ] && ! grep -q 'tablet-orientation watch' "$A"; then
   printf '%s\n' 'o.launch_on_start("/opt/omarchy-tablet/tablet-orientation watch")' >>"$A"
 fi
