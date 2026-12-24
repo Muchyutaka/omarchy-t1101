@@ -154,7 +154,7 @@ systemctl --root="$ROOT" mask NetworkManager-wait-online.service
 systemctl --root="$ROOT" mask systemd-networkd-wait-online.service
 
 # Set Omarchy's login screen to autologin to the tablet owner; this runs the
-# packaged helper so its greetd/PAM configuration follows Omarchy 4.6.2.
+# packaged helper so its greetd/PAM configuration follows Omarchy.
 chroot_target /usr/bin/omarchy-system-login hypr --autologin
 # The controlled setup skips Omarchy's lock-screen step; without its PAM file
 # the shell refuses to lock ("missing-pam") and warns on every suspend.
@@ -385,7 +385,7 @@ if [ -f "$A" ] && ! grep -q 'tablet-orientation watch' "$A"; then
   printf '%s\n' 'o.launch_on_start("/opt/omarchy-tablet/tablet-orientation watch")' >>"$A"
 fi
 
-# Omarchy 4.6.2 loads ~/.config/hypr/bindings.lua (Lua o.bind/o.rebind), not
+# Omarchy loads ~/.config/hypr/bindings.lua (Lua o.bind/o.rebind), not
 # bindings.conf. Super+O toggles USB OTG host mode (boot stays in device mode
 # so the 172.16.42.1 debug link is available; re-plug the USB device after
 # toggling), Super+K toggles the on-screen keyboard, Super+R flips rotation.
@@ -406,6 +406,7 @@ chroot_target /usr/bin/chown -R hypr:hypr /home/hypr
 # Log a precise package and release inventory for later audit.
 install -d -m 0755 "$ROOT/var/lib/omarchy-tablet"
 chroot_target /usr/bin/pacman -Q >"$ROOT/var/lib/omarchy-tablet/packages.txt"
-printf 'Omarchy 4.6.2 / TECNO T1101\n' >"$ROOT/etc/omarchy-tablet-release"
+OMARCHY_VERSION=$(chroot_target /usr/bin/pacman -Q omarchy | cut -d' ' -f2)
+printf 'Omarchy %s / TECNO T1101\n' "$OMARCHY_VERSION" >"$ROOT/etc/omarchy-tablet-release"
 chmod 0644 "$ROOT/etc/omarchy-tablet-release" "$ROOT/var/lib/omarchy-tablet/packages.txt"
 echo "Configured T1101 root at $ROOT"

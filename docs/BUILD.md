@@ -16,12 +16,12 @@ Dispatch `.github/workflows/kernel.yml`. The successful kernel run `50810578535`
 
 The local copy of that action artifact is `../work/kernel-artifact-latest/`. Verify `SHA256SUMS` before using any item. This kernel has booted on the T1101.
 
-## Omarchy 4.6.2 root filesystem
+## Omarchy root filesystem
 
 Dispatch `.github/workflows/rootfs.yml`. It:
 
 1. Fetches the pinned ALARM aarch64 bootstrap archive and verifies SHA-256, MD5, and the Arch Linux ARM signature.
-2. Registers QEMU aarch64 binfmt, installs packages in a chroot, authenticates the Omarchy repository, pins `omarchy` and `omarchy-settings` to 4.6.2, and installs the Omarchy aarch64 default package composition. Current package aliases are resolved explicitly: `nvim` → `neovim`, `dotnet-runtime` → `dotnet-runtime-bin`.
+2. Registers QEMU aarch64 binfmt, installs packages in a chroot, authenticates the Omarchy repository, installs the current stable `omarchy` and `omarchy-settings`, and installs the Omarchy aarch64 default package composition. Current package aliases are resolved explicitly: `nvim` → `neovim`, `dotnet-runtime` → `dotnet-runtime-bin`.
 3. Builds the static aarch64/musl MediaTek Wi-Fi/Bluetooth helpers and runs the userspace tests.
 4. Builds `fgd-kernel-mode`, installs the T1101 bring-up and fixes from `rootfs/configure-rootfs.sh` (including the patched `upowerd` and prebuilt GPU payload), creates an ext4 root filesystem, and converts it to an Android sparse image. `orphan_file` and `metadata_csum_seed` are disabled for the target 5.10 kernel; the first Linux boot grows the filesystem to the userdata partition.
 5. Uploads the rootfs image, metadata, package manifest, connectivity binaries, and SHA-256 manifest as `omarchy-t1101-rootfs`.

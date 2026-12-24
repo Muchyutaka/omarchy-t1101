@@ -7,7 +7,7 @@
 1. The kernel's embedded stage0 starts at `/linuxinit`, mounts the early filesystems, and loads the stock T1101 vendor ramdisk's `modules.load` closure.
 2. Stage0 searches for shared `init_boot_b` and runs the stage1 raw newc cpio if present. The built-in init is the fallback.
 3. Stage1 creates the USB rescue/debug gadget, locates Main's userdata partition by `PARTNAME=userdata`, mounts the ext4 root, and `switch_root`s to systemd.
-4. The rootfs runs Arch Linux ARM with Omarchy 4.6.2. `omarchy-hw.service` mounts Main's vendor EROFS/vendor_dlkm extents read-only, loads the audited T1101 module subsets, and attempts the MediaTek connectivity helpers.
+4. The rootfs runs Arch Linux ARM with Omarchy. `omarchy-hw.service` mounts Main's vendor EROFS/vendor_dlkm extents read-only, loads the audited T1101 module subsets, and attempts the MediaTek connectivity helpers.
 5. A first-boot systemd unit grows the ext4 filesystem to the userdata partition's full size.
 
 The current install boots through this chain with `init_boot_b` left zeroed; stage0 falls back to the built-in full init when no stage1 is present. The original stock `boot.img` is the rollback source.
@@ -16,7 +16,7 @@ The current install boots through this chain with `init_boot_b` left zeroed; sta
 
 - Kernel and initramfs: `.github/workflows/kernel.yml`.
 - Omarchy rootfs and static connectivity helpers: `.github/workflows/rootfs.yml`.
-- Rootfs uses the verified Arch Linux ARM aarch64 bootstrap archive, official Omarchy stable packages pinned to 4.6.2, and an ext4 image with `orphan_file` and `metadata_csum_seed` disabled for GKI 5.10 compatibility.
+- Rootfs uses the verified Arch Linux ARM aarch64 bootstrap archive, current Omarchy stable packages, and an ext4 image with `orphan_file` and `metadata_csum_seed` disabled for GKI 5.10 compatibility.
 - The rootfs image is built at 16 GiB and expands online to the userdata partition at first boot.
 
 New artifacts still need a successful workflow run, verified SHA-256 manifest, and checked image metadata before flashing. Deployment commands are in [FLASHING.md](FLASHING.md).

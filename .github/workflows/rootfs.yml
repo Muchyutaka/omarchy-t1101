@@ -33,7 +33,7 @@ jobs:
             work/rootfs/dl
             connectivity/work/alpine
             connectivity/work/musl-sysroot
-          key: t1101-rootfs-omarchy-4.6.2-alarm-42a4eeaa-musl-1.2.6-r3-clang-r416183b-v1
+          key: t1101-rootfs-alarm-42a4eeaa-musl-1.2.6-r3-clang-r416183b-v1
       - name: Prepare static connectivity helpers
         run: |
           connectivity/prepare-build.sh
@@ -49,7 +49,7 @@ jobs:
         run: |
           OUT=$PWD/power/out CC=aarch64-linux-gnu-gcc sh power/src/build-fgd.sh
           file power/out/fgd-kernel-mode | grep -q 'ARM aarch64.*statically linked'
-      - name: Build Arch Linux ARM + Omarchy 4.6.2 rootfs
+      - name: Build Arch Linux ARM + Omarchy rootfs
         env:
           ROOTFS_SIZE: 16G
         run: sudo --preserve-env=ROOTFS_SIZE rootfs/build-rootfs.sh
@@ -63,15 +63,15 @@ jobs:
             work/rootfs/dl
             connectivity/work/alpine
             connectivity/work/musl-sysroot
-          key: t1101-rootfs-omarchy-4.6.2-alarm-42a4eeaa-musl-1.2.6-r3-clang-r416183b-v1
+          key: t1101-rootfs-alarm-42a4eeaa-musl-1.2.6-r3-clang-r416183b-v1
       - name: Verify image and package manifest
         run: |
           test -s work/rootfs/out/omarchy-t1101-rootfs.sparse.img
           test "$(stat -c %s work/rootfs/out/omarchy-t1101-rootfs.sparse.img)" -lt $((16 * 1024 * 1024 * 1024))
           grep -Fx 'Filesystem label: omarchy-root' work/rootfs/out/IMAGE-METADATA.txt
           grep -Fx 'Filesystem type: ext4' work/rootfs/out/IMAGE-METADATA.txt
-          grep -Fx 'omarchy 4.6.2-1' work/rootfs/omarchy-versions.txt
-          grep -Fx 'omarchy-settings 4.6.2-1' work/rootfs/omarchy-versions.txt
+          grep -Eq '^omarchy [0-9]' work/rootfs/omarchy-versions.txt
+          grep -Eq '^omarchy-settings [0-9]' work/rootfs/omarchy-versions.txt
           grep -E '^(neovim|dotnet-runtime-bin)$' work/rootfs/omarchy-packages.txt
       - name: Package transfer artifacts
         run: |
