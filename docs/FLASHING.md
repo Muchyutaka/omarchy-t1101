@@ -91,7 +91,7 @@ Main active. Never wipe from ROM 2.
 
 ## Before any future flash
 
-Run `boot/preflight-and-backup.sh` while **ROM 2 / HyperOS is active**
+Run `boot/preflight-and-backup.sh` while **ROM 2 is active**
 (Android booted into ROM 2, so Main is parked as `m2_*` and `m2_boot.img` is
 Main's rollback image), review the live partition names and sizes, and keep a
 copy of the output off-device. The script intentionally exits 3 with Main

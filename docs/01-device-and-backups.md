@@ -16,7 +16,7 @@ The TECNO MegaPad 11 (T1101, MediaTek MT6789/MT8781) runs Morpheus multiboot.
 
 ## Backup
 
-A read-only preflight taken while **ROM 2 / HyperOS was active** is kept in
+A read-only preflight taken while **ROM 2 was active** is kept in
 `../work/preflight-main/`. In that state Main is parked as `m2_*`, so
 `m2_boot.img` there is Main's original boot image and the rollback source.
 

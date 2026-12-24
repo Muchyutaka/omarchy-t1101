@@ -4,7 +4,7 @@
 
 Arch Linux ARM with Omarchy on the TECNO MegaPad 11 (T1101, MT6789/MT8781).
 It installs to Main's `userdata` and `boot_a` under Morpheus multiboot and leaves
-ROM 2 / HyperOS untouched. The kernel is the stock Android 12 GKI 5.10.237 rebuilt
+ROM 2 untouched. The kernel is the stock Android 12 GKI 5.10.237 rebuilt
 with an ABI-compatible config; the original vendor modules and firmware stay on
 Main's read-only partitions.
 
