@@ -22,6 +22,16 @@ else
   log "WARNING: $PATCHED missing or checksum mismatch"
 fi
 
+# BlueZ upgrades replace /etc/bluetooth/main.conf; keep the T1101 fast-scan
+# tuning (full-duty LE discovery/connect, shorter BR/EDR page timeout).
+BTCONF=/etc/bluetooth/main.conf
+BTCONF_SRC=/opt/omarchy-tablet/bluetooth-main.conf
+if [ -f "$BTCONF_SRC" ]; then
+  if [ ! -f "$BTCONF" ] || ! grep -q '^ScanWindowConnect = 0x0060' "$BTCONF"; then
+    install -m 0644 "$BTCONF_SRC" "$BTCONF" && log "reapplied Bluetooth fast-scan config"
+  fi
+fi
+
 # Skip the 0 Wh battery_tran_auto_test supply in the shell's battery status.
 BAT=/usr/bin/omarchy-battery-status
 if [ -f "$BAT" ] && ! grep -q battery_tran_auto_test "$BAT"; then

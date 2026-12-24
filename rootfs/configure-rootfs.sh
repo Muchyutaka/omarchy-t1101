@@ -82,6 +82,10 @@ install -m 0755 "$REPO/rootfs/overlay/usr/local/sbin/omarchy-tablet-grow-root" \
   "$ROOT/usr/local/sbin/omarchy-tablet-grow-root"
 install -m 0644 "$REPO/rootfs/overlay/etc/systemd/journald.conf.d/10-persistent.conf" \
   "$ROOT/etc/systemd/journald.conf.d/10-persistent.conf"
+install -m 0644 "$REPO/rootfs/overlay/etc/bluetooth/main.conf" \
+  "$ROOT/opt/omarchy-tablet/bluetooth-main.conf"
+install -D -m 0644 "$REPO/rootfs/overlay/etc/bluetooth/main.conf" \
+  "$ROOT/etc/bluetooth/main.conf"
 install -m 0644 "$REPO/rootfs/onboard/90-omarchy-quiet.conf" "$ROOT/etc/sysctl.d/90-omarchy-quiet.conf"
 
 # Move the vendor bring-up scripts and generated connectivity helpers into the

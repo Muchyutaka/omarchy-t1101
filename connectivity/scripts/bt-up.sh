@@ -16,6 +16,15 @@ BDF=/mnt/vendor/nvdata/APCFG/APRDEB/BT_Addr; ARGS=""
 echo $! > $ST/mtk-bt-bridge.pid
 i=0; while [ $i -lt 30 ]; do [ -d /sys/class/bluetooth/hci0 ] && break; sleep 1; i=$((i+1)); done
 if [ -d /sys/class/bluetooth/hci0 ]; then say "hci0 present after ${i}s"; else say "ERROR: hci0 never appeared"; tail -n 20 $ST/mtk-bt-bridge.log; dmesg | grep -E 'MTK-BT|Bluetooth|hci|WMT' | tail -n 40; exit 3; fi
+# The controller can come up before the bridge sees an HCI Reset, leaving the
+# firmware default BD address instead of the factory one. Power-cycling hci0
+# forces a Reset so mtk-bt-bridge writes the NVRAM address (vendor cmd 0xfc1a).
+if command -v btmgmt >/dev/null 2>&1; then
+  if btmgmt --index 0 power off >/dev/null 2>&1; then
+    sleep 0.5
+    btmgmt --index 0 power on >/dev/null 2>&1 || say "WARNING: btmgmt power on failed"
+  fi
+fi
 dmesg | grep -E 'MTK-BT|Bluetooth|hci0' | tail -n 20
 command -v hciconfig >/dev/null && hciconfig -a
 exit 0
