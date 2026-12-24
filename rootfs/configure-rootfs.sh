@@ -425,18 +425,21 @@ install -m 0755 "$REPO/sensors/tablet-orientation" \
 install -d -o hypr -g hypr "$ROOT/home/hypr/.local/state/omarchy"
 install -m 0644 -o hypr -g hypr /dev/null "$ROOT/home/hypr/.local/state/omarchy/tablet-autorotate"
 
-# Super+O toggles USB OTG host mode. Boot stays in device mode so the
-# 172.16.42.1 debug link is available; re-plug the USB device after toggling.
-F="$ROOT/home/hypr/.config/hypr/bindings.conf"
+# Omarchy 4.6.1 loads ~/.config/hypr/bindings.lua (Lua o.bind/o.rebind), not
+# bindings.conf. Super+O toggles USB OTG host mode (boot stays in device mode
+# so the 172.16.42.1 debug link is available; re-plug the USB device after
+# toggling), Super+K toggles the on-screen keyboard, Super+R flips rotation.
+F="$ROOT/home/hypr/.config/hypr/bindings.lua"
 mkdir -p "$(dirname "$F")"
-if [ ! -f "$F" ] || ! grep -q otg-mode "$F"; then
-  printf '%s\n' 'bind = SUPER, O, exec, /opt/omarchy-tablet/otg-mode.sh toggle' >>"$F"
-  if ! grep -q keyboard-toggle "$F"; then
-    printf '%s\n' 'bind = SUPER, K, exec, /opt/omarchy-tablet/keyboard-toggle.sh' >>"$F"
-  fi
+[ -f "$F" ] || printf '%s\n' '-- T1101 tablet keybindings' >"$F"
+if ! grep -q otg-mode "$F"; then
+  printf '%s\n' 'o.rebind("SUPER + O", "USB OTG host/device", "/opt/omarchy-tablet/otg-mode.sh toggle")' >>"$F"
+fi
+if ! grep -q keyboard-toggle "$F"; then
+  printf '%s\n' 'o.rebind("SUPER + K", "On-screen keyboard", "/opt/omarchy-tablet/keyboard-toggle.sh")' >>"$F"
 fi
 if ! grep -q tablet-orientation "$F"; then
-  printf '%s\n' 'bind = SUPER, R, exec, /opt/omarchy-tablet/tablet-orientation flip' >>"$F"
+  printf '%s\n' 'o.rebind("SUPER + R", "Flip display rotation", "/opt/omarchy-tablet/tablet-orientation flip")' >>"$F"
 fi
 chroot_target /usr/bin/chown -R hypr:hypr /home/hypr
 
