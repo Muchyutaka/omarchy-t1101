@@ -1,19 +1,22 @@
 #!/bin/bash
 # boot/preflight-and-backup.sh - read-only T1101/Morpheus preflight + backup.
 #
-# Run from a host with adb (device booted into the current Android ROM2):
+# Run from a host with adb while Android is booted into ROM 2 / HyperOS
+# (the active ROM owns the normal names; Main is parked as m2_*):
 #   boot/preflight-and-backup.sh [local-output-dir]
-# Or on-device (Termux with root):
+# Or on-device in ROM 2 (Termux with root):
 #   boot/preflight-and-backup.sh --local [local-output-dir]
 #
 # It NEVER writes to a block device. It reads partition metadata, runs lpdump/blkid,
-# dumps small critical partitions (Main's boot_a etc. plus ROM 2's m2_* for reference), saves super
-# head/tail + full sha256, and copies
-# the backup to /sdcard/Download/t1101-backup-<stamp>/ on the device.
+# dumps small critical partitions (Main's m2_* including m2_boot.img, the rollback
+# source, plus ROM 2's normal names for reference), saves super/m2_super head/tail
+# and full sha256, and copies the backup to /sdcard/Download/t1101-backup-<stamp>/
+# on the device.
 #
 # Root is required (KernelSU/Magisk su, or adb root on userdebug). If the device is not
-# in the expected state (Main running with normal names; ROM 2 as m2_*) it still saves
-# the evidence and exits 3 so you can inspect before flashing anything.
+# in the expected state (ROM 2 active with normal names; Main as m2_*) it still saves
+# the evidence and exits 3 so you can inspect before flashing anything. Never restore
+# Main from a boot_a.img captured while ROM 2 is active: that image is ROM 2's boot.
 set -euo pipefail
 
 MODE=host
@@ -90,6 +93,7 @@ STATE=$OUT/state.txt
 	df -h 2>/dev/null
 	echo "--- by-name ---"
 	ls -l "$BYNAME" 2>/dev/null
+	echo "expected_active_rom=ROM 2 (normal names = ROM 2; m2_* = Main)"
 } >> "$STATE" 2>&1
 
 ID=$(getprop ro.product.device 2>/dev/null)
@@ -101,8 +105,8 @@ case "$ID $MODEL" in
 esac
 
 missing=
-# Confirmed by the Morpheus author for this tablet: Main is running and owns the normal names
-# (boot_a, userdata, super); every m2_* partition belongs to ROM 2 (HyperOS) and is never a target.
+# With ROM 2 active, the normal names (boot_a, userdata, super) belong to ROM 2;
+# Main is parked as m2_* and m2_boot.img is Main's rollback boot image.
 for p in boot_a userdata super init_boot_b m2_boot m2_userdata m2_super; do
 	exists "$p" || missing="$missing $p"
 done
@@ -118,9 +122,10 @@ done
 if [ -n "$missing" ]; then
 	MORPHEUS=0
 	say "MORPHEUS STATE INCOMPLETE: missing$missing"
-	say "The device may not be running ROM2 with the Morpheus LK, or the m2_* names differ."
+	say "The device may not be running ROM 2 with the Morpheus LK, or the m2_* names differ."
+	# Running with Main active is expected to fail this check (Main has no m2_* names).
 else
-	say "Expected state present: Main normal names (boot_a/userdata/super) + init_boot_b; ROM 2 as m2_* (never written)"
+	say "Expected state present: ROM 2 active (normal names boot_a/userdata/super) + init_boot_b; Main parked as m2_* (m2_boot.img is Main's rollback image)"
 fi
 
 say "partition table (name dev size_bytes):"
@@ -210,7 +215,7 @@ for p in boot_a init_boot_a vendor_boot_a dtbo_a vbmeta_a vbmeta_system_a vbmeta
 	dump_full "$p"
 done
 
-say "head/tail + metadata for large partitions:"
+say "head/tail + metadata for large partitions (Main's m2_* and ROM 2's normal names):"
 for p in m2_super m2_userdata super userdata; do
 	head_tail "$p"
 done
@@ -223,9 +228,10 @@ hash_dev m2_super
 	echo "---- README ----"
 	echo "Stamp: $STAMP"
 	echo "This backup is READ-ONLY with respect to block devices: only dd if=/dev/block/... and sha256sum /dev/block/... were used."
-	echo "super / m2_super are NOT fully dumped (9 GiB each): head/tail 1 MiB + lpdump/blkid in state.txt + full sha256 in SHA256SUMS."
-	echo "userdata (Main) is NOT fully dumped: only head/tail + metadata. It will be erased when the Linux rootfs is written; back it up separately."
-	echo "m2_* partitions belong to ROM 2 (HyperOS). They are recorded for reference only and are never written."
+	echo "super (ROM 2) / m2_super (Main) are NOT fully dumped (9 GiB each): head/tail 1 MiB + lpdump/blkid in state.txt + full sha256 in SHA256SUMS."
+	echo "m2_userdata (Main) and userdata (ROM 2) are NOT fully dumped: only head/tail + metadata. Main's userdata is erased when the Linux rootfs is written with Main active; back it up separately."
+	echo "This backup was taken with ROM 2 active: m2_* partitions belong to Main and m2_boot.img is Main's rollback boot image. Normal names belong to ROM 2 (HyperOS) in this state."
+	echo "Never restore Main from boot_a.img captured while ROM 2 is active: that is ROM 2's boot image, not Main's."
 	echo "Full small-partition images are in *.img. dd stderr is in dd.log. Full log is preflight.log."
 	echo "Before writing any partition, keep this directory off-device as well (/sdcard/Download/$NAME)."
 } > "$OUT/README.txt"

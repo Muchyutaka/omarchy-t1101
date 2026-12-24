@@ -5,14 +5,19 @@ trusting old notes: connected ROM, active slot, partition names, and sizes.
 
 ## Before any write
 
-1. Run `boot/preflight-and-backup.sh` (host ADB mode) or
-   `boot/preflight-and-backup.sh --local` in rooted Termux.
+1. Boot Android into **ROM 2 / HyperOS** with the expected Morpheus LK and root
+   access available. In this state ROM 2 owns the normal names and Main is
+   parked as `m2_*`, so `m2_boot.img` is Main's rollback boot image. Run
+   `boot/preflight-and-backup.sh` (host ADB mode) or
+   `boot/preflight-and-backup.sh --local` in rooted Termux; the script exits 3
+   unless it sees this ROM-2-active state.
 2. Move the preflight output off-device and keep `state.txt`, `SHA256SUMS`,
    `preflight.log`, and the partition table. The script does not copy Main's
-   full `userdata` (~125 GiB); back up anything needed from it separately.
-3. Confirm Main is active (`fastboot oem rom list` shows `1: Main, active`), on
-   slot `a`, and check the live byte sizes for Main's `boot_a`, Main's
-   `userdata`, and shared `init_boot_b`.
+   full `m2_userdata` (~125 GiB); back up anything needed from it separately.
+3. Before flashing, confirm Main is active in fastboot
+   (`fastboot oem rom list` shows `1: Main, active`), on slot `a`, and check the
+   live byte sizes for Main's `boot_a`, Main's `userdata`, and shared
+   `init_boot_b` against the sizes recorded in the preflight.
 4. Review every command against the live partition map. If any name or size
    differs, stop.
 
@@ -34,12 +39,15 @@ the names change; stop and re-run preflight instead of substituting names.
 
 ## Recovery
 
-The rollback source is Main's original `boot_a` image captured while Main was
-active (stored locally in `../work/preflight-main/m2_boot.img`, `m` = parked
-Main) or the stock TECNO `boot.img`. With Main active:
+The rollback source is Main's original boot image captured by the preflight
+while **ROM 2 was active** (stored locally in
+`../work/preflight-main/m2_boot.img`, `m` = parked Main) or the stock TECNO
+`boot.img`. Never restore Main from a `boot_a.img` captured while ROM 2 is
+active: with ROM 2 active, normal names belong to ROM 2, so that image is ROM
+2's boot. With Main active:
 
 ```sh
-fastboot flash boot_a main-boot-rollback.img
+fastboot flash boot_a /path/to/m2_boot.img
 ```
 
 Restoring Android's `userdata` requires a factory reset from TECNO recovery with

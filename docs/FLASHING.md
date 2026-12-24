@@ -73,17 +73,24 @@ Change it after first login.
 
 ## Rollback
 
-With Main active in fastboot:
+With Main active in fastboot, using Main's `m2_boot.img` captured by the
+ROM-2-active preflight (or the stock TECNO `boot.img`):
 
 ```sh
-fastboot flash boot_a /path/to/main-boot-rollback.img
+fastboot flash boot_a /path/to/m2_boot.img
 ```
+
+Do not use a `boot_a.img` captured while ROM 2 was active; that is ROM 2's boot.
 
 Restoring Android's `userdata` requires a factory reset from TECNO recovery with
 Main active. Never wipe from ROM 2.
 
 ## Before any future flash
 
-Run `boot/preflight-and-backup.sh` with Main active, review the live partition
-names and sizes, and keep a copy of the output off-device. See
-[T1101-SAFETY.md](T1101-SAFETY.md).
+Run `boot/preflight-and-backup.sh` while **ROM 2 / HyperOS is active**
+(Android booted into ROM 2, so Main is parked as `m2_*` and `m2_boot.img` is
+Main's rollback image), review the live partition names and sizes, and keep a
+copy of the output off-device. The script intentionally exits 3 with Main
+active. When flashing, select Main in fastboot and re-confirm the live names
+and sizes. Never restore Main from a `boot_a.img` taken while ROM 2 is active.
+See [T1101-SAFETY.md](T1101-SAFETY.md).

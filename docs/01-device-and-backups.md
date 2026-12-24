@@ -16,20 +16,24 @@ The TECNO MegaPad 11 (T1101, MediaTek MT6789/MT8781) runs Morpheus multiboot.
 
 ## Backup
 
-A read-only preflight with Main active is kept in `../work/preflight-main/`.
+A read-only preflight taken while **ROM 2 / HyperOS was active** is kept in
+`../work/preflight-main/`. In that state Main is parked as `m2_*`, so
 `m2_boot.img` there is Main's original boot image and the rollback source.
 
-Before any future write, run a fresh preflight:
+Before any future write, boot Android into **ROM 2** and run a fresh preflight:
 
 ```sh
 boot/preflight-and-backup.sh        # ADB from host
 boot/preflight-and-backup.sh --local  # rooted Termux
 ```
 
-Copy the output off-device and check `state.txt`, `preflight.log`,
-`SHA256SUMS`, active slot, byte sizes, and that Main owns the normal names. If
-the script reports missing names, failed reads, a mismatched model, or an
-unexpected size, stop and investigate.
+The script expects ROM 2 to own the normal names and Main to own `m2_*`; it
+exits 3 otherwise (including when run with Main active). Copy the output
+off-device and check `state.txt`, `preflight.log`, `SHA256SUMS`, active slot,
+byte sizes, and that `m2_boot.img` is present. If the script reports missing
+names, failed reads, a mismatched model, or an unexpected size, stop and
+investigate. Never restore Main from a `boot_a.img` captured while ROM 2 is
+active: that is ROM 2's boot image.
 
 The preflight does not copy Main's full `userdata` (~125 GiB) or either
 `super`; it records head/tail, filesystem metadata, and full hashes. Back up

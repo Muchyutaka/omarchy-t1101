@@ -33,4 +33,4 @@ The remaining vendor_dlkm modules are intentionally **not** loaded: camera/ISP, 
 
 ## Recovery gate
 
-Run `boot/preflight-and-backup.sh` first, keep a second copy off-device, and verify live fastboot names/sizes/slot state. The reviewed procedure and rollback command are in [FLASHING.md](FLASHING.md). Morpheus LK and all other shared partitions remain untouched.
+Run `boot/preflight-and-backup.sh` with ROM 2 active first, keep a second copy off-device, and verify live fastboot names/sizes/slot state. The reviewed procedure and rollback command are in [FLASHING.md](FLASHING.md). Morpheus LK and all other shared partitions remain untouched.
