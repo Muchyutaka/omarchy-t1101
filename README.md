@@ -41,6 +41,10 @@ Known limits:
   symbol CRCs.
 - Chromium uses software video decode.
 
+In initramfs rescue mode the USB debug link also runs a passwordless root
+telnet on `172.16.42.1:23` (`continue-boot` retries boot; telnet stops once
+Linux starts). Only connect the USB cable to a host you trust while in rescue.
+
 ## Flashing
 
 Only Main is touched, with Main active in Morpheus:

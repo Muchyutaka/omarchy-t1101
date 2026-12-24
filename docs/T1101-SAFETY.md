@@ -37,6 +37,18 @@ partitions. Preserve HyperOS, Morpheus LK, and shared partitions.
 Main owns the normal names whenever Main is the active ROM. If ROM 2 is active,
 the names change; stop and re-run preflight instead of substituting names.
 
+## Rescue mode telnet (passwordless root)
+
+In the initramfs, the USB gadget watcher starts `telnetd` on the private USB
+link: tablet `172.16.42.1`, host `172.16.42.2`, port 23, with `rescue-shell`
+giving a **root shell with no password** (`USB_GADGET_TELNET=1` in
+`initramfs/initramfs-src/init-main`). This is intended only for local USB
+rescue when boot fails; anyone with physical USB access to the tablet gets root
+in that state, so do not leave the tablet in rescue or connect it to an
+untrusted host. Run `continue-boot` to retry the boot; on a successful
+`switch_root` the initramfs helpers, including `telnetd`, are stopped and the
+running Linux system uses key-only root SSH over the same USB link instead.
+
 ## Recovery
 
 The rollback source is Main's original boot image captured by the preflight
