@@ -29,6 +29,7 @@ Arch Linux ARM with Omarchy for the **TECNO MegaPad 11** (T1101, MT6789/MT8781).
 | Input | Touch, three-finger workspace swipes, Squeekboard on-screen keyboard |
 | Screen control | Auto-rotation, brightness, lock screen, hall cover detection |
 | Connectivity | Wi-Fi, Bluetooth audio, USB debug/host switching |
+| Audio | Built-in stereo speakers and microphone through PipeWire |
 | Power | Battery and charging status through a patched `upowerd` |
 | Video | Hardware H264 decode in Arch Chromium through the MediaTek VCU stack |
 | Access | Root SSH over USB and Wi-Fi |
@@ -40,7 +41,6 @@ For hardware notes, see [WORKING-STATE.md](docs/WORKING-STATE.md).
 
 | Area | Issue |
 | --- | --- |
-| Audio | Only the right internal speaker works. |
 | Power | Suspend/resume is untested. |
 | Battery | The percentage is an estimate because the kernel's GM3.0 gauge has no NVRAM calibration. |
 | Display | 90 Hz causes a DSI reset loop, so the panel stays at 60 Hz. |
