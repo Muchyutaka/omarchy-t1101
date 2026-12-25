@@ -235,6 +235,8 @@ PY
 # host does not have the target's hypr user in /etc/passwd.
 install -D -m 0644 -o 1001 -g 1001 "$REPO/omarchy/staged/monitors.lua" \
   "$ROOT/home/hypr/.config/hypr/monitors.lua"
+install -D -m 0644 -o 1001 -g 1001 "$REPO/omarchy/staged/looknfeel.lua" \
+  "$ROOT/home/hypr/.config/hypr/looknfeel.lua"
 
 # Patched upowerd: corrects the stuck charging icon when the charger terminates
 # (battery status stays Charging with current_now=0) and the 10x-small design
@@ -336,6 +338,69 @@ install -D -m 0644 -o 1001 -g 1001 "$REPO/rootfs/onboard/chrome-gpu-flags.conf" 
   "$ROOT/home/hypr/.config/chrome-flags.conf"
 install -D -m 0644 -o 1001 -g 1001 "$REPO/rootfs/onboard/chrome-gpu-flags.conf" \
   "$ROOT/home/hypr/.config/chromium-flags.conf"
+
+# Arch Chromium is the installed browser with stateful V4L2 support; make it
+# the default for links and YouTube web apps (Google Chrome is VA-API only).
+python3 - "$ROOT/home/hypr/.config/mimeapps.list" <<'PY'
+import sys
+from pathlib import Path
+p = Path(sys.argv[1])
+keys = ['text/html', 'x-scheme-handler/http', 'x-scheme-handler/https',
+        'x-scheme-handler/about', 'x-scheme-handler/unknown']
+lines = p.read_text().splitlines() if p.exists() else []
+out, seen, in_default = [], set(), False
+for line in lines:
+    if line.lstrip().startswith('['):
+        if in_default:
+            for k in keys:
+                if k not in seen:
+                    out.append(f'{k}=chromium.desktop'); seen.add(k)
+        in_default = line.strip() == '[Default Applications]'
+        out.append(line)
+        continue
+    if in_default and '=' in line:
+        k = line.split('=', 1)[0].strip()
+        if k in keys:
+            if k not in seen:
+                out.append(f'{k}=chromium.desktop'); seen.add(k)
+            continue
+    out.append(line)
+if in_default:
+    for k in keys:
+        if k not in seen:
+            out.append(f'{k}=chromium.desktop')
+if not any(k.startswith('[') for k in lines):
+    out.append('[Default Applications]')
+    out.extend(f'{k}=chromium.desktop' for k in keys)
+p.parent.mkdir(parents=True, exist_ok=True)
+p.write_text('\n'.join(out) + '\n')
+PY
+chown 1001:1001 "$ROOT/home/hypr/.config/mimeapps.list" 2>/dev/null || true
+
+# Native MediaTek VCU hardware video decode. Sources and service files are
+# installed here; ensure-runtime.sh builds the small helpers and stages the
+# guarded copy of the stock decoder module on the tablet at first start.
+install -d -m 0755 "$ROOT/opt/omarchy-tablet/video"/{runtime,probes,lib,modules,youtube-h264,src}
+install -m 0755 "$REPO/rootfs/onboard/video/ensure-runtime.sh" \
+  "$ROOT/opt/omarchy-tablet/video/ensure-runtime.sh"
+install -m 0755 "$REPO/rootfs/onboard/video/prepare-trial.sh" \
+  "$ROOT/opt/omarchy-tablet/video/prepare-trial.sh"
+install -m 0755 "$REPO/rootfs/onboard/video/guard-mmap-module.py" \
+  "$ROOT/opt/omarchy-tablet/video/guard-mmap-module.py"
+install -m 0755 "$REPO"/rootfs/onboard/video/runtime/{browser-access.py,supervisor.py,native-arm-policy.py,runtime-inner.sh} \
+  "$ROOT/opt/omarchy-tablet/video/runtime/"
+install -m 0644 "$REPO/rootfs/onboard/video/runtime/ld.config.txt" \
+  "$ROOT/opt/omarchy-tablet/video/runtime/"
+install -m 0644 "$REPO"/rootfs/onboard/video/youtube-h264/* \
+  "$ROOT/opt/omarchy-tablet/video/youtube-h264/"
+install -m 0644 "$REPO"/rootfs/onboard/video/src/* \
+  "$ROOT/opt/omarchy-tablet/video/src/"
+install -m 0644 "$REPO/rootfs/overlay/etc/systemd/system/omarchy-tablet-vcu.service" \
+  "$ROOT/etc/systemd/system/omarchy-tablet-vcu.service"
+install -m 0644 "$REPO/rootfs/overlay/etc/udev/rules.d/71-omarchy-tablet-vcu-root-only.rules" \
+  "$ROOT/etc/udev/rules.d/71-omarchy-tablet-vcu-root-only.rules"
+install -m 0600 /dev/null "$ROOT/opt/omarchy-tablet/video/browser-enabled"
+systemctl --root="$ROOT" enable omarchy-tablet-vcu.service >/dev/null
 
 # Prebuilt open-source GPU payload: panvk-fourfect (compositor/shell),
 # panvk-apps (Chrome), shims, helper scripts, and active GPU env. Built

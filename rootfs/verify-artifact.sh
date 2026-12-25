@@ -70,6 +70,19 @@ for p in \
   opt/omarchy-tablet/gpu/panvk-fourfect/share/vulkan/icd.d/panfrost_icd.aarch64.json \
   opt/omarchy-tablet/power-vol-screenshot.py \
   opt/omarchy-tablet/perf/tablet-touch-boost \
+  opt/omarchy-tablet/video/runtime/supervisor.py \
+  opt/omarchy-tablet/video/runtime/browser-access.py \
+  opt/omarchy-tablet/video/runtime/native-arm-policy.py \
+  opt/omarchy-tablet/video/runtime/runtime-inner.sh \
+  opt/omarchy-tablet/video/runtime/ld.config.txt \
+  opt/omarchy-tablet/video/ensure-runtime.sh opt/omarchy-tablet/video/prepare-trial.sh \
+  opt/omarchy-tablet/video/guard-mmap-module.py \
+  opt/omarchy-tablet/video/browser-enabled \
+  opt/omarchy-tablet/video/youtube-h264/codec.js \
+  opt/omarchy-tablet/video/youtube-h264/manifest.json \
+  opt/omarchy-tablet/video/src/mt6789-v4l2-bridge.c \
+  etc/systemd/system/omarchy-tablet-vcu.service \
+  etc/udev/rules.d/71-omarchy-tablet-vcu-root-only.rules \
   etc/systemd/system/tablet-touch-boost.service \
   etc/systemd/system/omarchy-tablet-screenshot-key.service; do
   if exists "$p"; then check "exists $p" 0; else check "exists $p" 1; fi

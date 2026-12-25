@@ -1,4 +1,4 @@
-# T1101 Linux — current working state (2026-12-23)
+# T1101 Linux — current working state (2026-12-25)
 
 Known-good state after hardware bring-up. This is a snapshot; see the open
 items at the end for what is still unverified.
@@ -41,8 +41,9 @@ still boots normally.
 | Three-finger swipe | Works | `three-finger-workspace.py` reads `mtk-tpd` (`/dev/input/event4`); swipe left/right switches workspace with rotation-aware direction |
 | Battery reporting | Works | `fgd-kernel-mode` enables the in-kernel GM3.0 gauge; percentage/energy/rate reported |
 | Battery icon and capacity | Works | Patched `upowerd` 1.91.5 reports `fully-charged` when the charger terminates, uses nominal 3.85 V as design voltage (8 Ah × 3.85 V = 30.8 Wh), and `omarchy-battery-status` skips the 0 Wh `tran-auto-test` supply |
-| GPU compositor | Works | Hyprland uses Zink + PanVK on Mali-G57 MC2; blur and animations enabled |
-| Chromium GPU | Works | Chrome GPU process runs on the `panvk-apps` ICD with ANGLE/GLES-EGL and GPU rasterization |
+| GPU compositor | Works | Hyprland uses Zink + PanVK on Mali-G57 MC2; light blur (`passes=1, size=2`) and animations enabled |
+| Chromium GPU | Works | Arch Chromium GPU process runs on the `panvk-apps` ICD with ANGLE/GLES-EGL and GPU rasterization |
+| Video decode | Works | Arch Chromium selects `V4L2VideoDecoder` (`kIsPlatformVideoDecoder=true`) for H.264 (360p and above) through the native MediaTek VCU stack; local 720p and YouTube verified. Google Chrome is VA-API only and Firefox has no V4L2 stateful decoder, so both fall back to software. |
 | Vendor modules | Works | 84 modules load without failures |
 | Rootfs grow | Works | First boot expands ext4 to the full `userdata` partition |
 
@@ -53,9 +54,11 @@ Not available or unverified:
 - 90 Hz display mode (causes DSI reset/blank loop; 60 Hz is stable).
 - On-screen boot logs (enabling `CONFIG_FB` / framebuffer console changed 46
   DRM/backlight symbol CRCs and broke the vendor ABI; reverted).
-- Hardware video decode in Chromium.
 - Battery health/current accuracy beyond the kernel GM3.0 estimate (NVRAM
   calibration daemon is absent, so the gauge runs in fallback mode).
+- Hardware video decode is H.264-only and requires Arch Chromium; clips below
+  360p height are intentionally left to software decoding by Chromium's
+  decoder priority.
 
 ## Fixes baked into the rootfs build
 
@@ -79,6 +82,12 @@ fresh images:
   prebuilt open-source GPU payload.
 - `tablet-orientation`, `hall-cover.py`, `three-finger-workspace.py`, and
   `start-osk.sh`.
+- Native MediaTek VCU video runtime (`rootfs/onboard/video/`): VCU supervisor
+  and access gate, udev root-only rule, systemd unit, guarded DMABUF-only
+  decoder staging from the stock module, bridge/probe build, YouTube H.264
+  extension, and GPU launcher bridge preload. Arch Chromium is the default
+  browser; Google Chrome remains installed but falls back to software.
+- Light compositor blur (`passes=1, size=2`) in `looknfeel.lua`.
 - Default password `admin` for `root` (SSH) and `hypr` (desktop/sudo) on fresh
   images; change both after first login.
 
@@ -89,21 +98,25 @@ The compositor uses a private PanVK build (`panvk-fourfect`) plus a
 is applied to PanVK/kbase; no `eglDupNativeFenceFDANDROID` errors remain in the
 Hyprland log. Chrome uses a separate `panvk-apps` ICD and GPU launcher.
 
-`omarchy/staged/looknfeel.lua` disables blur: on Mesa 26.3.1 / Hyprland
-0.57.2, Omarchy's 2-pass size-4 blur dominated compositor GPU time
-(`framebench` ~12 fps, `egl-wayland-test` ~16 fps); blur off gives ~45-49 /
-~31-33 fps, while 1 light pass only ~13-17 / ~18-20 fps. Animations off and
-scale 1/2 gave no consistent gain. `tablet-touch-boost.service` raises both CPU
-clusters' minimum frequency while the touchscreen is active for faster first
-frames. The ~12 idle load average is D-state vendor kernel threads, not CPU
-contention.
+`omarchy/staged/looknfeel.lua` keeps blur enabled in its lightest tested form
+(`passes=1, size=2`): on Mesa 26.3.1 / Hyprland 0.57.2, Omarchy's 2-pass
+size-4 blur dominated compositor GPU time (`framebench` ~12 fps,
+`egl-wayland-test` ~16 fps); blur off gives ~45-49 / ~31-33 fps, and the light
+1-pass setting is the user-chosen compromise (~13-17 / ~18-20 fps).
+Animations off and scale 1/2 gave no consistent gain.
+`tablet-touch-boost.service` raises both CPU clusters' minimum frequency while
+the touchscreen is active for faster first frames. The ~12 idle load average is
+D-state vendor kernel threads, not CPU contention.
 
 Rollback: `/opt/omarchy-tablet/gpu/gpu-off.sh` removes the active GPU profile
 and reboots. The previous driver/config backup is in
 `/opt/omarchy-tablet/backups/gpu-aquamarine-20261222-162146/`.
-Restore blur with `hyprctl eval "hl.config({decoration={blur={enabled=true,passes=2,size=4}}})"`
-and remove the blur override from `~/.config/hypr/looknfeel.lua` (backup:
-`looknfeel.lua.bak-light-blur-20261224`). Disable touch boost with
+Disable blur with `hyprctl eval "hl.config({decoration={blur={enabled=false}}})"`
+and update `~/.config/hypr/looknfeel.lua` (backup:
+`looknfeel.lua.bak-light-blur-20261224`). For video decode rollback, remove
+`/opt/omarchy-tablet/video/browser-enabled`, run
+`/opt/omarchy-tablet/video/runtime/browser-access.py --lock`, and disable
+`omarchy-tablet-vcu.service`. Disable touch boost with
 `systemctl disable --now tablet-touch-boost`.
 
 Do not re-add `PANVK_KBASE_DRI3=1`; it causes the DSI blank-panel loop. Keep
@@ -127,4 +140,4 @@ TECNO recovery with Main active. Never wipe from ROM 2.
 - Suspend/resume testing.
 - Camera support.
 - Left internal speaker channel.
-- Hardware video decode path.
+- First-boot verification of the VCU video runtime on a freshly flashed image.
