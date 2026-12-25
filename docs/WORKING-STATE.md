@@ -30,7 +30,7 @@ still boots normally.
 | Touch | Works | Requires the vendor firmware bind in `hw-up.sh` |
 | Wi-Fi | Works | `wlan0` connects and routes traffic |
 | Bluetooth | Works | Pairs and plays stereo to a soundcore R50i |
-| Internal speaker | Partial | Right channel only; left speaker is not enabled |
+| Internal speakers | Works | Stereo via the vendor Playback_3/DL3 route: DL3 feeds DACL/DACR, LOL Mux `Playback` + RCV Mux `Dual Voice Playback` to Ext_Speaker_Amp; both Awinic PA pairs in `Music`; LINEOUT and RCV analog gains at 10; left/right tones verified in matching speakers |
 | On-screen keyboard | Works | squeekboard 1.43.1 auto-shows on text fields; fcitx5 masked; Super+K toggles |
 | Lock screen | Works | PAM config created; desktop user has a password |
 | Root SSH | Works | Password access over USB gadget or Wi-Fi (default password `admin`) |
@@ -49,7 +49,6 @@ still boots normally.
 
 Not available or unverified:
 
-- Left internal speaker channel.
 - Suspend/resume and camera.
 - 90 Hz display mode (causes DSI reset/blank loop; 60 Hz is stable).
 - On-screen boot logs (enabling `CONFIG_FB` / framebuffer console changed 46
@@ -143,5 +142,4 @@ TECNO recovery with Main active. Never wipe from ROM 2.
 - Verify first boot of a fresh rootfs image with all fixes built in.
 - Suspend/resume testing.
 - Camera support.
-- Left internal speaker channel.
 - First-boot verification of the VCU video runtime on a freshly flashed image.

@@ -267,7 +267,7 @@ install -D -m 0644 "$REPO/rootfs/overlay/etc/pacman.d/hooks/99-t1101-fixes.hook"
 systemctl --root="$ROOT" enable t1101-apply-fixes.service >/dev/null
 chroot_target /opt/omarchy-tablet/apply-t1101-fixes.sh
 
-# T1101 ALSA UCM + WirePlumber profile (right-speaker route, S16LE capture).
+# T1101 ALSA UCM + WirePlumber profile (dual-speaker route, S16LE capture).
 install -d "$ROOT/usr/share/alsa/ucm2/MediaTek" \
   "$ROOT/usr/share/alsa/ucm2/conf.d/mt6789-mt6366" "$ROOT/etc/alsa/conf.d"
 cp -a "$REPO/rootfs/audio/ucm2/MediaTek/mt6789-mt6366" \
