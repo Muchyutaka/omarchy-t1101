@@ -237,6 +237,12 @@ install -D -m 0644 -o 1001 -g 1001 "$REPO/omarchy/staged/monitors.lua" \
   "$ROOT/home/hypr/.config/hypr/monitors.lua"
 install -D -m 0644 -o 1001 -g 1001 "$REPO/omarchy/staged/looknfeel.lua" \
   "$ROOT/home/hypr/.config/hypr/looknfeel.lua"
+install -D -m 0644 -o 1001 -g 1001 "$REPO/omarchy/staged/t1101.lua" \
+  "$ROOT/home/hypr/.config/hypr/t1101.lua"
+HYPRLUA="$ROOT/home/hypr/.config/hypr/hyprland.lua"
+if [ -f "$HYPRLUA" ] && ! grep -q 'hypr\.t1101' "$HYPRLUA"; then
+  printf '\nrequire("hypr.t1101")\n' >>"$HYPRLUA"
+fi
 
 # Patched upowerd: corrects the stuck charging icon when the charger terminates
 # (battery status stays Charging with current_now=0) and the 10x-small design

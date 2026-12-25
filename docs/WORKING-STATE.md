@@ -87,7 +87,9 @@ fresh images:
   decoder staging from the stock module, bridge/probe build, YouTube H.264
   extension, and GPU launcher bridge preload. Arch Chromium is the default
   browser; Google Chrome remains installed but falls back to software.
-- Light compositor blur (`passes=1, size=2`) in `looknfeel.lua`.
+- Light compositor blur (`passes=1, size=2`) in `looknfeel.lua`, reapplied by
+  `t1101.lua` after Omarchy's toggle modules so glassy dock/window toggles do
+  not restore the heavier 2-pass size-4 default.
 - Default password `admin` for `root` (SSH) and `hypr` (desktop/sudo) on fresh
   images; change both after first login.
 
