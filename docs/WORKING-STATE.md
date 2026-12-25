@@ -82,6 +82,8 @@ fresh images:
   prebuilt open-source GPU payload.
 - `tablet-orientation`, `hall-cover.py`, `three-finger-workspace.py`, and
   `start-osk.sh`.
+- `fcitx5` user unit masked in `/etc/systemd/user` so Squeekboard receives
+  text-focus events and auto-shows/hides with text fields.
 - Native MediaTek VCU video runtime (`rootfs/onboard/video/`): VCU supervisor
   and access gate, udev root-only rule, systemd unit, guarded DMABUF-only
   decoder staging from the stock module, bridge/probe build, YouTube H.264
