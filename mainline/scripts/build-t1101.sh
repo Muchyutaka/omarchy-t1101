@@ -143,7 +143,9 @@ prepare_initramfs() {
 	[ -x "$busybox" ] || { echo "missing static busybox: $busybox" >&2; exit 1; }
 
 	rm -rf "$INITRAMFS_DIR"
-	mkdir -p "$INITRAMFS_DIR/t1101/bin" "$INITRAMFS_DIR/t1101/sbin"
+	mkdir -p "$INITRAMFS_DIR/t1101/bin" "$INITRAMFS_DIR/t1101/sbin" \
+		"$INITRAMFS_DIR/proc" "$INITRAMFS_DIR/sys" "$INITRAMFS_DIR/dev" \
+		"$INITRAMFS_DIR/run" "$INITRAMFS_DIR/newroot" "$INITRAMFS_DIR/tmp"
 	install -m 0755 "$busybox" "$INITRAMFS_DIR/t1101/bin/busybox"
 	install -m 0755 "$INITRAMFS_SCRIPT" "$INITRAMFS_DIR/t1101-init"
 	# Symlinks in the staging dir are recorded by gen_init_cpio as symlinks.
