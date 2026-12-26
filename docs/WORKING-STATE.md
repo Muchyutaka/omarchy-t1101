@@ -39,7 +39,7 @@ still boots normally.
 | Auto-rotation | Works | `tablet-orientation` reads `sc7a20_acc` through `hf_manager`; Super+R flips manually |
 | Hall smart cover | Works | `hall-cover.py` reads `hall_1` (`/dev/input/event5`, 24-byte `<QQHHI` evdev); `0xFD DOWN` turns the screen off, `0xFC DOWN` turns it on |
 | Three-finger swipe | Works | `three-finger-workspace.py` reads `mtk-tpd` (`/dev/input/event4`); swipe left/right switches workspace with rotation-aware direction |
-| Battery reporting | Works | `fgd-kernel-mode` enables the in-kernel GM3.0 gauge; percentage/energy/rate reported. `t1101-battery-ui-sync` corrects a stale PMIC RTC UI SOC at boot when the coulomb counter is clearly higher. |
+| Battery reporting | Works | `fgd-kernel-mode` enables the in-kernel GM3.0 gauge; percentage/energy/rate reported. UPower prefers the gauge's live coulomb SOC (`info_con0_soc`) when the kernel UI SOC is stale. |
 | Battery icon and capacity | Works | Patched `upowerd` 1.91.5 reports `fully-charged` when the charger terminates, fixes the 10× small design capacity, and honors `UPowerIgnore` so the fake `tran-auto-test` battery and always-online `mtk-*` supplies no longer confuse the icon. Nominal 3.85 V gives 8 Ah × 3.85 V = 30.8 Wh. |
 | GPU compositor | Works | Hyprland uses Zink + PanVK on Mali-G57 MC2; light blur (`passes=1, size=2`) and animations enabled |
 | Chromium GPU | Works | Arch Chromium GPU process runs on the `panvk-apps` ICD with ANGLE/GLES-EGL and GPU rasterization |
@@ -76,8 +76,9 @@ fresh images:
 - `omarchy-hw.service` no longer orders after `local-fs.target`.
 - Lock-screen PAM config (`omarchy-apply-lock`).
 - `fgd-kernel-mode` binary and service enabled.
-- `t1101-battery-ui-sync` runs after the gauge hand-off and raises a stale
-  50%-style UI SOC to the coulomb-counter SOC when it is clearly higher.
+- Patched `upowerd` uses the GM3.0 coulomb SOC instead of a stale kernel UI
+  SOC; the vendor fake battery and always-online `mtk-*` supplies are hidden
+  from UPower via `UPowerIgnore`.
 - Patched `upowerd` 1.91.5 (`rootfs/prebuilt/upowerd-patched`, SHA-256 checked)
   built from `rootfs/upower/upower-t1101.patch`.
 - `rootfs/overlay/etc/udev/rules.d/99-t1101-upower.rules`.

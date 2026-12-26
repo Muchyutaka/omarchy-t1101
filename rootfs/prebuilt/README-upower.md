@@ -13,7 +13,9 @@ small `charge_full_design` (0.8 Ah reported vs 8 Ah actual) by scaling the
 design capacity, so UPower's design energy and battery health stay meaningful
 as the battery ages. It also honors the `UPowerIgnore` udev property, so the
 vendor's fake `tran-auto-test` battery and always-online `mtk-*` supplies no
-longer confuse the battery icon or aggregate state. The vendor gauge also exports no
+longer confuse the battery icon or aggregate state. For the MT6789 gauge it
+prefers the live coulomb SOC (`info_con0_soc`) over the kernel UI SOC, which
+can stay anchored to a stale RTC value. The vendor gauge also exports no
 `voltage_*_design`, which made UPower fall back to `voltage_now` and drift
 `energy-full` between 33 and 35 Wh; the patch uses the nominal 3.85 V design
 voltage (the gauge OCV profile averages ~3.85 V; `constant_charge_voltage`
@@ -30,4 +32,5 @@ Verified on device: plugged in + charging → `charging`; charger `Full` →
 `fully-charged` (`battery-full-charged-symbolic`); unplugged → `discharging`,
 `energy-full-design = energy-full = 30.8 Wh` (stable across state of charge).
 Bogus `tran-auto-test` and `mtk-*` supplies are hidden from UPower by the
-`UPowerIgnore` rule.
+`UPowerIgnore` rule. The reported percentage follows the gauge's live coulomb
+SOC even when the kernel UI SOC is stale.

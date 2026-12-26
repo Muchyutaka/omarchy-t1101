@@ -125,10 +125,6 @@ install -m 0755 "$REPO/connectivity/out/mtk-bt-bridge" "$ROOT/opt/omarchy-tablet
 install -m 0755 "$REPO/power/out/fgd-kernel-mode" "$ROOT/opt/omarchy-tablet/fgd-kernel-mode"
 install -m 0644 "$REPO/power/systemd/fgd-kernel-mode.service" \
   "$ROOT/etc/systemd/system/fgd-kernel-mode.service"
-install -m 0755 "$REPO/rootfs/onboard/battery-ui-sync.py" \
-  "$ROOT/opt/omarchy-tablet/battery-ui-sync.py"
-install -m 0644 "$REPO/rootfs/overlay/etc/systemd/system/t1101-battery-ui-sync.service" \
-  "$ROOT/etc/systemd/system/t1101-battery-ui-sync.service"
 install -m 0644 "$REPO/rootfs/onboard/omarchy-hw.service" \
   "$ROOT/etc/systemd/system/omarchy-hw.service"
 
@@ -165,8 +161,7 @@ for unit in NetworkManager.service systemd-resolved.service systemd-timesyncd.se
   systemd-oomd.service power-profiles-daemon.service omarchy-usb-gadget.service omarchy-hw.service \
   omarchy-tablet-grow-root.service omarchy-tablet-ssh-hostkeys.service \
   omarchy-tablet-screenshot-key.service tablet-touch-boost.service \
-  omarchy-provision-hardware.service otg-auto.service fgd-kernel-mode.service \
-  t1101-battery-ui-sync.service; do
+  omarchy-provision-hardware.service otg-auto.service fgd-kernel-mode.service; do
   systemctl --root="$ROOT" enable "$unit"
 done
 # fcitx5 claims Hyprland's single input-method slot, which stops squeekboard
@@ -266,7 +261,7 @@ fi
 # Patched upowerd: corrects the stuck charging icon when the charger terminates
 # (battery status stays Charging with current_now=0) and the 10x-small design
 # capacity. Built from pinned UPower 1.91.5 + rootfs/upower/upower-t1101.patch.
-UPower_SHA=a4571815da6f89c8ea1a3cb8162a1e935f2e32457f00ab9584616b52e5ce8385
+UPower_SHA=f86b4de3a2f6b1a622abd22074c007c978c8b1e983ad48067b8bb3d1abe1cd16
 [[ $(sha256sum "$REPO/rootfs/prebuilt/upowerd-patched" | awk '{print $1}') == "$UPower_SHA" ]] || {
   echo "Patched upowerd checksum mismatch" >&2
   exit 1

@@ -1,6 +1,14 @@
 --- a/src/linux/up-device-supply-battery.c
 +++ b/src/linux/up-device-supply-battery.c
-@@ -101,6 +101,17 @@
+@@ -22,6 +22,7 @@
+ #include "config.h"
+ 
+ #include <string.h>
++#include <stdlib.h>
+ #include <math.h>
+ 
+ #include <glib.h>
+@@ -101,6 +102,17 @@
  		return voltage;
  	}
  
@@ -18,7 +26,7 @@
  	/* current voltage, alternate form */
  	voltage = g_udev_device_get_sysfs_attr_as_double_uncached (native, "voltage_now") / 1000000.0;
  	if (voltage > 1.00f) {
-@@ -446,6 +457,11 @@
+@@ -446,6 +458,11 @@
  		info.energy.full = 0.0;
  		info.energy.design = 0.0;
  	}
@@ -30,7 +38,27 @@
  
  	technology = get_sysfs_attr_uncached (native, "technology");
  	info.technology = up_convert_device_technology (technology);
-@@ -543,6 +559,18 @@
+@@ -531,6 +548,19 @@
+ 		if (isnan (values.percentage))
+ 			values.percentage = 0.0f;
+ 		values.percentage = CLAMP(values.percentage, 0.0f, 100.0f);
++
++		/* T1101 (MT6789 GM3.0): the kernel UI SOC can stay anchored to a
++		 * stale RTC value, while the gauge's coulomb SOC is accurate.
++		 * Prefer the live coulomb SOC when it is available. */
++		{
++			g_autofree gchar *raw_soc = NULL;
++			if (g_file_get_contents ("/sys/devices/platform/soc/10026000.pwrap/10026000.pwrap:mt6366/mt6358-gauge/power_supply/mtk-gauge/info_con0_soc",
++						 &raw_soc, NULL, NULL)) {
++				int raw = atoi (raw_soc);
++				if (raw > 0 && raw <= 100)
++					values.percentage = raw;
++			}
++		}
+ 	}
+ 
+ 	/* For some battery solutions, for example axp20x-battery, the kernel reports
+@@ -543,6 +573,18 @@
  	    g_udev_device_get_sysfs_attr_as_double_uncached (native, "current_now") < 0.0)
  		values.state = UP_DEVICE_STATE_DISCHARGING;
  
