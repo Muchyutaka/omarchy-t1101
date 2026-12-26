@@ -1,0 +1,50 @@
+#!/bin/bash
+# T1101 DSI-1 live modeset workaround for Omarchy's display panel.
+# The vendor MediaTek DSI/panel driver leaves the panel garbled when switching
+# 60/90 Hz while the panel is lit (it re-runs lcm_panel_init and the DSI clock
+# setup mid-stream). A brief DPMS off/on around the mode change lets the panel
+# re-initialize cleanly. Non-DSI outputs and read-only queries pass straight
+# through to Omarchy's original helper.
+set -u
+
+REAL=/usr/bin/omarchy-hyprland-monitor-resolution
+RUNTIME=/run/user/1001
+sig=""
+if [ -d "$RUNTIME/hypr" ]; then
+  sig=$(ls "$RUNTIME/hypr" 2>/dev/null | head -1 || true)
+fi
+
+hypr_hypr() {
+  [ -n "$sig" ] || return 1
+  runuser -u hypr -- env XDG_RUNTIME_DIR="$RUNTIME" \
+    DBUS_SESSION_BUS_ADDRESS="unix:path=$RUNTIME/bus" \
+    HYPRLAND_INSTANCE_SIGNATURE="$sig" "$@"
+}
+
+dpms() {
+  hypr_hypr hyprctl eval "hl.dispatch(hl.dsp.dpms({ action = \"$1\" }))" \
+    >/dev/null 2>&1 || true
+}
+
+target=""
+mode_change=0
+if [ "${1:-}" = "--monitor" ] && [ $# -ge 2 ]; then
+  target="$2"
+  [ $# -ge 3 ] && mode_change=1
+elif [ $# -ge 1 ] && [[ "$1" =~ ^[0-9]+x[0-9]+ ]]; then
+  mode_change=1
+  target=$(hypr_hypr hyprctl monitors -j 2>/dev/null |
+    jq -r '.[] | select(.focused == true) | .name' | head -1 || true)
+fi
+
+if [ "$target" = "DSI-1" ] && [ "$mode_change" -eq 1 ] && [ -n "$sig" ]; then
+  dpms disable
+  sleep 0.8
+  "$REAL" "$@"
+  rc=$?
+  sleep 0.8
+  dpms enable
+  exit "$rc"
+fi
+
+exec "$REAL" "$@"

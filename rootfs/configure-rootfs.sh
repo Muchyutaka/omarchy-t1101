@@ -237,6 +237,10 @@ PY
 # host does not have the target's hypr user in /etc/passwd.
 install -D -m 0644 -o 1001 -g 1001 "$REPO/omarchy/staged/monitors.lua" \
   "$ROOT/home/hypr/.config/hypr/monitors.lua"
+# The vendor DSI driver garbles live 60/90 Hz switches unless DPMS is cycled;
+# shadow Omarchy's resolution helper for the built-in panel only.
+install -m 0755 "$REPO/rootfs/onboard/t1101-monitor-resolution" \
+  "$ROOT/usr/local/bin/omarchy-hyprland-monitor-resolution"
 install -D -m 0644 -o 1001 -g 1001 "$REPO/omarchy/staged/looknfeel.lua" \
   "$ROOT/home/hypr/.config/hypr/looknfeel.lua"
 install -D -m 0644 -o 1001 -g 1001 "$REPO/omarchy/staged/t1101.lua" \

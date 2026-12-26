@@ -26,7 +26,7 @@ still boots normally.
 |---|---|---|
 | Boot chain | Works | GKI kernel, stage0, systemd, and the Omarchy desktop come up |
 | USB debug gadget | Works | Tablet `172.16.42.1`, host `172.16.42.2` |
-| Display | Works | 1920x1200 at 90 Hz, native rotation; backlight (LED-class `lcd-backlight`), brightness slider in the Display panel, and buttons work |
+| Display | Works | 1920x1200 at 90 Hz (60 Hz toggle works via DPMS-cycle wrapper), native rotation; backlight (LED-class `lcd-backlight`), brightness slider in the Display panel, and buttons work |
 | Touch | Works | Requires the vendor firmware bind in `hw-up.sh` |
 | Wi-Fi | Works | `wlan0` connects and routes traffic |
 | Bluetooth | Works | Pairs and plays stereo to a soundcore R50i |
@@ -76,8 +76,9 @@ fresh images:
 - `omarchy-battery-status` skip for `battery_tran_auto_test`.
 - `omarchy-hw-display` fallback to `/sys/class/leds/lcd-backlight` so the Display panel brightness slider and brightness keys work.
 - T1101 ALSA UCM and WirePlumber configs from `rootfs/audio/`.
-- `monitors.lua` (90 Hz, scale 1.5, tablet rotation), Chrome GPU flags, and
-  prebuilt open-source GPU payload.
+- `monitors.lua` (90 Hz, scale 1.5, tablet rotation), `t1101-monitor-resolution`
+  (DPMS-cycle wrapper so the display panel's 60/90 Hz toggle stays readable),
+  Chrome GPU flags, and prebuilt open-source GPU payload.
 - `tablet-orientation`, `hall-cover.py`, `three-finger-workspace.py`, and
   `start-osk.sh`.
 - `fcitx5` user unit masked in `/etc/systemd/user` so Squeekboard receives
@@ -121,9 +122,11 @@ and update `~/.config/hypr/looknfeel.lua` (backup:
 `omarchy-tablet-vcu.service`. Disable touch boost with
 `systemctl disable --now tablet-touch-boost`.
 
-Do not re-add `PANVK_KBASE_DRI3=1`; it causes the DSI blank-panel loop. Keep
-the panel at 90 Hz (60 Hz backup on the live tablet:
-`monitors.lua.bak-60hz-20261226-091653`).
+Do not re-add `PANVK_KBASE_DRI3=1`; it causes the DSI blank-panel loop. The
+panel runs at 90 Hz (60 Hz backup on the live tablet:
+`monitors.lua.bak-60hz-20261226-091653`). Live 60/90 Hz switches from the
+Display panel go through `/usr/local/bin/omarchy-hyprland-monitor-resolution`,
+which briefly blanks the panel around the vendor DSI re-init.
 
 ## Rollback to Android
 
