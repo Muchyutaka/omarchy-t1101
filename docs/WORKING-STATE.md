@@ -69,6 +69,8 @@ fresh images:
 - NetworkManager dispatcher `91-omarchy-timezone` sets the timezone from IP
   geolocation on connection up; UTC breaks YouTube playback around 0:45 via
   SABR PO-token attestation. A manual timezone choice is preserved.
+- `/usr/local/bin/scrcpy` defaults to SDL's Vulkan renderer; the OpenGL/Zink
+  path renders at ~16-22 fps, Vulkan at ~40-56 fps with software H.264 decode.
 - Wi-Fi bring-up runs once; Bluetooth runs only after Wi-Fi succeeds. A second
   WMT `SOC_HW_INIT` panics the kernel in `wmt_drv`.
 - `omarchy-hw.service` no longer orders after `local-fs.target`.

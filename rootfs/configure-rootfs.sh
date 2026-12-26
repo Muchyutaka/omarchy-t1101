@@ -63,6 +63,7 @@ chroot_target /usr/bin/locale-gen
 # BotGuard PO token stays unattested when the browser runs in UTC (SABR
 # playback fails around 0:45), so a non-UTC local timezone is required.
 install -d -m 0755 "$ROOT/etc/NetworkManager/dispatcher.d"
+install -D -m 0755 "$REPO/rootfs/onboard/scrcpy" "$ROOT/usr/local/bin/scrcpy"
 install -m 0755 "$REPO/rootfs/onboard/91-omarchy-timezone" \
   "$ROOT/etc/NetworkManager/dispatcher.d/91-omarchy-timezone"
 install -d -m 0755 "$ROOT/var/lib/omarchy-tablet"

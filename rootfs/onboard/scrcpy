@@ -1,0 +1,4 @@
+#!/bin/sh
+# T1101: SDL's OpenGL renderer goes through Zink and only reaches ~16-22 fps.
+# SDL's Vulkan renderer uses PanVK directly and reaches ~40-55 fps.
+exec /usr/bin/scrcpy --render-driver=vulkan "$@"
