@@ -1,0 +1,2651 @@
+From: Zinwa Q25 port <noreply@anthropic.com>
+Subject: [PATCH] arm64: mediatek: mt6789: Zinwa Q25 7.3 bring-up
+
+Board bring-up on top of the MT6789 series: clock parent fixes (I2C wrapper,
+img, mcu) and CLK_OPS_PARENT_ENABLE on infra gates; arch timer/GIC PPI fixes;
+MT6789 SCPSYS power domains; MFG gating for Panfrost; mediatek-drm/DSI support
+for the Q25 panel including bootloader handoff; Panfrost MT6789 match order;
+embedded Q25 DTB and DBGC boot flag in head.S. Later patches (0031, 0032)
+refine the DSI handoff and remove debug hooks this patch added.
+
+---
+diff --git a/arch/arm64/boot/dts/mediatek/mt6789.dtsi b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
+index cf276a7f0..fea6a0226 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6789.dtsi
++++ b/arch/arm64/boot/dts/mediatek/mt6789.dtsi
+@@ -272,7 +272,7 @@ clk32k: oscillator-32k {
+ 	ulposc: clock-ulposc {
+ 		compatible = "fixed-clock";
+ 		#clock-cells = <0>;
+-		clock-freqency = <260000000>;
++		clock-frequency = <260000000>;
+ 		clock-output-names = "ulposc";
+ 	};
+ 
+@@ -446,10 +446,10 @@ psci {
+ 	timer: timer {
+ 		compatible = "arm,armv8-timer";
+ 		interrupt-parent = <&gic>;
+-		interrupts = <GIC_PPI 13 IRQ_TYPE_LEVEL_HIGH &ppi_cluster0>,
+-		             <GIC_PPI 14 IRQ_TYPE_LEVEL_HIGH &ppi_cluster0>,
+-		             <GIC_PPI 11 IRQ_TYPE_LEVEL_HIGH &ppi_cluster0>,
+-		             <GIC_PPI 10 IRQ_TYPE_LEVEL_HIGH &ppi_cluster0>;
++		interrupts = <GIC_PPI 13 IRQ_TYPE_LEVEL_LOW 0>,
++		             <GIC_PPI 14 IRQ_TYPE_LEVEL_LOW 0>,
++		             <GIC_PPI 11 IRQ_TYPE_LEVEL_LOW 0>,
++		             <GIC_PPI 10 IRQ_TYPE_LEVEL_LOW 0>;
+ 	};
+ 
+ 	soc {
+@@ -472,7 +472,7 @@ gic: interrupt-controller@c000000 {
+ 			interrupt-controller;
+ 			reg = <0 0x0c000000 0 0x40000>,
+ 			      <0 0x0c040000 0 0x200000>;
+-			interrupts = <GIC_PPI 9 IRQ_TYPE_LEVEL_HIGH &ppi_cluster0>;
++			interrupts = <GIC_PPI 9 IRQ_TYPE_LEVEL_HIGH 0>;
+ 
+ 			ppi-partitions {
+ 				ppi_cluster0: interrupt-partition-0 {
+@@ -494,7 +494,7 @@ systimer: systimer@10017000 {
+ 		};
+ 
+ 		scpsys: syscon@10006000 {
+-			compatible = "mediatek,mt6789-scpsys", "syscon", "simple-mfd";
++			compatible = "mediatek,mt6789-scpsys", "mediatek,md_power_o1", "syscon", "simple-mfd";
+ 			reg = <0 0x10006000 0 0x1000>;
+ 
+ 			/* System Power Manager */
+@@ -518,17 +518,13 @@ power-domain@MT6789_POWER_DOMAIN_AUDIO {
+ 				power-domain@MT6789_POWER_DOMAIN_MD {
+ 					reg = <MT6789_POWER_DOMAIN_MD>;
+ 					mediatek,infracfg = <&infracfg_ao>;
+-					#address-cells = <1>;
+-					#size-cells = <0>;
+-					#power-domain-cells = <1>;
++					#power-domain-cells = <0>;
+ 				};
+ 
+ 				power-domain@MT6789_POWER_DOMAIN_CONN {
+ 					reg = <MT6789_POWER_DOMAIN_CONN>;
+ 					mediatek,infracfg = <&infracfg_ao>;
+-					#address-cells = <1>;
+-					#size-cells = <0>;
+-					#power-domain-cells = <1>;
++					#power-domain-cells = <0>;
+ 				};
+ 
+ 				mfg0: power-domain@MT6789_POWER_DOMAIN_MFG0 {
+@@ -562,14 +558,14 @@ power-domain@MT6789_POWER_DOMAIN_MFG3 {
+ 				disp: power-domain@MT6789_POWER_DOMAIN_DISP {
+ 					reg = <MT6789_POWER_DOMAIN_DISP>;
+ 					clocks = <&topckgen CLK_TOP_DISP_SEL>,
++					         <&topckgen CLK_TOP_MDP_SEL>,
+ 					         <&mdpsys CLK_MDP_SMI0>,
+ 					         <&mmsys CLK_MM_SMI_INFRA>,
+ 					         <&mmsys CLK_MM_SMI_COMMON>,
+ 					         <&mmsys CLK_MM_SMI_GALS>,
+-					         <&mmsys CLK_MM_SMI_IOMMU>,
+-					         <&topckgen CLK_TOP_MDP_SEL>;
+-					clock-names = "disp", "disp-0", "disp-1", "disp-2",
+-								  "disp-3", "disp-4", "mdp";
++					         <&mmsys CLK_MM_SMI_IOMMU>;
++					clock-names = "disp", "mdp", "disp-0", "disp-1", "disp-2",
++								  "disp-3", "disp-4";
+ 					mediatek,infracfg = <&infracfg_ao>;
+ 					#address-cells = <1>;
+ 					#size-cells = <0>;
+@@ -586,6 +582,7 @@ power-domain@MT6789_POWER_DOMAIN_IPE {
+ 									  "ipe-3";
+ 						mediatek,infracfg = <&infracfg_ao>;
+ 						#power-domain-cells = <0>;
++						status = "disabled";
+ 					};
+ 
+ 					power-domain@MT6789_POWER_DOMAIN_ISP {
+@@ -596,6 +593,7 @@ power-domain@MT6789_POWER_DOMAIN_ISP {
+ 						clock-names = "isp", "isp-0", "isp-1";
+ 						mediatek,infracfg = <&infracfg_ao>;
+ 						#power-domain-cells = <0>;
++						status = "disabled";
+ 					};
+ 
+ 					power-domain@MT6789_POWER_DOMAIN_VENC {
+@@ -605,6 +603,7 @@ power-domain@MT6789_POWER_DOMAIN_VENC {
+ 						clock-names = "venc", "venc-0";
+ 						mediatek,infracfg = <&infracfg_ao>;
+ 						#power-domain-cells = <0>;
++						status = "disabled";
+ 					};
+ 
+ 					power-domain@MT6789_POWER_DOMAIN_VDEC {
+@@ -617,6 +616,7 @@ power-domain@MT6789_POWER_DOMAIN_VDEC {
+ 						#address-cells = <1>;
+ 						#size-cells = <0>;
+ 						#power-domain-cells = <1>;
++						status = "disabled";
+ 					};
+ 
+ 					power-domain@MT6789_POWER_DOMAIN_CAM {
+@@ -629,6 +629,7 @@ power-domain@MT6789_POWER_DOMAIN_CAM {
+ 						#address-cells = <1>;
+ 						#size-cells = <0>;
+ 						#power-domain-cells = <1>;
++						status = "disabled";
+ 
+ 						power-domain@MT6789_POWER_DOMAIN_CAM_RAWA {
+ 							reg = <MT6789_POWER_DOMAIN_CAM_RAWA>;
+@@ -667,7 +668,7 @@ topckgen: clock-controller@10000000 {
+ 		};
+ 
+ 		infracfg_ao: syscon@10001000 {
+-			compatible = "mediatek,mt6789-infracfg_ao", "syscon";
++			compatible = "mediatek,mt6789-infracfg_ao", "mediatek,infracfg_ao", "mediatek,infracfg", "syscon";
+ 			reg = <0 0x10001000 0 0x1000>;
+ 			#clock-cells = <1>;
+ 			#reset-cells = <1>;
+@@ -1114,7 +1115,7 @@ rdma0: rdma@14007000 {
+ 			status = "disabled";
+ 		};
+ 
+-		dither0: dither@14012000 {
++		dither0: dither@1400f000 {
+ 			compatible = "mediatek,mt6789-disp-dither";
+ 			reg = <0 0x1400f000 0 0x1000>;
+ 			interrupts = <GIC_SPI 297 IRQ_TYPE_LEVEL_HIGH &ppi_cluster0>;
+diff --git a/arch/arm64/boot/dts/mediatek/mt8781-zinwa-q25.dts b/arch/arm64/boot/dts/mediatek/mt8781-zinwa-q25.dts
+index c5bf38f4f..3e843e3b4 100644
+--- a/arch/arm64/boot/dts/mediatek/mt8781-zinwa-q25.dts
++++ b/arch/arm64/boot/dts/mediatek/mt8781-zinwa-q25.dts
+@@ -1,11 +1,26 @@
+ // SPDX-License-Identifier: GPL-2.0
++/*
++ * Device Tree Source for Zinwa Q25 (Xelex Q20 v12 / MediaTek Helio G99 MT6789 / MT8781)
++ *
++ * Mainline Linux 7.0+ DeviceTree with full Q25 peripheral wiring:
++ * - BBQX0 Physical QWERTY Keyboard + Optical Trackpad (&i2c6 @ 0x1f + pdrv_bbqX0kbd)
++ * - Synaptics S2716B 720x720 Capacitive Touchscreen (&i2c0 @ 0x67)
++ * - Q20 720x720 60Hz MIPI DSI Video Panel (&dsi0) + OCP2131 Bias IC (&i2c7 @ 0x3e)
++ * - UPM6922 Primary Charger + OTG VBUS (&i2c5 @ 0x6b) & UPM6722 Charge Pump (&i2c5 @ 0x65)
++ * - OCA72xxx Smart Audio PA (&i2c3 @ 0x58)
++ * - ST21NFC Controller (&i2c3 @ 0x08)
++ * - RGB Status LEDs (GPIO 46/48/49) & Hardware Keys (PMIC Power/VolUp + GPIO 43 VolDown)
++ * - Arm Mali-G57 MC2 GPU (Open-Source Panfrost)
++ */
+ 
+ /dts-v1/;
+ 
+ #include <dt-bindings/input/input.h>
+ #include <dt-bindings/gpio/gpio.h>
++#include <dt-bindings/iio/adc/mediatek,mt6358-auxadc.h>
+ #include <dt-bindings/regulator/mediatek,mt6397-regulator.h>
+ #include <dt-bindings/pinctrl/mediatek,mt6789-pinfunc.h>
++#include <dt-bindings/thermal/thermal.h>
+ #include "mt6789.dtsi"
+ 
+ / {
+@@ -20,15 +35,28 @@ aliases {
+ 		serial0 = &uart0;
+ 	};
+ 
+-	chosen {
++	md_attr_node {
++		mediatek,md_product_name_model_id = <0xf0f0f0f>;
++		mediatek,md_drdi_rf_set_idx = <0xf0f0f0f>;
++		compatible = "mediatek,md_attr_node";
++	};
++
++	chosen: chosen {
+ 		#address-cells = <2>;
+ 		#size-cells = <2>;
+ 		ranges;
+ 
+ 		stdout-path = "serial0:921600n1";
++		bootargs = "console=tty0 loglevel=8 earlycon panic=5 clk_ignore_unused pd_ignore_unused initcall_debug=1 ramoops.mem_address=0x48090000 ramoops.mem_size=0xcf000 ramoops.record_size=0x1000 ramoops.console_size=0x40000 ramoops.ftrace_size=0 ramoops.pmsg_size=0 arm64.nomte";
++		linux,initrd-start = <0 0x66f00000>;
++		linux,initrd-end = <0 0x691ac5b6>;
++		atag,boot = <0x10000000 0x2080041 0x00 0x2000000>;
++		atag,chipid = <0x18000000 0x8120000 0x8a0000 0xca0000 0x00>;
++		atag,masp = <0x58000000 0x66080041 0x11000000 0x22000000 0x00 0x00 0x46be1a9a 0x939bac1e 0x84107e 0xfb18ab69 0x31413532 0x41333637 0x43423132 0x43343538 0x00 0x00 0x00 0x00 0x00 0x00 0x00 0x00>;
+ 
+ 		framebuffer@ff97c000 {
+ 			compatible = "simple-framebuffer";
++			memory-region = <&framebuffer_mem>;
+ 			reg = <0 0xff97c000 0 ((720 + 16) * 720 * 4)>;
+ 			width = <720>;
+ 			height = <720>;
+@@ -37,57 +65,104 @@ framebuffer@ff97c000 {
+ 		};
+ 	};
+ 
++	memory@40000000 {
++		device_type = "memory";
++		reg = <0 0x40000000 3 0x00000000>;
++	};
++
+ 	reserved-memory {
+ 		#address-cells = <2>;
+ 		#size-cells = <2>;
++		ranges;
++
++		pstore@48090000 {
++			reg = <0 0x48090000 0 0xe0000>;
++			no-map;
++		};
++
++		framebuffer_mem: framebuffer@ff97c000 {
++			reg = <0 0xff97c000 0 0x683000>;
++			no-map;
++		};
++
++		ssmr_cma: ssmr-reserved-cma_memory@335000000 {
++			reg = <0x3 0x35000000 0 0x0a000000>;
++			no-map;
++		};
++
++		aee_debug_kinfo@48080000 {
++			reg = <0 0x48080000 0 0x10000>;
++			no-map;
++		};
++
++		minirdump@48170000 {
++			reg = <0 0x48170000 0 0x10000>;
++			no-map;
++		};
+ 
+ 		wifi_mem: wifi@bf000000 {
+ 			reg = <0 0xbf000000 0 0x600000>;
++			compatible = "shared-dma-pool";
+ 			no-map;
+ 		};
+ 
+ 		emi_mem: consys_emi@7e000000 {
+ 			reg = <0 0x7e000000 0 0x500000>;
++			compatible = "mediatek,consys_emi_reserved";
+ 			no-map;
+ 		};
+ 
+ 		sspm_ap_mem: sspm_ap@9f560000 {
+ 			reg = <0 0x9f560000 0 0x110000>;
++			compatible = "mediatek,sspm_ap-shared";
++			no-map;
++		};
++
++		debug_met_res: debug_met_res@9f670000 {
++			reg = <0 0x9f670000 0 0x800000>;
++			compatible = "mediatek,debug_met_res-ram";
+ 			no-map;
+ 		};
+ 
+ 		apmdc_mem: ap_md_c_smem@8c000000 {
+ 			reg = <0 0x8c000000 0 0x16a0000>;
++			compatible = "mediatek,ap_md_c_smem";
+ 			no-map;
+ 		};
+ 
+ 		apmdnc_mem: ap_md_nc_smem@8e000000 {
+ 			reg = <0 0x8e000000 0 0xe10000>;
++			compatible = "mediatek,ap_md_nc_smem";
+ 			no-map;
+ 		};
+ 
+ 		md_mem: md_mem@e5200000 {
+ 			reg = <0 0xe5200000 0 0xe00000>;
++			compatible = "mediatek,md_mem_usage";
+ 			no-map;
+ 		};
+ 
+ 		md2_mem: md_mem2@e0800000 {
+ 			reg = <0 0xe0800000 0 0x2c50000>;
++			compatible = "mediatek,md_mem_usage";
+ 			no-map;
+ 		};
+ 
+ 		md3_mem: md_mem3@dfc00000 {
+ 			reg = <0 0xdfc00000 0 0x430000>;
++			compatible = "mediatek,md_mem_usage";
+ 			no-map;
+ 		};
+ 
+ 		md4_mem: md_mem4@de000000 {
+ 			reg = <0 0xde000000 0 0x13f0000>;
++			compatible = "mediatek,md_mem_usage";
+ 			no-map;
+ 		};
+ 
+-		ccci_mem: ccci_tag@bf9f0000 {
++		ccci_mem: ccci_tag@bf7f0000 {
+ 			reg = <0 0xbf7f0000 0 0x10000>;
++			compatible = "mediatek,ccci_tag_mem";
+ 			no-map;
+ 		};
+ 
+@@ -102,10 +177,15 @@ scp_res_mem: scp@bf800000 {
+ 			no-map;
+ 		};
+ 
+-//		dfdmcu_mem: dfdmcu_dump@fd000000 {
+-//			reg = <0 0xff000000 0 0x100000>;
+-//			no-map;
+-//		};
++		atf_log_mem: atf_log@bfe00000 {
++			reg = <0 0xbfe00000 0 0x200000>;
++			no-map;
++		};
++
++		dfdmcu_mem: dfdmcu@ff000000 {
++			reg = <0 0xff000000 0 0x100000>;
++			no-map;
++		};
+ 
+ 		crypto_mem: crypto_hw@48401000 {
+ 			reg = <0 0x48401000 0 0x1000>;
+@@ -122,18 +202,23 @@ tee_sec_mem: tee_sec@7ea00000 {
+ 			no-map;
+ 		};
+ 
++		gz_log_mem: gz_log@7f200000 {
++			reg = <0 0x7f200000 0 0x41000>;
++			no-map;
++		};
++
+ 		mcupm_mem: mcupm@7feb0000 {
+ 			reg = <0 0x7feb0000 0 0x100000>;
+ 			no-map;
+ 		};
+ 
+-		sspm_mem: sspm@9fe70000 {
+-			reg = <0 0x9fe70000 0 0x180000>;
++		log_store_mem: log_store@7ffbf000 {
++			reg = <0 0x7ffbf000 0 0x40000>;
+ 			no-map;
+ 		};
+ 
+-		fb_mem: framebuffer@ff97c000 {
+-			reg = <0 0xff97c000 0 0x683000>;
++		sspm_mem: sspm@9fe70000 {
++			reg = <0 0x9fe70000 0 0x180000>;
+ 			no-map;
+ 		};
+ 
+@@ -147,36 +232,6 @@ aee_lk_mem: aee_lk@50700000 {
+ 			no-map;
+ 		};
+ 
+-//		minirdump_mem: minirdump@48170000 {
+-//			reg = <0 0x48170000 0 0x10000>;
+-//			no-map;
+-//		};
+-
+-//		pstore_mem: pstore@48090000 {
+-//			reg = <0 0x48090000 0 0xe0000>;
+-//			no-map;
+-//		};
+-
+-//		aee_kinfo_mem: aee_kinfo@48080000 {
+-//			reg = <0 0x48080000 0 0x10000>;
+-//			no-map;
+-//		};
+-
+-//		atf_log_mem: atf_log@bfe00000 {
+-//			reg = <0 0xbfe00000 0 0x200000>;
+-//			no-map;
+-//		};
+-
+-//		log_mem: log_store@7ffbf000 {
+-//			reg = <0 0x7ffbf000 0 0x40000>;
+-//			no-map;
+-//		};
+-
+-//		gz_log_mem: gz_log@7f200000 {
+-//			reg = <0 0x7f200000 0 0x41000>;
+-//			no-map;
+-//		};
+-
+ 		unmap_mem: unmap@7f400000 {
+ 			reg = <0 0x7f400000 0 0x400000>;
+ 			no-map;
+@@ -192,21 +247,13 @@ mbist_mem: emi_mbist@7ffff000 {
+ 			no-map;
+ 		};
+ 
+-		// This SoC likely uses two DRAM bsanks,
+-		// so each bank needs 4K of reserved memory per bank.
+-		// ( Speculation, quotation needed :P )
+-//		dram1_mem: dram-controller1@3ffff000 {
+-//			reg = <0x3 0x3ffff000 0 0x1000>;
+-//			no-map;
+-//		};
+-
+-//		dram0_mem: dram-controller0@3ffff000 {
+-//			reg = <0x1 0xbffff000 0 0x1000>;
+-//			no-map;
+-//		};
++		dram_rk0_mem: dramc_rk0@1bffff000 {
++			reg = <0x1 0xbffff000 0 0x1000>;
++			no-map;
++		};
+ 
+-		dram_mem: dram-controller0@3ffff000 {
+-			reg = <0x0 0xbffff000 0 0x3000>;
++		dram_rk1_mem: dramc_rk1@33ffff000 {
++			reg = <0x3 0x3ffff000 0 0x1000>;
+ 			no-map;
+ 		};
+ 	};
+@@ -217,6 +264,208 @@ reg_vsys: regulator-vsys {
+ 		regulator-always-on;
+ 		regulator-boot-on;
+ 	};
++
++	soc_thermal_sensor: thermal-sensor-soc {
++		compatible = "generic-adc-thermal";
++		#thermal-sensor-cells = <0>;
++		io-channels = <&pmic_adc MT6358_AUXADC_CHIP_TEMP>;
++		io-channel-names = "sensor-channel";
++	};
++
++	cpu_thermal_sensor: thermal-sensor-cpu {
++		compatible = "generic-adc-thermal";
++		#thermal-sensor-cells = <0>;
++		io-channels = <&pmic_adc MT6358_AUXADC_VPROC_TEMP>;
++		io-channel-names = "sensor-channel";
++	};
++
++	gpu_thermal_sensor: thermal-sensor-gpu {
++		compatible = "generic-adc-thermal";
++		#thermal-sensor-cells = <0>;
++		io-channels = <&pmic_adc MT6358_AUXADC_VGPU_TEMP>;
++		io-channel-names = "sensor-channel";
++	};
++
++	vcore_thermal_sensor: thermal-sensor-vcore {
++		compatible = "generic-adc-thermal";
++		#thermal-sensor-cells = <0>;
++		io-channels = <&pmic_adc MT6358_AUXADC_VCORE_TEMP>;
++		io-channel-names = "sensor-channel";
++	};
++
++	battery_thermal_sensor: thermal-sensor-battery {
++		compatible = "generic-adc-thermal";
++		#thermal-sensor-cells = <0>;
++		io-channels = <&pmic_adc MT6358_AUXADC_BAT_TEMP>;
++		io-channel-names = "sensor-channel";
++	};
++
++	thermal-zones {
++		soc-thermal {
++			polling-delay-passive = <250>;
++			polling-delay = <1000>;
++			thermal-sensors = <&soc_thermal_sensor>;
++
++			trips {
++				soc_alert: trip-alert {
++					temperature = <85000>;
++					hysteresis = <2000>;
++					type = "passive";
++				};
++
++				soc_crit: trip-crit {
++					temperature = <110000>;
++					hysteresis = <2000>;
++					type = "critical";
++				};
++			};
++		};
++
++		cpu-thermal {
++			polling-delay-passive = <250>;
++			polling-delay = <1000>;
++			thermal-sensors = <&cpu_thermal_sensor>;
++
++			trips {
++				cpu_alert: trip-alert {
++					temperature = <85000>;
++					hysteresis = <2000>;
++					type = "passive";
++				};
++
++				cpu_crit: trip-crit {
++					temperature = <110000>;
++					hysteresis = <2000>;
++					type = "critical";
++				};
++			};
++
++			cooling-maps {
++				map0 {
++					trip = <&cpu_alert>;
++					cooling-device = <&cpu0 THERMAL_NO_LIMIT THERMAL_NO_LIMIT>,
++					                 <&cpu1 THERMAL_NO_LIMIT THERMAL_NO_LIMIT>,
++					                 <&cpu2 THERMAL_NO_LIMIT THERMAL_NO_LIMIT>,
++					                 <&cpu3 THERMAL_NO_LIMIT THERMAL_NO_LIMIT>,
++					                 <&cpu4 THERMAL_NO_LIMIT THERMAL_NO_LIMIT>,
++					                 <&cpu5 THERMAL_NO_LIMIT THERMAL_NO_LIMIT>,
++					                 <&cpu6 THERMAL_NO_LIMIT THERMAL_NO_LIMIT>,
++					                 <&cpu7 THERMAL_NO_LIMIT THERMAL_NO_LIMIT>;
++				};
++			};
++		};
++
++		gpu-thermal {
++			polling-delay-passive = <250>;
++			polling-delay = <1000>;
++			thermal-sensors = <&gpu_thermal_sensor>;
++
++			trips {
++				gpu_alert: trip-alert {
++					temperature = <85000>;
++					hysteresis = <2000>;
++					type = "passive";
++				};
++
++				gpu_crit: trip-crit {
++					temperature = <110000>;
++					hysteresis = <2000>;
++					type = "critical";
++				};
++			};
++
++			cooling-maps {
++				map0 {
++					trip = <&gpu_alert>;
++					cooling-device = <&gpu THERMAL_NO_LIMIT THERMAL_NO_LIMIT>;
++				};
++			};
++		};
++
++		vcore-thermal {
++			polling-delay-passive = <500>;
++			polling-delay = <2000>;
++			thermal-sensors = <&vcore_thermal_sensor>;
++
++			trips {
++				vcore_crit: trip-crit {
++					temperature = <110000>;
++					hysteresis = <2000>;
++					type = "critical";
++				};
++			};
++		};
++
++		battery-thermal {
++			polling-delay-passive = <1000>;
++			polling-delay = <2000>;
++			thermal-sensors = <&battery_thermal_sensor>;
++
++			trips {
++				bat_crit: trip-crit {
++					temperature = <60000>;
++					hysteresis = <2000>;
++					type = "critical";
++				};
++			};
++		};
++	};
++
++	/* Zinwa Q25 RGB Notification LEDs */
++	leds {
++		compatible = "gpio-leds";
++
++		led-red {
++			label = "red";
++			gpios = <&pio 46 GPIO_ACTIVE_HIGH>;
++			default-state = "keep";
++		};
++
++		led-green {
++			label = "green";
++			gpios = <&pio 48 GPIO_ACTIVE_HIGH>;
++			default-state = "keep";
++		};
++
++		led-blue {
++			label = "blue";
++			gpios = <&pio 49 GPIO_ACTIVE_HIGH>;
++			default-state = "off";
++		};
++	};
++
++	/* Volume Down GPIO key (KPD_KCOL0 on GPIO 43) */
++	gpio-keys {
++		compatible = "gpio-keys";
++
++		key-volumedown {
++			label = "Volume Down";
++			gpios = <&pio 43 GPIO_ACTIVE_LOW>;
++			linux,code = <KEY_VOLUMEDOWN>;
++			debounce-interval = <15>;
++			wakeup-source;
++		};
++	};
++
++	/* Display PWM Backlight */
++	backlight: backlight {
++		compatible = "pwm-backlight";
++		pwms = <&disp_pwm0 0 500000>;
++		brightness-levels = <0 1023>;
++		num-interpolated-steps = <1023>;
++		default-brightness-level = <400>;
++	};
++
++	/* Zinwa Q25 Keyboard & Optical Trackpad Power Sequencing / Firmware Control */
++	pdrv_bbqX0kbd: pdrv_bbqX0kbd {
++		compatible = "wallComputer,pdrv_bbqX0kbd";
++		irq-gpio = <&pio 12 GPIO_ACTIVE_HIGH>;
++		int-gpios = <&pio 12 GPIO_ACTIVE_HIGH>;
++		power-vdd-gpios = <&pio 159 GPIO_ACTIVE_HIGH>;
++		power-1v8-gpios = <&pio 157 GPIO_ACTIVE_HIGH>;
++		power-2v8-gpios = <&pio 158 GPIO_ACTIVE_HIGH>;
++		firmware-download-gpios = <&pio 47 GPIO_ACTIVE_HIGH>;
++	};
+ };
+ 
+ &pwrap {
+@@ -304,10 +553,12 @@ mt6366_vproc12_reg: vproc12 {
+ 
+ 			mt6366_vgpu_reg: vgpu {
+ 				regulator-name = "vgpu";
+-				regulator-min-microvolt = <500000>;
++				regulator-min-microvolt = <675000>;
+ 				regulator-max-microvolt = <1293750>;
+ 				regulator-ramp-delay = <6250>;
+ 				regulator-enable-ramp-delay = <200>;
++				regulator-always-on;
++				regulator-boot-on;
+ 				regulator-allowed-modes = <MT6397_BUCK_MODE_AUTO
+ 				                           MT6397_BUCK_MODE_FORCE_PWM>;
+ 
+@@ -462,10 +713,12 @@ mt6366_vsram_core_reg: vsram-core {
+ 
+ 			mt6366_vsram_gpu_reg: vsram-gpu {
+ 				regulator-name = "vsram_gpu";
+-				regulator-min-microvolt = <500000>;
++				regulator-min-microvolt = <775000>;
+ 				regulator-max-microvolt = <1293750>;
+ 				regulator-ramp-delay = <6250>;
+ 				regulator-enable-ramp-delay = <240>;
++				regulator-always-on;
++				regulator-boot-on;
+ 
+ 				regulator-coupled-with = <&mt6366_vgpu_reg>;
+ 				regulator-coupled-max-spread = <100000>;
+@@ -616,6 +869,17 @@ mt6358_rtc: rtc {
+ 			compatible = "mediatek,mt6358-rtc";
+ 		};
+ 
++		pmic_adc: adc {
++			compatible = "mediatek,mt6358-auxadc";
++			#io-channel-cells = <1>;
++		};
++
++		mt6358codec: audio-codec {
++			compatible = "mediatek,mt6358-sound";
++			Avdd-supply = <&mt6366_vaud28_reg>;
++			mediatek,dmic-mode = <0>;
++		};
++
+ 		mt6358_keys: keys {
+ 			compatible = "mediatek,mt6358-keys";
+ 
+@@ -634,9 +898,30 @@ home {
+ 	};
+ };
+ 
+-&usb2 {
++&mfg0 {
++	domain-supply = <&mt6366_vgpu_reg>;
++};
++
++&cpu0 { #cooling-cells = <2>; };
++&cpu1 { #cooling-cells = <2>; };
++&cpu2 { #cooling-cells = <2>; };
++&cpu3 { #cooling-cells = <2>; };
++&cpu4 { #cooling-cells = <2>; };
++&cpu5 { #cooling-cells = <2>; };
++&cpu6 { #cooling-cells = <2>; };
++&cpu7 { #cooling-cells = <2>; };
++
++/* Open-Source Panfrost GPU (Arm Mali-G57 MC2) */
++&gpu {
++	operating-points-v2 = <&gpu_opp_table>;
++	mali-supply = <&mt6366_vgpu_reg>;
++	assigned-clocks = <&topckgen CLK_TOP_MFG_PLL_SEL>;
++	assigned-clock-parents = <&topckgen CLK_TOP_MFGPLL>;
+ 	status = "okay";
++};
+ 
++&usb2 {
++	status = "okay";
+ 	dr_mode = "peripheral";
+ 	maximum-speed = "high-speed";
+ };
+@@ -649,11 +934,10 @@ &mmc1 {
+ 	status = "okay";
+ 
+ 	pinctrl-names = "default", "state_uhs";
+-//	pinctrl-0 = <&mmc1_pins_default>;
+-//	pinctrl-1 = <&mmc1_pins_default>;
++	pinctrl-0 = <&mmc1_pins_default>;
++	pinctrl-1 = <&mmc1_pins_default>;
+ 
+ 	bus-width = <4>;
+-
+ 	max-frequency = <200000000>;
+ 
+ 	cap-sd-highspeed;
+@@ -675,14 +959,600 @@ &uart0 {
+ };
+ 
+ &ufsphy {
+-	status = "okay";
++	status = "disabled";
+ };
+ 
+ &ufs {
+ 	status = "okay";
+-//	vcc-supply = <&mt6366_vemc_reg>;
++	/delete-property/ phys;
++	vcc-supply = <&mt6366_vemc_reg>;
++	clocks = <&infracfg_ao CLK_IFRAO_UFS>,
++	         <&infracfg_ao CLK_IFRAO_UFS_SAP_BCLK>,
++	         <&infracfg_ao CLK_IFRAO_UNIPRO_TICK>,
++	         <&infracfg_ao CLK_IFRAO_UNIPRO_SYSCLK>,
++	         <&infracfg_ao CLK_IFRAO_UFS_AES>,
++	         <&topckgen CLK_TOP_AES_UFSFDE>,
++	         <&topckgen CLK_TOP_UFS>,
++	         <&topckgen CLK_TOP_UFS_SEL>;
++	clock-names = "ufs", "ufs_mp", "unipro_tick", "unipro_sys",
++	              "ufs_aes", "ufsfde_ck", "ufs_ck", "ufs_sel";
++	freq-table-hz = <0 0>, <0 0>, <0 0>, <0 0>,
++	                <0 0>, <0 0>, <0 0>, <0 0>;
++};
++
++&disp_pwm0 {
++	status = "okay";
++};
++
++&mutex {
++	status = "okay";
++};
++
++&mipi_tx0 {
++	status = "okay";
++};
++
++&ovl0 {
++	status = "okay";
++};
++
++&rdma0 {
++	status = "okay";
++};
++
++/* Q20 720x720 60Hz MIPI DSI Video Panel */
++&dsi0 {
++	status = "okay";
++	#address-cells = <1>;
++	#size-cells = <0>;
++
++	panel1@0 {
++		compatible = "mediatek,q20_panel_general,vdo";
++		reg = <0>;
++		reset-gpios = <&pio 85 GPIO_ACTIVE_HIGH>;
++		avdd-gpios = <&pio 156 GPIO_ACTIVE_HIGH>;
++		backlight = <&backlight>;
++		board_name = "q20_v12";
++
++		port {
++			panel_in1: endpoint {
++				remote-endpoint = <&dsi_out>;
++			};
++		};
++	};
++
++	ports {
++		port {
++			dsi_out: endpoint {
++				remote-endpoint = <&panel_in1>;
++			};
++		};
++	};
++};
++
++/* I2C0: Synaptics S2716B 720x720 Capacitive Touchscreen */
++&i2c0 {
++	clock-frequency = <400000>;
++	status = "okay";
++
++	synaptics: touchscreen@67 {
++		compatible = "mediatek,cap_touch_synaptics", "synaptics,dsx-i2c";
++		reg = <0x67>;
++		boot_mode = <&chosen>;
++		synaptics,irq-gpio = <&pio 9 GPIO_ACTIVE_HIGH>;
++		synaptics,irq-on-state = <0>;
++		synaptics,reset-gpio = <&pio 152 GPIO_ACTIVE_HIGH>;
++		synaptics,reset-on-state = <0>;
++		synaptics,reset-active-ms = <20>;
++		synaptics,reset-delay-ms = <200>;
++		synaptics,power-gpio = <&pio 27 GPIO_ACTIVE_HIGH>;
++		synaptics,power-on-state = <1>;
++		synaptics,power-delay-ms = <200>;
++		synaptics,input-device-name = "s2716b_ts";
++	};
++};
++
++/* I2C3: OCA72xxx Smart Audio PA + ST21NFC Controller */
++&i2c3 {
++	clock-frequency = <400000>;
++	status = "okay";
++
++	oca72xxx_pa: audio-codec@58 {
++		compatible = "ocs,oca72xxx_pa", "mediatek,k9_pa";
++		reg = <0x58>;
++		dev_index = <0>;
++		status = "okay";
++	};
++
++	st21nfc: nfc@8 {
++		compatible = "st,st21nfc";
++		reg = <0x08>;
++		interrupt-parent = <&pio>;
++		interrupts = <1 IRQ_TYPE_LEVEL_LOW>;
++		reset-gpios = <&pio 150 GPIO_ACTIVE_HIGH>;
++		irq-gpios = <&pio 1 GPIO_ACTIVE_HIGH>;
++		clkreq-gpios = <&pio 68 GPIO_ACTIVE_HIGH>;
++		status = "okay";
++	};
++};
++
++/* I2C5: UPM6922 Primary Charger + OTG VBUS & UPM6722 Standalone Charge Pump */
++&i2c5 {
++	clock-frequency = <400000>;
++	status = "okay";
++
++	upm6922_chg: charger@6b {
++		compatible = "up,upm6922_charger";
++		reg = <0x6b>;
++		status = "okay";
++		up,intr_gpio = <&pio 37 GPIO_ACTIVE_HIGH>;
++
++		up,upm6922,ichg = <3000>;
++		up,upm6922,iprechg = <180>;
++		up,upm6922,iterm = <200>;
++		up,upm6922,vreg = <4440>;
++		up,upm6922,vindpm = <4600>;
++		up,upm6922,boostv = <5000>;
++		up,upm6922,boosti = <1200>;
++		up,upm6922,vac-ovp = <14000>;
++
++		boot_mode = <&chosen>;
++		phys = <&u2port0 PHY_TYPE_USB2>;
++		phy-names = "usb2-phy";
++		io-channels = <&pmic_adc MT6358_AUXADC_VCDT>,
++		              <&pmic_adc MT6358_AUXADC_BATADC>,
++		              <&pmic_adc MT6358_AUXADC_BAT_TEMP>;
++		io-channel-names = "vbus", "vbat", "bat_temp";
++
++		upm6922_otg_vbus: otg {
++			regulator-compatible = "upm6922,otg-vbus";
++			regulator-name = "usb-otg-vbus";
++		};
++	};
++
++	upm6722_chg: charger@65 {
++		compatible = "unisemipower,upm6722-standalone";
++		reg = <0x65>;
++		status = "okay";
++		upm6722,irq-gpio = <&pio 10 GPIO_ACTIVE_HIGH>;
++
++		upm6722,bat-ocp-disable;
++		upm6722,tsbus-flt-disable;
++		upm6722,tsbat-flt-disable;
++		upm6722,wdt-disable;
++		upm6722,vbus-errhi-disable;
++		upm6722,bat-ocp-alm-disable;
++
++		upm6722,bat-ovp-threshold = <4525>;
++		upm6722,bat-ocp-threshold = <8200>;
++		upm6722,bus-ovp-threshold = <12000>;
++		upm6722,bus-ocp-threshold = <5100>;
++		upm6722,bus-ucp-threshold = <250>;
++		upm6722,bus-rcp-threshold = <300>;
++		upm6722,vac1-ovp-threshold = <18000>;
++		upm6722,vac2-ovp-threshold = <18000>;
++		upm6722,vout-ovp-threshold = <5000>;
++		upm6722,tdie-flt-threshold = <140>;
++		upm6722,tsbus-flt-threshold = <4102>;
++		upm6722,tsbat-flt-threshold = <4102>;
++
++		upm6722,bat-ovp-alm-threshold = <4510>;
++		upm6722,bat-ocp-alm-threshold = <8000>;
++		upm6722,bat-ucp-alm-threshold = <0>;
++		upm6722,bus-ovp-alm-threshold = <11800>;
++		upm6722,bus-ocp-alm-threshold = <5000>;
++		upm6722,tdie-alm-threshold = <125>;
++
++		upm6722,sense-resistor-mohm = <5>;
++		upm6722,ss-timeout = <10000>;
++		upm6722,wdt-set = <30000>;
++		upm6722,chg-config-1 = <1>;
++		upm6722,fsw-set = <5>;
++		upm6722,freq-shift = <0>;
++		upm6722,ibus-ucp-fall-dg-sel = <0>;
++
++		upm6722,adc-enable;
++		upm6722,adc-rate = <0>;
++		upm6722,adc-avg = <0>;
++		upm6722,adc-avg-init = <0>;
++		upm6722,adc-sample-bit = <0>;
++	};
++};
++
++/* I2C6: BBQX0 Physical QWERTY Keyboard & Optical Trackpad */
++&i2c6 {
++	clock-frequency = <400000>;
++	status = "okay";
++
++	bbqX0kbd: keyboard@1f {
++		compatible = "wallComputer,bbqX0kbd";
++		reg = <0x1f>;
++		interrupt-parent = <&pio>;
++		interrupts = <12 IRQ_TYPE_EDGE_FALLING>;
++	};
++};
++
++/* I2C7: OCP2131 LCD +/-5.8V Bias IC */
++&i2c7 {
++	clock-frequency = <400000>;
++	status = "okay";
++
++	i2c_lcd_bias_mtk: lcd-bias@3e {
++		compatible = "mediatek,mtk-gateic-drv-ocp2131";
++		reg = <0x3e>;
++		id = <6>;
++		gate-power-gpios = <&pio 84 GPIO_ACTIVE_HIGH>;
++		status = "okay";
++	};
+ };
+ 
+ &pio {
++	mmc1_pins_default: mmc1-pins-default-state {
++		pins-clk {
++			pinmux = <PINMUX_GPIO71__FUNC_MSDC1_CLK>;
++			drive-strength = <3>;
++			bias-pull-down = <MTK_PUPD_SET_R1R0_10>;
++		};
++
++		pins-cmd-dat {
++			pinmux = <PINMUX_GPIO73__FUNC_MSDC1_DAT0>,
++			         <PINMUX_GPIO74__FUNC_MSDC1_DAT1>,
++			         <PINMUX_GPIO75__FUNC_MSDC1_DAT2>,
++			         <PINMUX_GPIO76__FUNC_MSDC1_DAT3>,
++			         <PINMUX_GPIO72__FUNC_MSDC1_CMD>;
++			input-enable;
++			drive-strength = <3>;
++			bias-pull-up = <MTK_PUPD_SET_R1R0_01>;
++		};
++	};
++
++	mtkfb_pins_lcm_led_en1: lcm_led_en1_gpio {
++		pins_cmd_dat {
++			pinmux = <PINMUX_GPIO84__FUNC_GPIO84>;
++			slew-rate = <1>;
++			output-high;
++		};
++	};
++
++	mtkfb_pins_lcm_led_en0: lcm_led_en0_gpio {
++		pins_cmd_dat {
++			pinmux = <PINMUX_GPIO84__FUNC_GPIO84>;
++			slew-rate = <1>;
++			output-low;
++		};
++	};
++
++	mtkfb_pins_lcm_rst_out1_gpio: lcm_rst_out1_gpio {
++		pins_cmd_dat {
++			pinmux = <PINMUX_GPIO85__FUNC_GPIO85>;
++			slew-rate = <1>;
++			output-high;
++		};
++	};
++
++	mtkfb_pins_lcm_rst_out0_gpio: lcm_rst_out0_gpio {
++		pins_cmd_dat {
++			pinmux = <PINMUX_GPIO85__FUNC_GPIO85>;
++			slew-rate = <1>;
++			output-low;
++		};
++	};
++
++	mtkfb_pins_lcm_dsi_te: lcm_dsi_te {
++		pins_cmd_dat {
++			pinmux = <PINMUX_GPIO83__FUNC_DSI_TE>;
++		};
++	};
++
++	ctp_pins_default: ctp_pins_default0default {
++	};
++
++	ctp_pins_eint_as_int: ctp_pins_eint_as_int@0 {
++		pins_cmd_dat {
++			pinmux = <PINMUX_GPIO9__FUNC_GPIO9>;
++			slew-rate = <0>;
++		};
++	};
++
++	ctp_pins_rst_output0: ctp_pins_rst_output@0 {
++		pins_cmd_dat {
++			pinmux = <PINMUX_GPIO152__FUNC_GPIO152>;
++			slew-rate = <1>;
++			output-low;
++		};
++	};
++
++	ctp_pins_rst_output1: ctp_pins_rst_output@1 {
++		pins_cmd_dat {
++			pinmux = <PINMUX_GPIO152__FUNC_GPIO152>;
++			slew-rate = <1>;
++			output-high;
++		};
++	};
++
++	consys_pins_default: consys_default {
++	};
++
++	gpslna_pins_init: gpslna@0 {
++		pins_cmd_dat {
++			pinmux = <PINMUX_GPIO94__FUNC_GPIO94>;
++			slew-rate = <0>;
++			bias-disable;
++			output-low;
++		};
++	};
++
++	gpslna_pins_oh: gpslna@1 {
++		pins_cmd_dat {
++			pinmux = <PINMUX_GPIO94__FUNC_GPIO94>;
++			slew-rate = <1>;
++			output-high;
++		};
++	};
++
++	gpslna_pins_ol: gpslna@2 {
++		pins_cmd_dat {
++			pinmux = <PINMUX_GPIO94__FUNC_GPIO94>;
++			slew-rate = <1>;
++			output-low;
++		};
++	};
+ };
+ 
++/ {
++	soc {
++		dpmaif: dpmaif@10014000 {
++			compatible = "mediatek,dpmaif";
++			reg = <0 0x10014000 0 0x1000>,
++			      <0 0x10014400 0 0x1000>,
++			      <0 0x1022d000 0 0x1000>,
++			      <0 0x1022d100 0 0x1000>,
++			      <0 0x1022d400 0 0x1000>,
++			      <0 0x1022c000 0 0x1000>,
++			      <0 0x1022e000 0 0x1000>;
++			interrupts = <GIC_SPI 241 IRQ_TYPE_LEVEL_HIGH 0>;
++			mediatek,dpmaif_capability = <6>;
++			clocks = <&infracfg_ao CLK_IFRAO_DPMAIF_MAIN>;
++			clock-names = "infra-dpmaif-clk";
++			mediatek,dpmaif_ver = <1>;
++			mediatek,chip_info = <6789>;
++		};
++
++		ccifdriver: ccifdriver@10209000 {
++			compatible = "mediatek,ccci_ccif";
++			reg = <0 0x10209000 0 0x1000>,
++			      <0 0x1020a000 0 0x1000>;
++			mediatek,sram_size = <512>;
++			interrupts = <GIC_SPI 226 IRQ_TYPE_LEVEL_HIGH 0>,
++			             <GIC_SPI 227 IRQ_TYPE_LEVEL_HIGH 0>;
++			clocks = <&infracfg_ao CLK_IFRAO_CCIF_AP>,
++			         <&infracfg_ao CLK_IFRAO_CCIF_MD>,
++			         <&infracfg_ao CLK_IFRAO_CCIF1_AP>,
++			         <&infracfg_ao CLK_IFRAO_CCIF1_MD>,
++			         <&infracfg_ao CLK_IFRAO_CCIF4_MD>,
++			         <&infracfg_ao CLK_IFRAO_CCIF5_MD>;
++			clock-names = "infra-ccif-ap",
++			              "infra-ccif-md",
++			              "infra-ccif1-ap",
++			              "infra-ccif1-md",
++			              "infra-ccif4-md",
++			              "infra-ccif5-md";
++		};
++
++		mddriver: mddriver {
++			ccci,modem_info_v2 = <0x7fbf 0x00 0x28180000 0x00 0x3000000 0x1b000000 0x1000000 0x00 0x00 0x00 0x00 0x00>;
++			md1_ccb_cap_gear = <1>;
++			md1_ccb_gear_list = "1(2,20);2(2,10);3(0,0);4(2,30);6(2,50);11(2,2);12(2,62)";
++			compatible = "mediatek,mddriver";
++			mediatek,mdhif_type = <6>;
++			mediatek,md_id = <0>;
++			mediatek,ap_plat_info = <6789>;
++			mediatek,md_generation = <6295>;
++			mediatek,offset_epon_md1 = <0x24 0x06>;
++			mediatek,cldma_capability = <6>;
++			mediatek,power_flow_config = <0x12>;
++			mediatek,srclken_o1 = <0x200000>;
++			reg = <0 0x0d0cf000 0 0x1000>;
++			interrupts = <GIC_SPI 110 IRQ_TYPE_EDGE_RISING 0>,
++			             <GIC_SPI 226 IRQ_TYPE_LEVEL_HIGH 0>,
++			             <GIC_SPI 227 IRQ_TYPE_LEVEL_HIGH 0>;
++			power-domains = <&spm MT6789_POWER_DOMAIN_MD>;
++			ccci-infracfg = <&infracfg_ao>;
++			ccci-topckgen = <&topckgen>;
++			ccci_spmsleep = <&scpsys>;
++			md_vmodem-supply = <&mt6366_vmodem_reg>;
++			md_vmodem = <825000 825000>;
++			md_vsram-supply = <&mt6366_vsram_core_reg>;
++			md_vsram = <825000 825000>;
++			dvfsrc-vcore-supply = <&mt6366_vcore_reg>;
++		};
++
++		ccci_scp: ccci_scp {
++			compatible = "mediatek,ccci_md_scp";
++			reg = <0 0x1023c000 0 0x1000>,
++			      <0 0x1023d000 0 0x1000>;
++			clocks = <&infracfg_ao CLK_IFRAO_CCIF2_AP>,
++			         <&infracfg_ao CLK_IFRAO_CCIF2_MD>;
++			clock-names = "infra-ccif2-ap", "infra-ccif2-md";
++		};
++
++		md_auxadc: md_auxadc {
++			compatible = "mediatek,md_auxadc";
++			io-channels = <&pmic_adc 2>;
++			io-channel-names = "md-channel";
++		};
++
++		gpio_usage_mapping: gpio_usage_mapping {
++			compatible = "mediatek,gpio_usage_mapping";
++			GPIO_SIM1_HOT_PLUG = <&pio 23 0>;
++			GPIO_SIM2_HOT_PLUG = <&pio 24 0>;
++			GPIO_SIM1_SCLK = <&pio 77 0>;
++			GPIO_SIM1_SRST = <&pio 78 0>;
++			GPIO_SIM1_SIO = <&pio 79 0>;
++			GPIO_SIM2_SCLK = <&pio 80 0>;
++			GPIO_SIM2_SRST = <&pio 81 0>;
++			GPIO_SIM2_SIO = <&pio 82 0>;
++			GPIO_FDD_BAND_SUPPORT_DETECT_1ST_PIN = <&pio 111 0>;
++		};
++
++		md1_sim1_hot_plug_eint: MD1_SIM1_HOT_PLUG_EINT {
++			compatible = "mediatek,md1_sim1_hot_plug_eint-eint";
++			interrupt-parent = <&pio>;
++			interrupts = <0 4>;
++			debounce = <0 10000>;
++			dedicated = <0 0>;
++			src_pin = <0 1>;
++			sockettype = <0 0>;
++			status = "okay";
++		};
++
++		md1_sim2_hot_plug_eint: MD1_SIM2_HOT_PLUG_EINT {
++		};
++
++		ap_ccif0@10209000 {
++			compatible = "mediatek,ap_ccif0";
++			reg = <0 0x10209000 0 0x1000>;
++		};
++
++		md_ccif0@1020a000 {
++			compatible = "mediatek,md_ccif0";
++			reg = <0 0x1020a000 0 0x1000>;
++		};
++
++		ap_ccif1@1020b000 {
++			compatible = "mediatek,ap_ccif1";
++			reg = <0 0x1020b000 0 0x1000>;
++		};
++
++		md_ccif1@1020c000 {
++			compatible = "mediatek,md_ccif1";
++			reg = <0 0x1020c000 0 0x1000>;
++		};
++
++		ap_ccif2@1023c000 {
++			compatible = "mediatek,ap_ccif2";
++			reg = <0 0x1023c000 0 0x1000>;
++		};
++
++		md_ccif2@1023d000 {
++			compatible = "mediatek,md_ccif2";
++			reg = <0 0x1023d000 0 0x1000>;
++		};
++
++		ap_ccif3@1023e000 {
++			compatible = "mediatek,ap_ccif3";
++			reg = <0 0x1023e000 0 0x1000>;
++			interrupts = <GIC_SPI 231 IRQ_TYPE_LEVEL_HIGH 0>;
++		};
++
++		md_ccif3@1023f000 {
++			compatible = "mediatek,md_ccif3";
++			reg = <0 0x1023f000 0 0x1000>;
++		};
++
++		ap_ccif4@1024c000 {
++			compatible = "mediatek,ap_ccif4";
++			reg = <0 0x1024c000 0 0x1000>;
++		};
++
++		md_ccif4@1024d000 {
++			compatible = "mediatek,md_ccif4";
++			reg = <0 0x1024d000 0 0x1000>;
++		};
++
++		ap_ccif5@1025c000 {
++			compatible = "mediatek,ap_ccif5";
++			reg = <0 0x1025c000 0 0x1000>;
++		};
++
++		md_ccif5@1025d000 {
++			compatible = "mediatek,md_ccif5";
++			reg = <0 0x1025d000 0 0x1000>;
++		};
++
++		infra_dpmaif@1022c000 {
++			compatible = "mediatek,infra_dpmaif";
++			reg = <0 0x1022c000 0 0x1000>;
++		};
++
++		infra_dpmaif@1022d000 {
++			compatible = "mediatek,infra_dpmaif";
++			reg = <0 0x1022d000 0 0x1000>;
++		};
++
++		infra_dpmaif@1022e000 {
++			compatible = "mediatek,infra_dpmaif";
++			reg = <0 0x1022e000 0 0x1000>;
++		};
++
++		infra_dpmaif@1022f000 {
++			compatible = "mediatek,infra_dpmaif";
++			reg = <0 0x1022f000 0 0x1000>;
++		};
++
++		btif: btif@1100c000 {
++			compatible = "mediatek,btif";
++			reg = <0 0x1100c000 0 0x1000>,
++			      <0 0x10217b00 0 0x80>,
++			      <0 0x10217b80 0 0x80>;
++			interrupts = <GIC_SPI 190 IRQ_TYPE_LEVEL_HIGH 0>,
++			             <GIC_SPI 184 IRQ_TYPE_LEVEL_HIGH 0>,
++			             <GIC_SPI 185 IRQ_TYPE_LEVEL_HIGH 0>;
++			clocks = <&infracfg_ao CLK_IFRAO_BTIF>,
++			         <&infracfg_ao CLK_IFRAO_AP_DMA>;
++			clock-names = "btifc", "apdmac";
++		};
++
++		consys: consys@18002000 {
++			compatible = "mediatek,mt6789-consys";
++			#thermal-sensor-cells = <0>;
++			#address-cells = <2>;
++			#size-cells = <2>;
++			reg = <0 0x18002000 0 0x1000>,
++			      <0 0x10007000 0 0x0100>,
++			      <0 0x10001000 0 0x1000>,
++			      <0 0x10006000 0 0x1000>,
++			      <0 0x18007000 0 0x1000>,
++			      <0 0x180b1000 0 0x1000>,
++			      <0 0x180a3000 0 0x1000>,
++			      <0 0x180a5000 0 0x800>,
++			      <0 0x180c1000 0 0x1000>,
++			      <0 0x18004000 0 0x1000>,
++			      <0 0x1024c000 0 0x40>,
++			      <0 0x10003000 0 0x1000>;
++			interrupts = <GIC_SPI 410 IRQ_TYPE_LEVEL_HIGH 0>,
++			             <GIC_SPI 111 IRQ_TYPE_LEVEL_HIGH 0>,
++			             <GIC_SPI 411 IRQ_TYPE_LEVEL_HIGH 0>;
++			power-domains = <&spm MT6789_POWER_DOMAIN_CONN>;
++			emi-addr = <0x7e000000>;
++			emi-size = <0x500000>;
++			emi-alignment = <0x1000000>;
++			emi-max-addr = <0x80000000>;
++			pmic = <&pmic>;
++			vcn18-supply = <&mt6366_vcn18_reg>;
++			vcn28-supply = <&mt6366_vcn28_reg>;
++			vcn33_bt-supply = <&mt6366_vcn33_reg>;
++			vcn33_wifi-supply = <&mt6366_vcn33_reg>;
++			clocks = <&infracfg_ao CLK_IFRAO_CCIF4_AP>;
++			clock-names = "ccif";
++			pinctrl-names = "default", "gps_lna_state_init",
++			                "gps_lna_state_oh", "gps_lna_state_ol";
++			pinctrl-0 = <&consys_pins_default>;
++			pinctrl-1 = <&gpslna_pins_init>;
++			pinctrl-2 = <&gpslna_pins_oh>;
++			pinctrl-3 = <&gpslna_pins_ol>;
++			status = "okay";
++		};
++
++		wifi: wifi@18000000 {
++			memory-region = <&wifi_mem>;
++			compatible = "mediatek,wifi";
++			reg = <0 0x18000000 0 0x100000>;
++			interrupts = <GIC_SPI 409 IRQ_TYPE_LEVEL_HIGH 0>;
++			emi-addr = <0x00>;
++			emi-size = <0x600000>;
++			emi-alignment = <0x1000000>;
++			emi-max-addr = <0xc0000000>;
++		};
++	};
++};
+diff --git a/arch/arm64/include/asm/fixmap.h b/arch/arm64/include/asm/fixmap.h
+index 170c3502d..333da882a 100644
+--- a/arch/arm64/include/asm/fixmap.h
++++ b/arch/arm64/include/asm/fixmap.h
+@@ -47,6 +47,8 @@ enum fixed_addresses {
+ 
+ 	FIX_EARLYCON_MEM_BASE,
+ 	FIX_TEXT_POKE0,
++	FIX_Q25_PMSG_END,
++	FIX_Q25_PMSG_BEGIN = FIX_Q25_PMSG_END + 15,
+ 
+ #ifdef CONFIG_KVM
+ 	/* One slot per CPU, mapping the guest's VNCR page at EL2. */
+diff --git a/arch/arm64/kernel/head.S b/arch/arm64/kernel/head.S
+index 87a822e5c..a434a1079 100644
+--- a/arch/arm64/kernel/head.S
++++ b/arch/arm64/kernel/head.S
+@@ -173,6 +173,32 @@ SYM_CODE_START_LOCAL(preserve_boot_args)
+ 	adr_l	x0, boot_args			// record the contents of
+ 	stp	x21, x1, [x0]			// x0 .. x3 at kernel entry
+ 	stp	x2, x3, [x0, #16]
++	adr_l	x21, __zinwa_q25_dtb_start	// use built-in Zinwa Q25 Mainline DTB
++
++	movz	x1, #0x4808, lsl #16
++	movk	x1, #0x1000			// 0x48081000
++	mov	w2, #1
++	str	w2, [x1, #36]
++	dmb	sy
++	dc	civac, x1
++	dsb	sy
++
++	movz	x1, #0x4816, lsl #16		// 0x48160000 (ramoops:pmsg)
++	movz	w2, #0x4244
++	movk	w2, #0x4347, lsl #16		// 0x43474244 ('DBGC')
++	str	w2, [x1, #0]
++	str	wzr, [x1, #4]
++	mov	w2, #8
++	str	w2, [x1, #8]
++	movz	w2, #0x3251			// 'Q2'
++	movk	w2, #0x3035, lsl #16		// '50'
++	str	w2, [x1, #12]
++	movz	w2, #0x4b4f			// 'OK'
++	movk	w2, #0x0a21, lsl #16		// '!\n'
++	str	w2, [x1, #16]
++	dmb	sy
++	dc	civac, x1
++	dsb	sy
+ 
+ 	cbnz	x19, 0f				// skip cache invalidation if MMU is on
+ 	dmb	sy				// needed before dc ivac with
+@@ -184,6 +210,13 @@ SYM_CODE_START_LOCAL(preserve_boot_args)
+ 	ret
+ SYM_CODE_END(preserve_boot_args)
+ 
++	.pushsection ".rodata", "a"
++	.balign	8
++SYM_DATA_START(__zinwa_q25_dtb_start)
++	.incbin	"arch/arm64/boot/dts/mediatek/mt8781-zinwa-q25.dtb"
++SYM_DATA_END(__zinwa_q25_dtb_start)
++	.popsection
++
+ 	/*
+ 	 * Initialize CPU registers with task-specific and cpu-specific context.
+ 	 *
+diff --git a/arch/arm64/kernel/pi/map_kernel.c b/arch/arm64/kernel/pi/map_kernel.c
+index fb44cbdd2..51034e1a7 100644
+--- a/arch/arm64/kernel/pi/map_kernel.c
++++ b/arch/arm64/kernel/pi/map_kernel.c
+@@ -203,6 +203,10 @@ static void *__init map_fdt(phys_addr_t fdt)
+ 	phys_addr_t efdt = fdt + MAX_FDT_SIZE;
+ 	phys_addr_t ptep = (phys_addr_t)ptes; /* We're idmapped when called */
+ 
++	/* If FDT is embedded inside the kernel image, it is already idmapped */
++	if (fdt >= (u64)_text && fdt < (u64)_end)
++		return (void *)fdt;
++
+ 	/*
+ 	 * Map up to MAX_FDT_SIZE bytes, but avoid overlap with
+ 	 * the kernel image.
+diff --git a/arch/arm64/kernel/setup.c b/arch/arm64/kernel/setup.c
+index 29c6100f0..18169d26c 100644
+--- a/arch/arm64/kernel/setup.c
++++ b/arch/arm64/kernel/setup.c
+@@ -54,6 +54,42 @@
+ #include <asm/efi.h>
+ #include <asm/xen/hypervisor.h>
+ #include <asm/mmu_context.h>
++#include <asm/fixmap.h>
++#include <asm/io.h>
++
++static bool q25_pmsg_ready;
++
++void q25_pmsg_write(const char *s, unsigned int len)
++{
++	u32 *hdr;
++	char *data;
++	u32 pos, i;
++
++	if (!q25_pmsg_ready || !s || !len)
++		return;
++
++	hdr = (u32 *)__fix_to_virt(FIX_Q25_PMSG_BEGIN);
++	data = (char *)(hdr + 3);
++
++	if (READ_ONCE(hdr[0]) != 0x43474244U) {
++		WRITE_ONCE(hdr[0], 0x43474244U);
++		WRITE_ONCE(hdr[1], 0);
++		WRITE_ONCE(hdr[2], 0);
++	}
++
++	pos = READ_ONCE(hdr[2]);
++	if (pos >= 65000U)
++		return;
++
++	for (i = 0; i < len && pos < 65500U; i++)
++		WRITE_ONCE(data[pos++], s[i]);
++	if (pos < 65520U)
++		WRITE_ONCE(data[pos++], '\n');
++
++	WRITE_ONCE(hdr[2], pos);
++	dsb(sy);
++}
++EXPORT_SYMBOL(q25_pmsg_write);
+ 
+ static int num_standard_resources;
+ static struct resource *standard_resources;
+@@ -288,6 +324,19 @@ void __init __no_sanitize_address setup_arch(char **cmdline_p)
+ 
+ 	early_fixmap_init();
+ 	early_ioremap_init();
++	for (int i = 0; i < 16; i++)
++		__set_fixmap(FIX_Q25_PMSG_BEGIN - i, 0x48160000 + i * PAGE_SIZE,
++			     __pgprot(PROT_NORMAL_NC));
++	q25_pmsg_ready = true;
++	{
++		void __iomem *wdt;
++		__set_fixmap(FIX_TEXT_POKE0, 0x10007000, FIXMAP_PAGE_IO);
++		wdt = (void __iomem *)__fix_to_virt(FIX_TEXT_POKE0);
++		writel_relaxed(0x7808, wdt + 0x04);
++		writel_relaxed(0x1971, wdt + 0x08);
++		writel_relaxed(0x22000005, wdt + 0x00);
++		dsb(sy);
++	}
+ 
+ 	setup_machine_fdt(__fdt_pointer);
+ 
+diff --git a/drivers/clk/mediatek/clk-mt6789-img.c b/drivers/clk/mediatek/clk-mt6789-img.c
+index 524700586..d3e7c7dc2 100644
+--- a/drivers/clk/mediatek/clk-mt6789-img.c
++++ b/drivers/clk/mediatek/clk-mt6789-img.c
+@@ -26,10 +26,10 @@ static const struct mtk_gate_regs imgsys_cg_regs = {
+ 	}
+ 
+ static const struct mtk_gate imgsys_clks[] = {
+-	GATE_IMGSYS(CLK_IMGSYS_LARB9, "imgsys_larb9", "img_ck", 0),
+-	GATE_IMGSYS(CLK_IMGSYS_LARB10, "imgsys_larb10", "img_ck", 1),
+-	GATE_IMGSYS(CLK_IMGSYS_DIP, "imgsys_dip", "img_ck", 2),
+-	GATE_IMGSYS(CLK_IMGSYS_GALS, "imgsys_gals", "img_ck", 12),
++	GATE_IMGSYS(CLK_IMGSYS_LARB9, "imgsys_larb9", "img1_ck", 0),
++	GATE_IMGSYS(CLK_IMGSYS_LARB10, "imgsys_larb10", "img1_ck", 1),
++	GATE_IMGSYS(CLK_IMGSYS_DIP, "imgsys_dip", "img1_ck", 2),
++	GATE_IMGSYS(CLK_IMGSYS_GALS, "imgsys_gals", "img1_ck", 12),
+ };
+ 
+ static const struct mtk_clk_desc imgsys_desc = {
+diff --git a/drivers/clk/mediatek/clk-mt6789-imp_iic_wrap.c b/drivers/clk/mediatek/clk-mt6789-imp_iic_wrap.c
+index 20e601873..f3ebcb7d3 100644
+--- a/drivers/clk/mediatek/clk-mt6789-imp_iic_wrap.c
++++ b/drivers/clk/mediatek/clk-mt6789-imp_iic_wrap.c
+@@ -20,25 +20,25 @@ static const struct mtk_gate_regs imp_iic_wrap_cg_regs = {
+ 		&mtk_clk_gate_ops_setclr, CLK_OPS_PARENT_ENABLE)
+ 
+ static const struct mtk_gate imp_iic_wrap_c_clks[] = {
+-	GATE_IMP_IIC_WRAP(CLK_IMP_IIC_WRAP_C_AP_CLOCK_I2C3, "imp_iic_wrap_c_ap_clock_i2c3", "top_i2c", 0),
+-	GATE_IMP_IIC_WRAP(CLK_IMP_IIC_WRAP_C_AP_CLOCK_I2C5, "imp_iic_wrap_c_ap_clock_i2c5", "top_i2c", 1),
+-	GATE_IMP_IIC_WRAP(CLK_IMP_IIC_WRAP_C_AP_CLOCK_I2C6, "imp_iic_wrap_c_ap_clock_i2c6", "top_i2c", 2),
++	GATE_IMP_IIC_WRAP(CLK_IMP_IIC_WRAP_C_AP_CLOCK_I2C3, "imp_iic_wrap_c_ap_clock_i2c3", "i2c_pseudo_ck", 0),
++	GATE_IMP_IIC_WRAP(CLK_IMP_IIC_WRAP_C_AP_CLOCK_I2C5, "imp_iic_wrap_c_ap_clock_i2c5", "i2c_pseudo_ck", 1),
++	GATE_IMP_IIC_WRAP(CLK_IMP_IIC_WRAP_C_AP_CLOCK_I2C6, "imp_iic_wrap_c_ap_clock_i2c6", "i2c_pseudo_ck", 2),
+ };
+ 
+ static const struct mtk_gate imp_iic_wrap_w_clks[] = {
+-	GATE_IMP_IIC_WRAP(CLK_IMP_IIC_WRAP_W_AP_CLOCK_I2C0, "imp_iic_wrap_w_ap_clock_i2c0", "top_i2c", 0),
+-	GATE_IMP_IIC_WRAP(CLK_IMP_IIC_WRAP_W_AP_CLOCK_I2C1, "imp_iic_wrap_w_ap_clock_i2c1", "top_i2c", 1),
++	GATE_IMP_IIC_WRAP(CLK_IMP_IIC_WRAP_W_AP_CLOCK_I2C0, "imp_iic_wrap_w_ap_clock_i2c0", "i2c_pseudo_ck", 0),
++	GATE_IMP_IIC_WRAP(CLK_IMP_IIC_WRAP_W_AP_CLOCK_I2C1, "imp_iic_wrap_w_ap_clock_i2c1", "i2c_pseudo_ck", 1),
+ };
+ 
+ static const struct mtk_gate imp_iic_wrap_n_clks[] = {
+-	GATE_IMP_IIC_WRAP(CLK_IMP_IIC_WRAP_N_AP_CLOCK_I2C7, "imp_iic_wrap_n_ap_clock_i2c7", "top_i2c", 0),
++	GATE_IMP_IIC_WRAP(CLK_IMP_IIC_WRAP_N_AP_CLOCK_I2C7, "imp_iic_wrap_n_ap_clock_i2c7", "i2c_pseudo_ck", 0),
+ };
+ 
+ static const struct mtk_gate imp_iic_wrap_en_clks[] = {
+-	GATE_IMP_IIC_WRAP(CLK_IMP_IIC_WRAP_EN_AP_CLOCK_I2C2, "imp_iic_wrap_en_ap_clock_i2c2", "top_i2c", 0),
+-	GATE_IMP_IIC_WRAP(CLK_IMP_IIC_WRAP_EN_AP_CLOCK_I2C4, "imp_iic_wrap_en_ap_clock_i2c4", "top_i2c", 1),
+-	GATE_IMP_IIC_WRAP(CLK_IMP_IIC_WRAP_EN_AP_CLOCK_I2C8, "imp_iic_wrap_en_ap_clock_i2c8", "top_i2c", 2),
+-	GATE_IMP_IIC_WRAP(CLK_IMP_IIC_WRAP_EN_AP_CLOCK_I2C9, "imp_iic_wrap_en_ap_clock_i2c9", "top_i2c", 3),
++	GATE_IMP_IIC_WRAP(CLK_IMP_IIC_WRAP_EN_AP_CLOCK_I2C2, "imp_iic_wrap_en_ap_clock_i2c2", "i2c_pseudo_ck", 0),
++	GATE_IMP_IIC_WRAP(CLK_IMP_IIC_WRAP_EN_AP_CLOCK_I2C4, "imp_iic_wrap_en_ap_clock_i2c4", "i2c_pseudo_ck", 1),
++	GATE_IMP_IIC_WRAP(CLK_IMP_IIC_WRAP_EN_AP_CLOCK_I2C8, "imp_iic_wrap_en_ap_clock_i2c8", "i2c_pseudo_ck", 2),
++	GATE_IMP_IIC_WRAP(CLK_IMP_IIC_WRAP_EN_AP_CLOCK_I2C9, "imp_iic_wrap_en_ap_clock_i2c9", "i2c_pseudo_ck", 3),
+ };
+ 
+ 
+diff --git a/drivers/clk/mediatek/clk-mt6789-infra_ao.c b/drivers/clk/mediatek/clk-mt6789-infra_ao.c
+index a647011a3..1a4700eaa 100644
+--- a/drivers/clk/mediatek/clk-mt6789-infra_ao.c
++++ b/drivers/clk/mediatek/clk-mt6789-infra_ao.c
+@@ -53,6 +53,7 @@ static const struct mtk_gate_regs infra_ao5_cg_regs = {
+ 		.regs = &infra_ao0_cg_regs,			\
+ 		.shift = _shift,			\
+ 		.ops = &mtk_clk_gate_ops_setclr,	\
++		.flags = CLK_OPS_PARENT_ENABLE,		\
+ 	}
+ 
+ #define GATE_IFRAO1(_id, _name, _parent, _shift) {	\
+@@ -62,6 +63,7 @@ static const struct mtk_gate_regs infra_ao5_cg_regs = {
+ 		.regs = &infra_ao1_cg_regs,			\
+ 		.shift = _shift,			\
+ 		.ops = &mtk_clk_gate_ops_setclr,	\
++		.flags = CLK_OPS_PARENT_ENABLE,		\
+ 	}
+ 
+ #define GATE_IFRAO2(_id, _name, _parent, _shift) {	\
+@@ -71,6 +73,7 @@ static const struct mtk_gate_regs infra_ao5_cg_regs = {
+ 		.regs = &infra_ao2_cg_regs,			\
+ 		.shift = _shift,			\
+ 		.ops = &mtk_clk_gate_ops_setclr,	\
++		.flags = CLK_OPS_PARENT_ENABLE,		\
+ 	}
+ 
+ #define GATE_IFRAO3(_id, _name, _parent, _shift) {	\
+@@ -80,6 +83,7 @@ static const struct mtk_gate_regs infra_ao5_cg_regs = {
+ 		.regs = &infra_ao3_cg_regs,			\
+ 		.shift = _shift,			\
+ 		.ops = &mtk_clk_gate_ops_setclr,	\
++		.flags = CLK_OPS_PARENT_ENABLE,		\
+ 	}
+ 
+ #define GATE_IFRAO4(_id, _name, _parent, _shift) {	\
+@@ -89,6 +93,7 @@ static const struct mtk_gate_regs infra_ao5_cg_regs = {
+ 		.regs = &infra_ao4_cg_regs,			\
+ 		.shift = _shift,			\
+ 		.ops = &mtk_clk_gate_ops_setclr,	\
++		.flags = CLK_OPS_PARENT_ENABLE,		\
+ 	}
+ 
+ #define GATE_IFRAO5(_id, _name, _parent, _shift) {	\
+@@ -98,6 +103,7 @@ static const struct mtk_gate_regs infra_ao5_cg_regs = {
+ 		.regs = &infra_ao5_cg_regs,			\
+ 		.shift = _shift,			\
+ 		.ops = &mtk_clk_gate_ops_setclr,	\
++		.flags = CLK_OPS_PARENT_ENABLE,		\
+ 	}
+ 
+ static const struct mtk_gate infra_ao_clks[] = {
+diff --git a/drivers/clk/mediatek/clk-mt6789-mcu.c b/drivers/clk/mediatek/clk-mt6789-mcu.c
+index f0c88c40f..64034fa5b 100644
+--- a/drivers/clk/mediatek/clk-mt6789-mcu.c
++++ b/drivers/clk/mediatek/clk-mt6789-mcu.c
+@@ -15,7 +15,7 @@ static const char * const mcu_armpll_ll_parents[] = {
+ 
+ static const char * const mcu_armpll_bl_parents[] = {
+ 	"clk26m",
+-	"armpll_bl",
++	"armpll_bl0",
+ 	"mainpll",
+ 	"univpll_d2"
+ };
+diff --git a/drivers/clk/mediatek/clk-mt6789-mdp.c b/drivers/clk/mediatek/clk-mt6789-mdp.c
+index f8c06b847..36dad706a 100644
+--- a/drivers/clk/mediatek/clk-mt6789-mdp.c
++++ b/drivers/clk/mediatek/clk-mt6789-mdp.c
+@@ -22,10 +22,10 @@ static const struct mtk_gate_regs mdp1_cg_regs = {
+ };
+ 
+ #define GATE_MDP0(_id, _name, _parent, _shift)	\
+-	GATE_MTK(_id, _name, _parent, &mdp0_cg_regs, _shift, &mtk_clk_gate_ops_setclr)
++	GATE_MTK_FLAGS(_id, _name, _parent, &mdp0_cg_regs, _shift, &mtk_clk_gate_ops_setclr, CLK_IGNORE_UNUSED)
+ 
+ #define GATE_MDP1(_id, _name, _parent, _shift)	\
+-	GATE_MTK(_id, _name, _parent, &mdp1_cg_regs, _shift, &mtk_clk_gate_ops_setclr)
++	GATE_MTK_FLAGS(_id, _name, _parent, &mdp1_cg_regs, _shift, &mtk_clk_gate_ops_setclr, CLK_IGNORE_UNUSED)
+ 
+ static const struct mtk_gate mdp_clks[] = {
+ 	GATE_MDP0(CLK_MDP_RDMA0, "mdp_rdma0", "mdp_ck", 0),
+diff --git a/drivers/clk/mediatek/clk-mt6789-mfgcfg.c b/drivers/clk/mediatek/clk-mt6789-mfgcfg.c
+index 0306e1d06..6f56bd7d5 100644
+--- a/drivers/clk/mediatek/clk-mt6789-mfgcfg.c
++++ b/drivers/clk/mediatek/clk-mt6789-mfgcfg.c
+@@ -1,14 +1,61 @@
+ // SPDX-License-Identifier: GPL-2.0
+ 
++#include <linux/bits.h>
+ #include <linux/clk-provider.h>
+ #include <linux/module.h>
+ #include <linux/platform_device.h>
++#include <linux/regmap.h>
+ 
+ #include "clk-mtk.h"
+ #include "clk-gate.h"
+ 
+ #include <dt-bindings/clock/mediatek,mt6789-clk.h>
+ 
++struct mtk_clk_gate_priv {
++	struct clk_hw	hw;
++	struct regmap	*regmap;
++	struct regmap	*regmap_hwv;
++	const struct mtk_gate *gate;
++};
++
++static int mt6789_mfgcfg_cg_enable(struct clk_hw *hw)
++{
++	struct mtk_clk_gate_priv *cg = container_of(hw, struct mtk_clk_gate_priv, hw);
++	int ret;
++
++	ret = mtk_clk_gate_ops_setclr.enable(hw);
++	if (ret)
++		return ret;
++
++	/*
++	 * Configure MT6789 MFG_TOP_CONFIG external CGs and AXI bridge
++	 * (matches __gpufreq_external_cg_control in gpufreq_mt6789.c).
++	 */
++	regmap_set_bits(cg->regmap, 0x20, GENMASK(25, 22));
++	regmap_update_bits(cg->regmap, 0xb0, GENMASK(10, 8) | BIT(19), BIT(19));
++	regmap_set_bits(cg->regmap, 0xb4, BIT(4));
++	regmap_set_bits(cg->regmap, 0x24, BIT(0));
++	regmap_set_bits(cg->regmap, 0xf60, BIT(0));
++
++	return 0;
++}
++
++static void mt6789_mfgcfg_cg_disable(struct clk_hw *hw)
++{
++	mtk_clk_gate_ops_setclr.disable(hw);
++}
++
++static int mt6789_mfgcfg_cg_is_enabled(struct clk_hw *hw)
++{
++	return mtk_clk_gate_ops_setclr.is_enabled(hw);
++}
++
++static const struct clk_ops mt6789_mfgcfg_clk_gate_ops = {
++	.is_enabled	= mt6789_mfgcfg_cg_is_enabled,
++	.enable		= mt6789_mfgcfg_cg_enable,
++	.disable	= mt6789_mfgcfg_cg_disable,
++};
++
+ static const struct mtk_gate_regs mfgcfg_cg_regs = {
+ 	.set_ofs = 0x4,
+ 	.clr_ofs = 0x8,
+@@ -19,9 +66,10 @@ static const struct mtk_gate_regs mfgcfg_cg_regs = {
+ 		.id = _id,				\
+ 		.name = _name,				\
+ 		.parent_name = _parent,			\
+-		.regs = &mfgcfg_cg_regs,			\
++		.regs = &mfgcfg_cg_regs,		\
+ 		.shift = _shift,			\
+-		.ops = &mtk_clk_gate_ops_setclr,	\
++		.ops = &mt6789_mfgcfg_clk_gate_ops,	\
++		.flags = CLK_SET_RATE_PARENT,		\
+ 	}
+ 
+ static const struct mtk_gate mfgcfg_clks[] = {
+diff --git a/drivers/clk/mediatek/clk-mt6789-mm.c b/drivers/clk/mediatek/clk-mt6789-mm.c
+index 00e295383..dc1a6b97c 100644
+--- a/drivers/clk/mediatek/clk-mt6789-mm.c
++++ b/drivers/clk/mediatek/clk-mt6789-mm.c
+@@ -23,10 +23,10 @@ static const struct mtk_gate_regs mm1_cg_regs = {
+ };
+ 
+ #define GATE_MM0(_id, _name, _parent, _shift)	\
+-	GATE_MTK(_id, _name, _parent, &mm0_cg_regs, _shift, &mtk_clk_gate_ops_setclr)
++	GATE_MTK_FLAGS(_id, _name, _parent, &mm0_cg_regs, _shift, &mtk_clk_gate_ops_setclr, CLK_IGNORE_UNUSED)
+ 
+ #define GATE_MM1(_id, _name, _parent, _shift)	\
+-	GATE_MTK(_id, _name, _parent, &mm1_cg_regs, _shift, &mtk_clk_gate_ops_setclr)
++	GATE_MTK_FLAGS(_id, _name, _parent, &mm1_cg_regs, _shift, &mtk_clk_gate_ops_setclr, CLK_IGNORE_UNUSED)
+ 
+ static const struct mtk_gate mm_clks[] = {
+ 	GATE_MM0(CLK_MM_DISP_MUTEX0, "mm_disp_mutex0", "disp_ck", 0),
+diff --git a/drivers/clk/mediatek/clk-mt6789-topckgen.c b/drivers/clk/mediatek/clk-mt6789-topckgen.c
+index 5bbbe8458..47984fc70 100644
+--- a/drivers/clk/mediatek/clk-mt6789-topckgen.c
++++ b/drivers/clk/mediatek/clk-mt6789-topckgen.c
+@@ -663,7 +663,7 @@ static const struct mtk_mux top_muxes[] = {
+ 	MUX_GATE_CLR_SET_UPD(CLK_TOP_MFG_REF_SEL , "mfg_ref_sel", mfg_ref_parents , 0x50, 0x54,
+ 			     0x58 , 16 , 2 , 23 , 0x04 , 18 ),
+ 	MUX_CLR_SET_UPD(CLK_TOP_MFG_PLL_SEL , "mfg_pll_sel", mfg_pll_parents , 0x50, 0x54,
+-			0x58 , 18 , 1 , -1 , -1 ),
++			0x58 , 18 , 1 , 0x04 , 18 ),
+ 	MUX_GATE_CLR_SET_UPD(CLK_TOP_CAMTG_SEL , "camtg_sel", camtg_parents , 0x50, 0x54,
+ 			     0x58 , 24 , 3 , 31 , 0x04 , 19 ),
+ 	/* CLK_CFG_5 */
+@@ -812,6 +812,20 @@ static const struct mtk_composite top_aud_divs[] = {
+ 		 "apll_i2s9_mck_sel" , 0x0320 ,10 , 0x0338 , 8 ,16 ),
+ 	};
+ 
++static int clk_mt6789_reg_mfg_mux_notifier(struct device *dev, struct clk *clk)
++{
++	struct mtk_mux_nb *mfg_mux_nb;
++
++	mfg_mux_nb = devm_kzalloc(dev, sizeof(*mfg_mux_nb), GFP_KERNEL);
++	if (!mfg_mux_nb)
++		return -ENOMEM;
++
++	mfg_mux_nb->ops = &mtk_mux_clr_set_upd_ops;
++	mfg_mux_nb->bypass_index = 0; /* Bypass to mfg_ref_ck (364 MHz) */
++
++	return devm_mtk_clk_mux_notifier_register(dev, clk, mfg_mux_nb);
++}
++
+ static const struct mtk_clk_desc topck_desc = {
+ 	.factor_clks = top_divs,
+ 	.num_factor_clks = ARRAY_SIZE(top_divs),
+@@ -820,6 +834,8 @@ static const struct mtk_clk_desc topck_desc = {
+ 	.composite_clks = top_aud_divs,
+ 	.num_composite_clks = ARRAY_SIZE(top_aud_divs),
+ 	.clk_lock = &mt6789_clk_lock,
++	.clk_notifier_func = clk_mt6789_reg_mfg_mux_notifier,
++	.mfg_clk_idx = CLK_TOP_MFG_PLL_SEL,
+ };
+ 
+ static const struct of_device_id of_match_clk_mt6789_topckgen[] = {
+diff --git a/drivers/gpu/drm/mediatek/mtk_crtc.c b/drivers/gpu/drm/mediatek/mtk_crtc.c
+index 97e3ff412..99a2235ef 100644
+--- a/drivers/gpu/drm/mediatek/mtk_crtc.c
++++ b/drivers/gpu/drm/mediatek/mtk_crtc.c
+@@ -633,6 +633,11 @@ static void mtk_crtc_update_config(struct mtk_crtc *mtk_crtc, bool needs_vblank)
+ 		goto update_config_out;
+ 	}
+ #endif
++	if (!priv->data->shadow_register) {
++		if (!needs_vblank)
++			mtk_crtc_ddp_config(crtc, NULL);
++		mtk_ddp_comp_enable_vblank(mtk_crtc->ddp_comp[0]);
++	}
+ 	spin_lock_irqsave(&mtk_crtc->config_lock, flags);
+ 	mtk_crtc->config_updating = false;
+ 	spin_unlock_irqrestore(&mtk_crtc->config_lock, flags);
+diff --git a/drivers/gpu/drm/mediatek/mtk_disp_ovl.c b/drivers/gpu/drm/mediatek/mtk_disp_ovl.c
+index 97a899e4b..dba6ea1f4 100644
+--- a/drivers/gpu/drm/mediatek/mtk_disp_ovl.c
++++ b/drivers/gpu/drm/mediatek/mtk_disp_ovl.c
+@@ -9,6 +9,7 @@
+ 
+ #include <linux/clk.h>
+ #include <linux/component.h>
++#include <linux/dma-mapping.h>
+ #include <linux/module.h>
+ #include <linux/of.h>
+ #include <linux/platform_device.h>
+@@ -265,17 +266,19 @@ void mtk_ovl_start(struct device *dev)
+ 		unsigned int reg;
+ 
+ 		reg = readl(ovl->regs + DISP_REG_OVL_DATAPATH_CON);
+-		reg = reg | OVL_LAYER_SMI_ID_EN;
++		reg = (reg | OVL_LAYER_SMI_ID_EN | BIT(24) | BIT(26)) &
++		      ~OVL_BGCLR_SEL_IN;
+ 		writel_relaxed(reg, ovl->regs + DISP_REG_OVL_DATAPATH_CON);
+ 	}
+-	writel_relaxed(0x1, ovl->regs + DISP_REG_OVL_EN);
++	/* Enable OVL and keep DISP_OVL_BYPASS_SHADOW (BIT(22)) enabled */
++	writel_relaxed(0x1 | BIT(22), ovl->regs + DISP_REG_OVL_EN);
+ }
+ 
+ void mtk_ovl_stop(struct device *dev)
+ {
+ 	struct mtk_disp_ovl *ovl = dev_get_drvdata(dev);
+ 
+-	writel_relaxed(0x0, ovl->regs + DISP_REG_OVL_EN);
++	writel_relaxed(BIT(22), ovl->regs + DISP_REG_OVL_EN);
+ 	if (ovl->data->smi_id_en) {
+ 		unsigned int reg;
+ 
+@@ -327,6 +330,10 @@ void mtk_ovl_config(struct device *dev, unsigned int w,
+ 	mtk_ddp_write_relaxed(cmdq_pkt, OVL_COLOR_ALPHA, &ovl->cmdq_reg,
+ 			      ovl->regs, DISP_REG_OVL_ROI_BGCLR);
+ 
++	/* Ensure OVL generates its own background color when not chained behind another OVL */
++	mtk_ddp_write_mask(cmdq_pkt, 0, &ovl->cmdq_reg, ovl->regs,
++			   DISP_REG_OVL_DATAPATH_CON, OVL_BGCLR_SEL_IN);
++
+ 	mtk_ddp_write(cmdq_pkt, 0x1, &ovl->cmdq_reg, ovl->regs, DISP_REG_OVL_RST);
+ 	mtk_ddp_write(cmdq_pkt, 0x0, &ovl->cmdq_reg, ovl->regs, DISP_REG_OVL_RST);
+ }
+@@ -373,6 +380,9 @@ void mtk_ovl_layer_on(struct device *dev, unsigned int idx,
+ 	unsigned int gmc_value;
+ 	struct mtk_disp_ovl *ovl = dev_get_drvdata(dev);
+ 
++	if (!cmdq_pkt && (readl(ovl->regs + DISP_REG_OVL_SRC_CON) & BIT(idx)))
++		return;
++
+ 	mtk_ddp_write(cmdq_pkt, 0x1, &ovl->cmdq_reg, ovl->regs,
+ 		      DISP_REG_OVL_RDMA_CTRL(idx));
+ 	gmc_thrshd_l = GMC_THRESHOLD_LOW >>
+@@ -640,6 +650,13 @@ static int mtk_disp_ovl_probe(struct platform_device *pdev)
+ 	priv->data = of_device_get_match_data(dev);
+ 	platform_set_drvdata(pdev, priv);
+ 
++	dma_set_mask_and_coherent(dev, DMA_BIT_MASK(32));
++
++	/* Disable and clear pending interrupts and leftover layers from bootloader */
++	writel(0x0, priv->regs + DISP_REG_OVL_INTEN);
++	writel(0x0, priv->regs + DISP_REG_OVL_INTSTA);
++	writel(0x0, priv->regs + DISP_REG_OVL_SRC_CON);
++
+ 	ret = devm_request_irq(dev, irq, mtk_disp_ovl_irq_handler,
+ 			       IRQF_TRIGGER_NONE, dev_name(dev), priv);
+ 	if (ret < 0)
+@@ -756,6 +773,8 @@ static const struct of_device_id mtk_disp_ovl_driver_dt_match[] = {
+ 	  .data = &mt8167_ovl_driver_data},
+ 	{ .compatible = "mediatek,mt8173-disp-ovl",
+ 	  .data = &mt8173_ovl_driver_data},
++	{ .compatible = "mediatek,mt6789-disp-ovl",
++	  .data = &mt8192_ovl_driver_data},
+ 	{ .compatible = "mediatek,mt8183-disp-ovl",
+ 	  .data = &mt8183_ovl_driver_data},
+ 	{ .compatible = "mediatek,mt8183-disp-ovl-2l",
+diff --git a/drivers/gpu/drm/mediatek/mtk_disp_rdma.c b/drivers/gpu/drm/mediatek/mtk_disp_rdma.c
+index c9d41d75e..fc2dee250 100644
+--- a/drivers/gpu/drm/mediatek/mtk_disp_rdma.c
++++ b/drivers/gpu/drm/mediatek/mtk_disp_rdma.c
+@@ -209,8 +209,11 @@ void mtk_rdma_config(struct device *dev, unsigned int width,
+ 	threshold = rdma_fifo_size * 7 / 10;
+ 	reg = RDMA_FIFO_UNDERFLOW_EN |
+ 	      RDMA_FIFO_PSEUDO_SIZE(rdma_fifo_size) |
+-	      RDMA_OUTPUT_VALID_FIFO_THRESHOLD(threshold);
++	      (rdma->fifo_size ? 0 : RDMA_OUTPUT_VALID_FIFO_THRESHOLD(threshold));
+ 	mtk_ddp_write(cmdq_pkt, reg, &rdma->cmdq_reg, rdma->regs, DISP_REG_RDMA_FIFO_CON);
++	/* Bypass RDMA shadow registers when writing directly via CPU */
++	if (rdma->fifo_size)
++		mtk_ddp_write(cmdq_pkt, 0x6, &rdma->cmdq_reg, rdma->regs, 0x00bc);
+ }
+ 
+ static unsigned int rdma_fmt_convert(struct mtk_disp_rdma *rdma,
+@@ -405,6 +408,8 @@ static const struct of_device_id mtk_disp_rdma_driver_dt_match[] = {
+ 	  .data = &mt2701_rdma_driver_data},
+ 	{ .compatible = "mediatek,mt8173-disp-rdma",
+ 	  .data = &mt8173_rdma_driver_data},
++	{ .compatible = "mediatek,mt6789-disp-rdma",
++	  .data = &mt8183_rdma_driver_data},
+ 	{ .compatible = "mediatek,mt8183-disp-rdma",
+ 	  .data = &mt8183_rdma_driver_data},
+ 	{ .compatible = "mediatek,mt8195-disp-rdma",
+diff --git a/drivers/gpu/drm/mediatek/mtk_drm_drv.c b/drivers/gpu/drm/mediatek/mtk_drm_drv.c
+index dc8e3e917..9664ee581 100644
+--- a/drivers/gpu/drm/mediatek/mtk_drm_drv.c
++++ b/drivers/gpu/drm/mediatek/mtk_drm_drv.c
+@@ -141,6 +141,12 @@ static const unsigned int mt8173_mtk_ddp_ext[] = {
+ 	DDP_COMPONENT_DPI0,
+ };
+ 
++static const unsigned int mt6789_mtk_ddp_main[] = {
++	DDP_COMPONENT_OVL0,
++	DDP_COMPONENT_RDMA0,
++	DDP_COMPONENT_DSI0,
++};
++
+ static const unsigned int mt8183_mtk_ddp_main[] = {
+ 	DDP_COMPONENT_OVL0,
+ 	DDP_COMPONENT_OVL_2L0,
+@@ -273,6 +279,12 @@ static const struct mtk_mmsys_driver_data mt8173_mmsys_driver_data = {
+ 	.mmsys_dev_num = 1,
+ };
+ 
++static const struct mtk_mmsys_driver_data mt6789_mmsys_driver_data = {
++	.main_path = mt6789_mtk_ddp_main,
++	.main_len = ARRAY_SIZE(mt6789_mtk_ddp_main),
++	.mmsys_dev_num = 1,
++};
++
+ static const struct mtk_mmsys_driver_data mt8183_mmsys_driver_data = {
+ 	.main_path = mt8183_mtk_ddp_main,
+ 	.main_len = ARRAY_SIZE(mt8183_mtk_ddp_main),
+@@ -342,6 +354,8 @@ static const struct of_device_id mtk_drm_of_ids[] = {
+ 	  .data = &mt8167_mmsys_driver_data},
+ 	{ .compatible = "mediatek,mt8173-mmsys",
+ 	  .data = &mt8173_mmsys_driver_data},
++	{ .compatible = "mediatek,mt6789-mmsys",
++	  .data = &mt6789_mmsys_driver_data},
+ 	{ .compatible = "mediatek,mt8183-mmsys",
+ 	  .data = &mt8183_mmsys_driver_data},
+ 	{ .compatible = "mediatek,mt8186-mmsys",
+@@ -726,6 +740,8 @@ static const struct of_device_id mtk_ddp_comp_dt_ids[] = {
+ 	  .data = (void *)MTK_DISP_COLOR },
+ 	{ .compatible = "mediatek,mt8167-disp-dither",
+ 	  .data = (void *)MTK_DISP_DITHER },
++	{ .compatible = "mediatek,mt6789-disp-dither",
++	  .data = (void *)MTK_DISP_DITHER },
+ 	{ .compatible = "mediatek,mt8183-disp-dither",
+ 	  .data = (void *)MTK_DISP_DITHER },
+ 	{ .compatible = "mediatek,mt8195-disp-dsc",
+@@ -748,6 +764,8 @@ static const struct of_device_id mtk_ddp_comp_dt_ids[] = {
+ 	  .data = (void *)MTK_DISP_MUTEX },
+ 	{ .compatible = "mediatek,mt8173-disp-mutex",
+ 	  .data = (void *)MTK_DISP_MUTEX },
++	{ .compatible = "mediatek,mt6789-disp-mutex",
++	  .data = (void *)MTK_DISP_MUTEX },
+ 	{ .compatible = "mediatek,mt8183-disp-mutex",
+ 	  .data = (void *)MTK_DISP_MUTEX },
+ 	{ .compatible = "mediatek,mt8186-disp-mutex",
+@@ -768,6 +786,8 @@ static const struct of_device_id mtk_ddp_comp_dt_ids[] = {
+ 	  .data = (void *)MTK_DISP_OVL },
+ 	{ .compatible = "mediatek,mt8173-disp-ovl",
+ 	  .data = (void *)MTK_DISP_OVL },
++	{ .compatible = "mediatek,mt6789-disp-ovl",
++	  .data = (void *)MTK_DISP_OVL },
+ 	{ .compatible = "mediatek,mt8183-disp-ovl",
+ 	  .data = (void *)MTK_DISP_OVL },
+ 	{ .compatible = "mediatek,mt8192-disp-ovl",
+@@ -792,6 +812,8 @@ static const struct of_device_id mtk_ddp_comp_dt_ids[] = {
+ 	  .data = (void *)MTK_DISP_RDMA },
+ 	{ .compatible = "mediatek,mt8173-disp-rdma",
+ 	  .data = (void *)MTK_DISP_RDMA },
++	{ .compatible = "mediatek,mt6789-disp-rdma",
++	  .data = (void *)MTK_DISP_RDMA },
+ 	{ .compatible = "mediatek,mt8183-disp-rdma",
+ 	  .data = (void *)MTK_DISP_RDMA },
+ 	{ .compatible = "mediatek,mt8195-disp-rdma",
+@@ -822,6 +844,8 @@ static const struct of_device_id mtk_ddp_comp_dt_ids[] = {
+ 	  .data = (void *)MTK_DSI },
+ 	{ .compatible = "mediatek,mt8173-dsi",
+ 	  .data = (void *)MTK_DSI },
++	{ .compatible = "mediatek,mt6789-dsi",
++	  .data = (void *)MTK_DSI },
+ 	{ .compatible = "mediatek,mt8183-dsi",
+ 	  .data = (void *)MTK_DSI },
+ 	{ .compatible = "mediatek,mt8186-dsi",
+diff --git a/drivers/gpu/drm/mediatek/mtk_dsi.c b/drivers/gpu/drm/mediatek/mtk_dsi.c
+index 796113933..580fc8233 100644
+--- a/drivers/gpu/drm/mediatek/mtk_dsi.c
++++ b/drivers/gpu/drm/mediatek/mtk_dsi.c
+@@ -645,6 +645,7 @@ static irqreturn_t mtk_dsi_irq(int irq, void *dev_id)
+ 	struct mtk_dsi *dsi = dev_id;
+ 	u32 status, tmp;
+ 	u32 flag = LPRX_RD_RDY_INT_FLAG | CMD_DONE_INT_FLAG | VM_DONE_INT_FLAG;
++	int i = 0;
+ 
+ 	status = readl(dsi->regs + DSI_INTSTA) & flag;
+ 
+@@ -652,7 +653,7 @@ static irqreturn_t mtk_dsi_irq(int irq, void *dev_id)
+ 		do {
+ 			mtk_dsi_mask(dsi, DSI_RACK, RACK, RACK);
+ 			tmp = readl(dsi->regs + DSI_INTSTA);
+-		} while (tmp & DSI_BUSY);
++		} while ((tmp & DSI_BUSY) && ++i < 100);
+ 
+ 		mtk_dsi_mask(dsi, DSI_INTSTA, status, 0);
+ 		mtk_dsi_irq_data_set(dsi, status);
+@@ -700,6 +701,21 @@ static int mtk_dsi_poweron(struct mtk_dsi *dsi)
+ 	if (++dsi->refcount != 1)
+ 		return 0;
+ 
++	/* If bootloader left DSI running in video mode, keep its active D-PHY/DSI state */
++	if ((readl(dsi->regs + DSI_START) & 0x1) &&
++	    (readl(dsi->regs + DSI_MODE_CTRL) & MODE)) {
++		clk_prepare_enable(dsi->engine_clk);
++		clk_prepare_enable(dsi->digital_clk);
++		if (dsi->driver_data->has_shadow_ctl)
++			writel(FORCE_COMMIT | BYPASS_SHADOW,
++			       dsi->regs + dsi->driver_data->reg_shadow_dbg_off);
++		writel(0, dsi->regs + DSI_INTEN);
++		writel(0, dsi->regs + DSI_INTSTA);
++		dsi->lanes_ready = true;
++		dsi->enabled = true;
++		return 0;
++	}
++
+ 	ret = mipi_dsi_pixel_format_to_bpp(dsi->format);
+ 	if (ret < 0) {
+ 		dev_err(dev, "Unknown MIPI DSI format %d\n", dsi->format);
+@@ -1251,6 +1267,9 @@ static int mtk_dsi_probe(struct platform_device *pdev)
+ 	if (ret < 0)
+ 		return dev_err_probe(dev, ret, "Failed to register DSI host\n");
+ 
++	writel(0, dsi->regs + DSI_INTEN);
++	writel(0, dsi->regs + DSI_INTSTA);
++
+ 	ret = devm_request_irq(&pdev->dev, irq_num, mtk_dsi_irq,
+ 			       IRQF_TRIGGER_NONE, dev_name(&pdev->dev), dsi);
+ 	if (ret) {
+@@ -1310,10 +1329,21 @@ static const struct mtk_dsi_driver_data mt8188_dsi_driver_data = {
+ 	.support_per_frame_lp = true,
+ };
+ 
++static const struct mtk_dsi_driver_data mt6789_dsi_driver_data = {
++	.reg_cmdq_off = 0xd00,
++	.reg_vm_cmd_off = 0x200,
++	.reg_shadow_dbg_off = 0x190,
++	.has_shadow_ctl = true,
++	.has_size_ctl = true,
++	.cmdq_long_packet_ctl = true,
++	.support_per_frame_lp = true,
++};
++
+ static const struct of_device_id mtk_dsi_of_match[] = {
+ 	{ .compatible = "mediatek,mt2701-dsi", .data = &mt2701_dsi_driver_data },
+ 	{ .compatible = "mediatek,mt8167-dsi", .data = &mt2701_dsi_driver_data },
+ 	{ .compatible = "mediatek,mt8173-dsi", .data = &mt8173_dsi_driver_data },
++	{ .compatible = "mediatek,mt6789-dsi", .data = &mt6789_dsi_driver_data },
+ 	{ .compatible = "mediatek,mt8183-dsi", .data = &mt8183_dsi_driver_data },
+ 	{ .compatible = "mediatek,mt8186-dsi", .data = &mt8186_dsi_driver_data },
+ 	{ .compatible = "mediatek,mt8188-dsi", .data = &mt8188_dsi_driver_data },
+diff --git a/drivers/gpu/drm/panfrost/panfrost_drv.c b/drivers/gpu/drm/panfrost/panfrost_drv.c
+index 063c161c2..9c75640b1 100644
+--- a/drivers/gpu/drm/panfrost/panfrost_drv.c
++++ b/drivers/gpu/drm/panfrost/panfrost_drv.c
+@@ -1172,6 +1172,14 @@ static const struct of_device_id dt_match[] = {
+ 	  .data = &amlogic_data, },
+ 	{ .compatible = "renesas,r9a08g046-mali", .data = &default_pm_rt_data },
+ 	{ .compatible = "renesas,r9a09g047-mali", .data = &default_pm_rt_data },
++	{ .compatible = "mediatek,mt6789-mali", .data = &mediatek_mt6789_data },
++	{ .compatible = "mediatek,mt8183-mali", .data = &mediatek_mt8183_data },
++	{ .compatible = "mediatek,mt8183b-mali", .data = &mediatek_mt8183_b_data },
++	{ .compatible = "mediatek,mt8186-mali", .data = &mediatek_mt8186_data },
++	{ .compatible = "mediatek,mt8188-mali", .data = &mediatek_mt8188_data },
++	{ .compatible = "mediatek,mt8192-mali", .data = &mediatek_mt8192_data },
++	{ .compatible = "mediatek,mt8370-mali", .data = &mediatek_mt8370_data },
++	{ .compatible = "allwinner,sun50i-h616-mali", .data = &default_pm_rt_data },
+ 	{ .compatible = "arm,mali-t604", .data = &default_data, },
+ 	{ .compatible = "arm,mali-t624", .data = &default_data, },
+ 	{ .compatible = "arm,mali-t628", .data = &default_data, },
+@@ -1183,14 +1191,6 @@ static const struct of_device_id dt_match[] = {
+ 	{ .compatible = "arm,mali-t880", .data = &default_data, },
+ 	{ .compatible = "arm,mali-bifrost", .data = &default_data, },
+ 	{ .compatible = "arm,mali-valhall-jm", .data = &default_data, },
+-	{ .compatible = "mediatek,mt6789-mali", .data = &mediatek_mt6789_data },
+-	{ .compatible = "mediatek,mt8183-mali", .data = &mediatek_mt8183_data },
+-	{ .compatible = "mediatek,mt8183b-mali", .data = &mediatek_mt8183_b_data },
+-	{ .compatible = "mediatek,mt8186-mali", .data = &mediatek_mt8186_data },
+-	{ .compatible = "mediatek,mt8188-mali", .data = &mediatek_mt8188_data },
+-	{ .compatible = "mediatek,mt8192-mali", .data = &mediatek_mt8192_data },
+-	{ .compatible = "mediatek,mt8370-mali", .data = &mediatek_mt8370_data },
+-	{ .compatible = "allwinner,sun50i-h616-mali", .data = &default_pm_rt_data },
+ 	{}
+ };
+ MODULE_DEVICE_TABLE(of, dt_match);
+diff --git a/drivers/iio/adc/mt6359-auxadc.c b/drivers/iio/adc/mt6359-auxadc.c
+index 88b0e2630..e7ac804b6 100644
+--- a/drivers/iio/adc/mt6359-auxadc.c
++++ b/drivers/iio/adc/mt6359-auxadc.c
+@@ -201,7 +201,8 @@ struct mtk_pmic_auxadc_info {
+ 		.endianness = IIO_CPU						\
+ 	},									\
+ 	.indexed = 1,								\
+-	.info_mask_separate = BIT(IIO_CHAN_INFO_RAW) | BIT(IIO_CHAN_INFO_SCALE)	\
++	.info_mask_separate = BIT(IIO_CHAN_INFO_RAW) | BIT(IIO_CHAN_INFO_SCALE) | \
++			      BIT(IIO_CHAN_INFO_PROCESSED)			\
+ }
+ 
+ static const struct iio_chan_spec mt6357_auxadc_channels[] = {
+@@ -815,6 +816,35 @@ static int mt6359_auxadc_read_raw(struct iio_dev *indio_dev,
+ 	}
+ 	adc_dev->timed_out = false;
+ 
++	if (mask == IIO_CHAN_INFO_PROCESSED) {
++		int v_mv;
++
++		switch (chan->scan_index) {
++		case PMIC_AUXADC_CHAN_IBAT:
++		case PMIC_AUXADC_CHAN_VBAT:
++			break;
++		case PMIC_AUXADC_CHAN_CHIP_TEMP:
++		case PMIC_AUXADC_CHAN_VCORE_TEMP:
++		case PMIC_AUXADC_CHAN_VPROC_TEMP:
++		case PMIC_AUXADC_CHAN_VGPU_TEMP:
++		case PMIC_AUXADC_CHAN_TSX_TEMP:
++		case PMIC_AUXADC_CHAN_DCXO_TEMP:
++			v_mv = div_s64((s64)(*val) * desc->r_ratio.numerator * cinfo->vref_mV,
++				       (s64)desc->r_ratio.denominator << chan->scan_type.realbits);
++			*val = 25000 + ((750 - v_mv) * 1000) / 4;
++			break;
++		case PMIC_AUXADC_CHAN_BAT_TEMP:
++			v_mv = div_s64((s64)(*val) * desc->r_ratio.numerator * cinfo->vref_mV,
++				       (s64)desc->r_ratio.denominator << chan->scan_type.realbits);
++			*val = 25000 + ((850 - v_mv) * 1000) / 18;
++			break;
++		default:
++			*val = div_s64((s64)(*val) * desc->r_ratio.numerator * cinfo->vref_mV,
++				       (s64)desc->r_ratio.denominator << chan->scan_type.realbits);
++			break;
++		}
++	}
++
+ 	return IIO_VAL_INT;
+ }
+ 
+diff --git a/drivers/pmdomain/core.c b/drivers/pmdomain/core.c
+index 052ec478d..a4daf7a30 100644
+--- a/drivers/pmdomain/core.c
++++ b/drivers/pmdomain/core.c
+@@ -3447,6 +3447,8 @@ static int __genpd_dev_pm_attach(struct device *dev, struct device *base_dev,
+  */
+ int genpd_dev_pm_attach(struct device *dev)
+ {
++	bool power_on = true;
++
+ 	if (!dev->of_node)
+ 		return 0;
+ 
+@@ -3458,7 +3460,11 @@ int genpd_dev_pm_attach(struct device *dev)
+ 				       "#power-domain-cells") != 1)
+ 		return 0;
+ 
+-	return __genpd_dev_pm_attach(dev, dev, 0, 1, true);
++	if (of_device_is_compatible(dev->of_node, "mediatek,mt6789-consys") ||
++	    of_device_is_compatible(dev->of_node, "mediatek,mddriver"))
++		power_on = false;
++
++	return __genpd_dev_pm_attach(dev, dev, 0, 1, power_on);
+ }
+ EXPORT_SYMBOL_GPL(genpd_dev_pm_attach);
+ 
+diff --git a/drivers/pmdomain/mediatek/mt6789-pm-domains.h b/drivers/pmdomain/mediatek/mt6789-pm-domains.h
+new file mode 100644
+index 000000000..ef82f6ac3
+--- /dev/null
++++ b/drivers/pmdomain/mediatek/mt6789-pm-domains.h
+@@ -0,0 +1,261 @@
++/* SPDX-License-Identifier: GPL-2.0-only */
++
++#ifndef __SOC_MEDIATEK_MT6789_PM_DOMAINS_H
++#define __SOC_MEDIATEK_MT6789_PM_DOMAINS_H
++
++#include "mtk-pm-domains.h"
++#include <dt-bindings/power/mediatek,mt6789-power.h>
++
++/*
++ * MT6789 (Helio G99 / MT8781) SCPSYS power domain support
++ */
++
++#define MT6789_PWR_STATUS		0x016c
++#define MT6789_PWR_STATUS_2ND		0x0170
++
++#define MT6789_TOP_AXI_PROT_EN_SET	0x02a0
++#define MT6789_TOP_AXI_PROT_EN_CLR	0x02a4
++#define MT6789_TOP_AXI_PROT_EN_STA1	0x0228
++
++#define MT6789_TOP_AXI_PROT_EN_1_SET	0x02a8
++#define MT6789_TOP_AXI_PROT_EN_1_CLR	0x02ac
++#define MT6789_TOP_AXI_PROT_EN_1_STA1	0x0258
++
++#define MT6789_TOP_AXI_PROT_EN_2_SET	0x0714
++#define MT6789_TOP_AXI_PROT_EN_2_CLR	0x0718
++#define MT6789_TOP_AXI_PROT_EN_2_STA1	0x0724
++
++#define MT6789_TOP_AXI_PROT_EN_MM_SET	0x02d4
++#define MT6789_TOP_AXI_PROT_EN_MM_CLR	0x02d8
++#define MT6789_TOP_AXI_PROT_EN_MM_STA1	0x02ec
++
++#define MT6789_TOP_AXI_PROT_EN_MM_2_SET	0x0dcc
++#define MT6789_TOP_AXI_PROT_EN_MM_2_CLR	0x0dd0
++#define MT6789_TOP_AXI_PROT_EN_MM_2_STA1 0x0dd8
++
++#define MT6789_TOP_AXI_PROT_EN_VDNR_SET	0x0b84
++#define MT6789_TOP_AXI_PROT_EN_VDNR_CLR	0x0b88
++#define MT6789_TOP_AXI_PROT_EN_VDNR_STA1 0x0b90
++
++static enum scpsys_bus_prot_block scpsys_bus_prot_blocks_mt6789[] = {
++	BUS_PROT_BLOCK_INFRA,
++};
++
++static const struct scpsys_domain_data scpsys_domain_data_mt6789[] = {
++	[MT6789_POWER_DOMAIN_MD] = {
++		.name = "md",
++		.sta_mask = BIT(0),
++		.ctl_offs = 0x0300,
++		.pwr_sta_offs = MT6789_PWR_STATUS,
++		.pwr_sta2nd_offs = MT6789_PWR_STATUS_2ND,
++		.ext_buck_iso_offs = 0x0398,
++		.ext_buck_iso_mask = 0x3,
++		.caps = MTK_SCPD_MODEM_PWRSEQ | MTK_SCPD_EXT_BUCK_ISO |
++			MTK_SCPD_SKIP_RESET_B | MTK_SCPD_KEEP_DEFAULT_OFF,
++		.bp_cfg = {
++			BUS_PROT_WR_IGN(INFRA, BIT(7),
++					MT6789_TOP_AXI_PROT_EN_SET,
++					MT6789_TOP_AXI_PROT_EN_CLR,
++					MT6789_TOP_AXI_PROT_EN_STA1),
++			BUS_PROT_WR_IGN(INFRA, BIT(0) | BIT(10) | BIT(16),
++					MT6789_TOP_AXI_PROT_EN_VDNR_SET,
++					MT6789_TOP_AXI_PROT_EN_VDNR_CLR,
++					MT6789_TOP_AXI_PROT_EN_VDNR_STA1),
++		},
++	},
++	[MT6789_POWER_DOMAIN_CONN] = {
++		.name = "conn",
++		.sta_mask = BIT(1),
++		.ctl_offs = 0x0304,
++		.pwr_sta_offs = MT6789_PWR_STATUS,
++		.pwr_sta2nd_offs = MT6789_PWR_STATUS_2ND,
++		.caps = MTK_SCPD_KEEP_DEFAULT_OFF,
++		.bp_cfg = {
++			BUS_PROT_WR_IGN(INFRA, BIT(13) | BIT(18),
++					MT6789_TOP_AXI_PROT_EN_SET,
++					MT6789_TOP_AXI_PROT_EN_CLR,
++					MT6789_TOP_AXI_PROT_EN_STA1),
++			BUS_PROT_WR_IGN(INFRA, BIT(14),
++					MT6789_TOP_AXI_PROT_EN_SET,
++					MT6789_TOP_AXI_PROT_EN_CLR,
++					MT6789_TOP_AXI_PROT_EN_STA1),
++			BUS_PROT_WR_IGN(INFRA, BIT(10),
++					MT6789_TOP_AXI_PROT_EN_1_SET,
++					MT6789_TOP_AXI_PROT_EN_1_CLR,
++					MT6789_TOP_AXI_PROT_EN_1_STA1),
++		},
++	},
++	[MT6789_POWER_DOMAIN_MFG0] = {
++		.name = "mfg0",
++		.sta_mask = BIT(2),
++		.ctl_offs = 0x0308,
++		.pwr_sta_offs = MT6789_PWR_STATUS,
++		.pwr_sta2nd_offs = MT6789_PWR_STATUS_2ND,
++		.sram_pdn_bits = BIT(8),
++		.sram_pdn_ack_bits = BIT(12),
++		.caps = MTK_SCPD_KEEP_DEFAULT_OFF | MTK_SCPD_DOMAIN_SUPPLY,
++	},
++	[MT6789_POWER_DOMAIN_MFG1] = {
++		.name = "mfg1",
++		.sta_mask = BIT(3),
++		.ctl_offs = 0x030c,
++		.pwr_sta_offs = MT6789_PWR_STATUS,
++		.pwr_sta2nd_offs = MT6789_PWR_STATUS_2ND,
++		.sram_pdn_bits = BIT(8),
++		.sram_pdn_ack_bits = BIT(12),
++		.caps = MTK_SCPD_KEEP_DEFAULT_OFF,
++		.bp_cfg = {
++			BUS_PROT_WR_IGN(INFRA, BIT(21),
++					MT6789_TOP_AXI_PROT_EN_1_SET,
++					MT6789_TOP_AXI_PROT_EN_1_CLR,
++					MT6789_TOP_AXI_PROT_EN_1_STA1),
++			BUS_PROT_WR_IGN(INFRA, BIT(5) | BIT(6),
++					MT6789_TOP_AXI_PROT_EN_2_SET,
++					MT6789_TOP_AXI_PROT_EN_2_CLR,
++					MT6789_TOP_AXI_PROT_EN_2_STA1),
++			BUS_PROT_WR_IGN(INFRA, BIT(21) | BIT(22),
++					MT6789_TOP_AXI_PROT_EN_SET,
++					MT6789_TOP_AXI_PROT_EN_CLR,
++					MT6789_TOP_AXI_PROT_EN_STA1),
++			BUS_PROT_WR_IGN(INFRA, BIT(7),
++					MT6789_TOP_AXI_PROT_EN_2_SET,
++					MT6789_TOP_AXI_PROT_EN_2_CLR,
++					MT6789_TOP_AXI_PROT_EN_2_STA1),
++		},
++	},
++	[MT6789_POWER_DOMAIN_MFG2] = {
++		.name = "mfg2",
++		.sta_mask = BIT(4),
++		.ctl_offs = 0x0310,
++		.pwr_sta_offs = MT6789_PWR_STATUS,
++		.pwr_sta2nd_offs = MT6789_PWR_STATUS_2ND,
++		.sram_pdn_bits = BIT(8),
++		.sram_pdn_ack_bits = BIT(12),
++		.caps = MTK_SCPD_KEEP_DEFAULT_OFF,
++	},
++	[MT6789_POWER_DOMAIN_MFG3] = {
++		.name = "mfg3",
++		.sta_mask = BIT(5),
++		.ctl_offs = 0x0314,
++		.pwr_sta_offs = MT6789_PWR_STATUS,
++		.pwr_sta2nd_offs = MT6789_PWR_STATUS_2ND,
++		.sram_pdn_bits = BIT(8),
++		.sram_pdn_ack_bits = BIT(12),
++		.caps = MTK_SCPD_KEEP_DEFAULT_OFF,
++	},
++	[MT6789_POWER_DOMAIN_ISP] = {
++		.name = "isp",
++		.sta_mask = BIT(13),
++		.ctl_offs = 0x0334,
++		.pwr_sta_offs = MT6789_PWR_STATUS,
++		.pwr_sta2nd_offs = MT6789_PWR_STATUS_2ND,
++		.sram_pdn_bits = BIT(8),
++		.sram_pdn_ack_bits = BIT(12),
++		.caps = MTK_SCPD_KEEP_DEFAULT_OFF,
++	},
++	[MT6789_POWER_DOMAIN_IPE] = {
++		.name = "ipe",
++		.sta_mask = BIT(15),
++		.ctl_offs = 0x033c,
++		.pwr_sta_offs = MT6789_PWR_STATUS,
++		.pwr_sta2nd_offs = MT6789_PWR_STATUS_2ND,
++		.sram_pdn_bits = BIT(8),
++		.sram_pdn_ack_bits = BIT(12),
++		.caps = MTK_SCPD_KEEP_DEFAULT_OFF,
++	},
++	[MT6789_POWER_DOMAIN_VDEC] = {
++		.name = "vdec",
++		.sta_mask = BIT(16),
++		.ctl_offs = 0x0340,
++		.pwr_sta_offs = MT6789_PWR_STATUS,
++		.pwr_sta2nd_offs = MT6789_PWR_STATUS_2ND,
++		.sram_pdn_bits = BIT(8),
++		.sram_pdn_ack_bits = BIT(12),
++		.caps = MTK_SCPD_KEEP_DEFAULT_OFF,
++	},
++	[MT6789_POWER_DOMAIN_VENC] = {
++		.name = "venc",
++		.sta_mask = BIT(18),
++		.ctl_offs = 0x0348,
++		.pwr_sta_offs = MT6789_PWR_STATUS,
++		.pwr_sta2nd_offs = MT6789_PWR_STATUS_2ND,
++		.sram_pdn_bits = BIT(8),
++		.sram_pdn_ack_bits = BIT(12),
++		.caps = MTK_SCPD_KEEP_DEFAULT_OFF,
++	},
++	[MT6789_POWER_DOMAIN_DISP] = {
++		.name = "disp",
++		.sta_mask = BIT(21),
++		.ctl_offs = 0x0354,
++		.pwr_sta_offs = MT6789_PWR_STATUS,
++		.pwr_sta2nd_offs = MT6789_PWR_STATUS_2ND,
++		.sram_pdn_bits = BIT(8),
++		.sram_pdn_ack_bits = BIT(12),
++		.caps = MTK_SCPD_ALWAYS_ON,
++		.bp_cfg = {
++			BUS_PROT_WR_IGN(INFRA, BIT(10) | BIT(12),
++					MT6789_TOP_AXI_PROT_EN_MM_SET,
++					MT6789_TOP_AXI_PROT_EN_MM_CLR,
++					MT6789_TOP_AXI_PROT_EN_MM_STA1),
++			BUS_PROT_WR_IGN(INFRA, BIT(6) | BIT(23),
++					MT6789_TOP_AXI_PROT_EN_SET,
++					MT6789_TOP_AXI_PROT_EN_CLR,
++					MT6789_TOP_AXI_PROT_EN_STA1),
++		},
++	},
++	[MT6789_POWER_DOMAIN_AUDIO] = {
++		.name = "audio",
++		.sta_mask = BIT(22),
++		.ctl_offs = 0x0358,
++		.pwr_sta_offs = MT6789_PWR_STATUS,
++		.pwr_sta2nd_offs = MT6789_PWR_STATUS_2ND,
++		.sram_pdn_bits = BIT(8),
++		.sram_pdn_ack_bits = BIT(12),
++		.caps = MTK_SCPD_KEEP_DEFAULT_OFF,
++		.bp_cfg = {
++			BUS_PROT_WR_IGN(INFRA, BIT(4),
++					MT6789_TOP_AXI_PROT_EN_2_SET,
++					MT6789_TOP_AXI_PROT_EN_2_CLR,
++					MT6789_TOP_AXI_PROT_EN_2_STA1),
++		},
++	},
++	[MT6789_POWER_DOMAIN_CAM] = {
++		.name = "cam",
++		.sta_mask = BIT(23),
++		.ctl_offs = 0x035c,
++		.pwr_sta_offs = MT6789_PWR_STATUS,
++		.pwr_sta2nd_offs = MT6789_PWR_STATUS_2ND,
++		.sram_pdn_bits = BIT(8),
++		.sram_pdn_ack_bits = BIT(12),
++		.caps = MTK_SCPD_KEEP_DEFAULT_OFF,
++	},
++	[MT6789_POWER_DOMAIN_CAM_RAWA] = {
++		.name = "cam_rawa",
++		.sta_mask = BIT(24),
++		.ctl_offs = 0x0360,
++		.pwr_sta_offs = MT6789_PWR_STATUS,
++		.pwr_sta2nd_offs = MT6789_PWR_STATUS_2ND,
++		.sram_pdn_bits = BIT(8),
++		.sram_pdn_ack_bits = BIT(12),
++		.caps = MTK_SCPD_KEEP_DEFAULT_OFF,
++	},
++	[MT6789_POWER_DOMAIN_CAM_RAWB] = {
++		.name = "cam_rawb",
++		.sta_mask = BIT(25),
++		.ctl_offs = 0x0364,
++		.pwr_sta_offs = MT6789_PWR_STATUS,
++		.pwr_sta2nd_offs = MT6789_PWR_STATUS_2ND,
++		.sram_pdn_bits = BIT(8),
++		.sram_pdn_ack_bits = BIT(12),
++		.caps = MTK_SCPD_KEEP_DEFAULT_OFF,
++	},
++};
++
++static const struct scpsys_soc_data mt6789_scpsys_data = {
++	.domains_data = scpsys_domain_data_mt6789,
++	.num_domains = ARRAY_SIZE(scpsys_domain_data_mt6789),
++	.bus_prot_blocks = scpsys_bus_prot_blocks_mt6789,
++	.num_bus_prot_blocks = ARRAY_SIZE(scpsys_bus_prot_blocks_mt6789),
++};
++
++#endif /* __SOC_MEDIATEK_MT6789_PM_DOMAINS_H */
+diff --git a/drivers/pmdomain/mediatek/mtk-pm-domains.c b/drivers/pmdomain/mediatek/mtk-pm-domains.c
+index f0fa79e01..d4715beb1 100644
+--- a/drivers/pmdomain/mediatek/mtk-pm-domains.c
++++ b/drivers/pmdomain/mediatek/mtk-pm-domains.c
+@@ -19,6 +19,7 @@
+ #include <linux/soc/mediatek/mtk_sip_svc.h>
+ 
+ #include "mt6735-pm-domains.h"
++#include "mt6789-pm-domains.h"
+ #include "mt6795-pm-domains.h"
+ #include "mt6858-pm-domains.h"
+ #include "mt6893-pm-domains.h"
+@@ -999,6 +1000,8 @@ generic_pm_domain *scpsys_add_one_domain(struct scpsys *scpsys, struct device_no
+ 		if (domain_is_on)
+ 			dev_warn(scpsys->dev,
+ 				 "%pOF: A default off power domain has been ON\n", node);
++	} else if (MTK_SCPD_CAPS(pd, MTK_SCPD_ALWAYS_ON) && scpsys_domain_is_on(pd)) {
++		pd->genpd.flags |= GENPD_FLAG_ALWAYS_ON;
+ 	} else {
+ 		ret = pd->genpd.power_on(&pd->genpd);
+ 		if (ret < 0) {
+@@ -1037,7 +1040,7 @@ static int scpsys_add_subdomain(struct scpsys *scpsys, struct device_node *paren
+ 	struct device_node *child;
+ 	int ret;
+ 
+-	for_each_child_of_node(parent, child) {
++	for_each_available_child_of_node(parent, child) {
+ 		u32 id;
+ 
+ 		ret = of_property_read_u32(parent, "reg", &id);
+@@ -1100,12 +1103,14 @@ static void scpsys_remove_one_domain(struct scpsys_domain *pd)
+ 			"failed to remove domain '%s' : %d - state may be inconsistent\n",
+ 			pd->genpd.name, ret);
+ 
+-	if (scpsys->soc_data->type == SCPSYS_MTCMOS_TYPE_HW_VOTER) {
+-		if (scpsys_hwv_domain_is_enable_done(pd))
+-			scpsys_hwv_power_off_internal(pd);
+-	} else {
+-		if (scpsys_domain_is_on(pd) || MTK_SCPD_CAPS(pd, MTK_SCPD_SIMPLE_PWRSEQ))
+-			scpsys_power_off_internal(pd);
++	if (!MTK_SCPD_CAPS(pd, MTK_SCPD_KEEP_DEFAULT_OFF | MTK_SCPD_ALWAYS_ON)) {
++		if (scpsys->soc_data->type == SCPSYS_MTCMOS_TYPE_HW_VOTER) {
++			if (scpsys_hwv_domain_is_enable_done(pd))
++				scpsys_hwv_power_off_internal(pd);
++		} else {
++			if (scpsys_domain_is_on(pd) || MTK_SCPD_CAPS(pd, MTK_SCPD_SIMPLE_PWRSEQ))
++				scpsys_power_off_internal(pd);
++		}
+ 	}
+ 
+ 	clk_bulk_put(pd->num_clks, pd->clks);
+@@ -1285,6 +1290,10 @@ static const struct of_device_id scpsys_of_match[] = {
+ 		.compatible = "mediatek,mt6735-power-controller",
+ 		.data = &mt6735_scpsys_data,
+ 	},
++	{
++		.compatible = "mediatek,mt6789-power-controller",
++		.data = &mt6789_scpsys_data,
++	},
+ 	{
+ 		.compatible = "mediatek,mt6795-power-controller",
+ 		.data = &mt6795_scpsys_data,
+diff --git a/drivers/pwm/pwm-mediatek.c b/drivers/pwm/pwm-mediatek.c
+index 0bb49be65..bacfb3a1f 100644
+--- a/drivers/pwm/pwm-mediatek.c
++++ b/drivers/pwm/pwm-mediatek.c
+@@ -615,6 +615,7 @@ static const struct pwm_mediatek_of_data mt6991_pwm_data = {
+ 
+ static const struct of_device_id pwm_mediatek_of_match[] = {
+ 	{ .compatible = "mediatek,mt2712-pwm", .data = &mt2712_pwm_data },
++	{ .compatible = "mediatek,mt6789-pwm", .data = &mt8183_pwm_data },
+ 	{ .compatible = "mediatek,mt6795-pwm", .data = &mt6795_pwm_data },
+ 	{ .compatible = "mediatek,mt6991-pwm", .data = &mt6991_pwm_data },
+ 	{ .compatible = "mediatek,mt7622-pwm", .data = &mt7622_pwm_data },
+diff --git a/drivers/soc/mediatek/mtk-mmsys.c b/drivers/soc/mediatek/mtk-mmsys.c
+index 2f3e0778b..c8dcd067f 100644
+--- a/drivers/soc/mediatek/mtk-mmsys.c
++++ b/drivers/soc/mediatek/mtk-mmsys.c
+@@ -37,10 +37,28 @@ static const struct mtk_mmsys_driver_data mt2712_mmsys_driver_data = {
+ 	.num_routes = ARRAY_SIZE(mmsys_default_routing_table),
+ };
+ 
++static const struct mtk_mmsys_routes mmsys_mt6789_routing_table[] = {
++	MMSYS_ROUTE(OVL, 0, RDMA, 0, 0xf04, 0xf, 0x1),
++	MMSYS_ROUTE(OVL, 0, RDMA, 0, 0xf14, 0x7, 0x0),
++	MMSYS_ROUTE(OVL, 0, RDMA, 0, 0xf18, 0x7, 0x1),
++	MMSYS_ROUTE(OVL, 0, RDMA, 0, 0xf28, 0x3, 0x0),
++	MMSYS_ROUTE(RDMA, 0, DSI, 0, 0xf0c, 0x3, 0x1),
++	MMSYS_ROUTE(RDMA, 0, DSI, 0, 0xf20, 0x7, 0x1),
++	MMSYS_ROUTE(RDMA, 0, DSI, 0, 0xf30, 0x3, 0x1),
++};
++
+ static const struct mtk_mmsys_driver_data mt6779_mmsys_driver_data = {
+ 	.clk_driver = "clk-mt6779-mm",
+ };
+ 
++static const struct mtk_mmsys_driver_data mt6789_mmsys_driver_data = {
++	.clk_driver = "clk-mt6789-mm",
++	.routes = mmsys_mt6789_routing_table,
++	.num_routes = ARRAY_SIZE(mmsys_mt6789_routing_table),
++	.sw0_rst_offset = MT8183_MMSYS_SW0_RST_B,
++	.num_resets = 32,
++};
++
+ static const struct mtk_mmsys_driver_data mt6795_mmsys_driver_data = {
+ 	.clk_driver = "clk-mt6795-mm",
+ 	.routes = mt8173_mmsys_routing_table,
+@@ -461,6 +479,7 @@ static const struct of_device_id of_match_mtk_mmsys[] = {
+ 	{ .compatible = "mediatek,mt2701-mmsys", .data = &mt2701_mmsys_driver_data },
+ 	{ .compatible = "mediatek,mt2712-mmsys", .data = &mt2712_mmsys_driver_data },
+ 	{ .compatible = "mediatek,mt6779-mmsys", .data = &mt6779_mmsys_driver_data },
++	{ .compatible = "mediatek,mt6789-mmsys", .data = &mt6789_mmsys_driver_data },
+ 	{ .compatible = "mediatek,mt6795-mmsys", .data = &mt6795_mmsys_driver_data },
+ 	{ .compatible = "mediatek,mt6797-mmsys", .data = &mt6797_mmsys_driver_data },
+ 	{ .compatible = "mediatek,mt8167-mmsys", .data = &mt8167_mmsys_driver_data },
+diff --git a/drivers/soc/mediatek/mtk-mutex.c b/drivers/soc/mediatek/mtk-mutex.c
+index eb5d381ff..d349f3f31 100644
+--- a/drivers/soc/mediatek/mtk-mutex.c
++++ b/drivers/soc/mediatek/mtk-mutex.c
+@@ -66,6 +66,20 @@
+ #define MT8186_MUTEX_EOF_DSI0			(MT8186_MUTEX_SOF_DSI0 << 6)
+ #define MT8186_MUTEX_EOF_DPI0			(MT8186_MUTEX_SOF_DPI0 << 6)
+ 
++#define MT6789_MUTEX_MOD_DISP_OVL0		0
++#define MT6789_MUTEX_MOD_DISP_OVL0_2L		1
++#define MT6789_MUTEX_MOD_DISP_RDMA0		2
++#define MT6789_MUTEX_MOD_DISP_RSZ0		3
++#define MT6789_MUTEX_MOD_DISP_COLOR0		4
++#define MT6789_MUTEX_MOD_DISP_CCORR0		5
++#define MT6789_MUTEX_MOD_DISP_AAL0		7
++#define MT6789_MUTEX_MOD_DISP_GAMMA0		8
++#define MT6789_MUTEX_MOD_DISP_POSTMASK0		9
++#define MT6789_MUTEX_MOD_DISP_DITHER0		10
++#define MT6789_MUTEX_MOD_DISP_DSI0		14
++#define MT6789_MUTEX_MOD_DISP_WDMA0		15
++#define MT6789_MUTEX_MOD_DISP_PWM0		16
++
+ #define MT8167_MUTEX_MOD_DISP_PWM		1
+ #define MT8167_MUTEX_MOD_DISP_OVL0		6
+ #define MT8167_MUTEX_MOD_DISP_OVL1		7
+@@ -771,6 +785,29 @@ static const struct mtk_mutex_data mt8173_mutex_driver_data = {
+ 	.mutex_sof_reg = MT2701_MUTEX0_SOF0,
+ };
+ 
++static const u8 mt6789_mutex_mod[DDP_COMPONENT_ID_MAX] = {
++	[DDP_COMPONENT_OVL0] = MT6789_MUTEX_MOD_DISP_OVL0,
++	[DDP_COMPONENT_OVL_2L0] = MT6789_MUTEX_MOD_DISP_OVL0_2L,
++	[DDP_COMPONENT_RDMA0] = MT6789_MUTEX_MOD_DISP_RDMA0,
++	[DDP_COMPONENT_COLOR0] = MT6789_MUTEX_MOD_DISP_COLOR0,
++	[DDP_COMPONENT_CCORR] = MT6789_MUTEX_MOD_DISP_CCORR0,
++	[DDP_COMPONENT_AAL0] = MT6789_MUTEX_MOD_DISP_AAL0,
++	[DDP_COMPONENT_GAMMA] = MT6789_MUTEX_MOD_DISP_GAMMA0,
++	[DDP_COMPONENT_POSTMASK0] = MT6789_MUTEX_MOD_DISP_POSTMASK0,
++	[DDP_COMPONENT_DITHER0] = MT6789_MUTEX_MOD_DISP_DITHER0,
++	[DDP_COMPONENT_DSI0] = MT6789_MUTEX_MOD_DISP_DSI0,
++	[DDP_COMPONENT_WDMA0] = MT6789_MUTEX_MOD_DISP_WDMA0,
++	[DDP_COMPONENT_PWM0] = MT6789_MUTEX_MOD_DISP_PWM0,
++};
++
++static const struct mtk_mutex_data mt6789_mutex_driver_data = {
++	.mutex_mod = mt6789_mutex_mod,
++	.mutex_sof = mt8183_mutex_sof,
++	.mutex_mod_reg = MT8183_MUTEX0_MOD0,
++	.mutex_mod1_reg = MT8183_MUTEX0_MOD1,
++	.mutex_sof_reg = MT8183_MUTEX0_SOF0,
++};
++
+ static const struct mtk_mutex_data mt8183_mutex_driver_data = {
+ 	.mutex_mod = mt8183_mutex_mod,
+ 	.mutex_sof = mt8183_mutex_sof,
+@@ -927,6 +964,8 @@ void mtk_mutex_add_comp(struct mtk_mutex *mutex,
+ 		offset = DISP_REG_MUTEX_MOD(mtx, mtx->data->mutex_mod[id], mutex->id);
+ 		mod_id = mtx->data->mutex_mod[id] % 32;
+ 		reg = readl_relaxed(mtx->regs + offset);
++		if (mtx->data == &mt6789_mutex_driver_data && id == DDP_COMPONENT_OVL0)
++			reg &= ~BIT(MT6789_MUTEX_MOD_DISP_OVL0_2L);
+ 		reg |= BIT(mod_id);
+ 		writel_relaxed(reg, mtx->regs + offset);
+ 		return;
+@@ -935,6 +974,13 @@ void mtk_mutex_add_comp(struct mtk_mutex *mutex,
+ 	writel_relaxed(mtx->data->mutex_sof[sof_id],
+ 		       mtx->regs +
+ 		       DISP_REG_MUTEX_SOF(mtx->data->mutex_sof_reg, mutex->id));
++	if (mtx->data->mutex_mod[id]) {
++		offset = DISP_REG_MUTEX_MOD(mtx, mtx->data->mutex_mod[id], mutex->id);
++		mod_id = mtx->data->mutex_mod[id] % 32;
++		reg = readl_relaxed(mtx->regs + offset);
++		reg |= BIT(mod_id);
++		writel_relaxed(reg, mtx->regs + offset);
++	}
+ }
+ EXPORT_SYMBOL_GPL(mtk_mutex_add_comp);
+ 
+@@ -962,6 +1008,13 @@ void mtk_mutex_remove_comp(struct mtk_mutex *mutex,
+ 			       mtx->regs +
+ 			       DISP_REG_MUTEX_SOF(mtx->data->mutex_sof_reg,
+ 						  mutex->id));
++		if (mtx->data->mutex_mod[id]) {
++			offset = DISP_REG_MUTEX_MOD(mtx, mtx->data->mutex_mod[id], mutex->id);
++			mod_id = mtx->data->mutex_mod[id] % 32;
++			reg = readl_relaxed(mtx->regs + offset);
++			reg &= ~BIT(mod_id);
++			writel_relaxed(reg, mtx->regs + offset);
++		}
+ 		break;
+ 	default:
+ 		offset = DISP_REG_MUTEX_MOD(mtx, mtx->data->mutex_mod[id], mutex->id);
+@@ -1133,6 +1186,7 @@ static int mtk_mutex_probe(struct platform_device *pdev)
+ static const struct of_device_id mutex_driver_dt_match[] = {
+ 	{ .compatible = "mediatek,mt2701-disp-mutex", .data = &mt2701_mutex_driver_data },
+ 	{ .compatible = "mediatek,mt2712-disp-mutex", .data = &mt2712_mutex_driver_data },
++	{ .compatible = "mediatek,mt6789-disp-mutex", .data = &mt6789_mutex_driver_data },
+ 	{ .compatible = "mediatek,mt6795-disp-mutex", .data = &mt6795_mutex_driver_data },
+ 	{ .compatible = "mediatek,mt8167-disp-mutex", .data = &mt8167_mutex_driver_data },
+ 	{ .compatible = "mediatek,mt8173-disp-mutex", .data = &mt8173_mutex_driver_data },
+diff --git a/kernel/printk/printk.c b/kernel/printk/printk.c
+index bc3b9f6e4..74c408ab7 100644
+--- a/kernel/printk/printk.c
++++ b/kernel/printk/printk.c
+@@ -2239,6 +2239,10 @@ static u16 printk_sprint(char *text, u16 size, int facility,
+ 	}
+ 
+ 	trace_console(text, text_len);
++	{
++		extern void q25_pmsg_write(const char *s, unsigned int len);
++		q25_pmsg_write(text, text_len);
++	}
+ 
+ 	return text_len;
+ }

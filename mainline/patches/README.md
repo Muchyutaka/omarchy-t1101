@@ -1,13 +1,12 @@
 # Patch series
 
-Start with the generic MT6789 SoC series from
-`refs/zinwa-q25-linux/patches/mt6789-soc/0001-0023` (based on
-`mtk_g99-mainline`), then carry only the generic 7.3 fixes that apply to the
-T1101.
+The Q25 reference series is imported under `../reference/q25/patches/` for
+study. Start with the generic MT6789 SoC patches (`0001-0022`) and carry only
+the generic 7.3 fixes that apply to the T1101.
 
-Keep Q25 board patches and Q25 drivers out of this branch unless they are
-hardware-agnostic. The T1101 board layer and its drivers belong here, not in a
-copy of the Q25 tree.
+Keep Q25 board patches and Q25 drivers out of the active T1101 series unless
+they are hardware-agnostic. The T1101 board layer and its drivers belong here,
+not in a copy of the Q25 tree.
 
 The expected order is:
 

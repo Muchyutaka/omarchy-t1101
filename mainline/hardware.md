@@ -18,18 +18,18 @@ the running vendor-kernel sysfs before the board DTS is written.
 
 | Item | T1101 | Notes |
 | --- | --- | --- |
-| Panel | **TBD**: vendor modules include `icnl9951r_fhd_dsi_vdo_hjr_hkc_90hz_x1101` and `jd9366ts_fhd_dsi_vdo_dj_hjc_90hz_x1101` | confirm the installed panel from the vendor DT / `atag,videolfb-lcmname` |
+| Panel | `icnl9951r,fhd,dsi,vdo,hjr,hkc,90hz,x1101` (installed marker) or `jd9366ts,...` variant | see `vendor-dt.md` |
 | Resolution | 1200×1920 | panel is 90 Hz capable |
-| Interface | DSI0 | vendor `mediatek-drm` |
-| Backlight | LED-class `lcd-backlight` | already used by the vendor-kernel image |
+| Interface | DSI0 `dsi@14013000` | vendor `mediatek-drm` |
+| Backlight | LED-class `lcd-backlight`, `soc/mtk_leds/backlight` | already used by the vendor-kernel image |
 | Mainline target | `mediatek-drm` + DSI + panel driver | Q25 DSI handoff patch; itel panel notes |
 
 ## Touch and input
 
 | Item | T1101 | Reference |
 | --- | --- | --- |
-| Touch | Goodix (`goodix,touch`; vendor modules include `gt9886`/`gt9896s`) | itel touch notes; Q25 Synaptics is a different controller |
-| Touch bus | **TBD** (I2C/SPI and GPIOs from vendor DT) | confirm before writing DTS |
+| Touch | Jadard `jadard,jdcommon` on SPI0 CS0, 8 MHz | `vendor-dt.md` |
+| Touch bus | SPI0, IRQ GPIO9, reset GPIO152 | confirmed from live DT |
 | Hall cover | `mediatek,hall`, input event `hall_1` | userspace already works on vendor kernel |
 | Accelerometer | SC7A20 through `hf_manager` | mainline `st_accel` on Q25 |
 | Keys | power/volume via PMIC/GPIO | Q25 keypad references |
@@ -39,7 +39,7 @@ the running vendor-kernel sysfs before the board DTS is written.
 | Item | T1101 | Reference |
 | --- | --- | --- |
 | Codec | MT6366 (`mediatek,mt6789-mt6366-sound`, `mt6358codec`) | Q25 audio machine driver |
-| Amplifiers | Awinic PA pairs (four channels; vendor `Music` route) | T1101 vendor UCM on `master`; port a mainline codec/amp driver |
+| Amplifiers | Four Awinic `aw87xxx_pa` (I2C `0x58`/`0x5b` on two buses) | `vendor-dt.md`; port an Awinic mainline driver |
 | Speaker route | Playback_3/DL3, DACL/DACR, LINEOUT/RCV gains 10 | verified on vendor kernel |
 | Microphone | built-in mic works on vendor kernel | validate mainline ACCDET/ADC path |
 | Headphone/headset | untested on vendor kernel | include in mainline validation |
@@ -56,10 +56,10 @@ the running vendor-kernel sysfs before the board DTS is written.
 
 | Item | T1101 | Reference |
 | --- | --- | --- |
-| Charger | SouthChip SC8989x | Q25 uses UPM6922; do not copy board wiring |
+| Charger | SouthChip `sc8950` at I2C `0x6b`, IRQ GPIO4 | T1101 live DT; Q25 uses UPM6922 |
 | Fuel gauge | MT6358/MT6366 GM3.0 gauge | Q25 `q25_mt6358_gauge`; T1101 can start from mainline PMIC gauge |
 | Battery | 8000 mAh, nominal 3.85 V | verified from vendor kernel |
-| USB-C/PD | TBD | Q25 TCPCI work is a reference only |
+| USB-C/PD | Richtek TCPC `usb_type_c@4e` on I2C `0x4e`, IRQ GPIO69 | T1101 live DT; Q25 TCPCI work is a reference only |
 | Suspend | untested on vendor kernel | mainline must be validated separately |
 
 ## Known differences from Q25
@@ -75,9 +75,9 @@ the running vendor-kernel sysfs before the board DTS is written.
 
 ## Still to confirm from the vendor DT
 
-1. Panel compatible/init sequence and DSI timing.
-2. Touch controller bus, address, IRQ, reset, and report protocol.
-3. Awinic amplifier I2C addresses, reset GPIOs, and supply rails.
-4. SC8989x I2C address/IRQ and charger properties.
-5. MT6631 CONNSYS EMI address and firmware paths.
-6. USB Type-C/role-switch wiring.
+1. Panel DSI timing/init sequence and which panel variant is installed.
+2. Full reserved-memory map and LK handoff values.
+3. Awinic amplifier supplies and all reset GPIOs.
+4. MT6631 CONNSYS EMI address and firmware paths.
+5. MUSB/Type-C role-switch details beyond the Richtek TCPC node.
+6. Camera/sensor nodes (not required for the first milestone).
