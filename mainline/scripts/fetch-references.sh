@@ -19,6 +19,7 @@ clone() {
 
 clone https://github.com/hanxthvy/itel-rs4-linux.git itel-rs4-linux
 clone https://github.com/wolf109909/zinwa-q25-linux.git zinwa-q25-linux
+clone https://github.com/sysretq0/advan-x1-android-mainline.git advan-x1-android-mainline
 clone https://gitlab.nura.eco/ellyq/mtk_g99-mainline.git mtk_g99-mainline
 
 printf 'Reference trees in %s\n' "$refs"

@@ -23,7 +23,6 @@ the running vendor-kernel sysfs before the board DTS is written.
 | Interface | DSI0 `dsi@14013000` | vendor `mediatek-drm` |
 | Backlight | LED-class `lcd-backlight`, `soc/mtk_leds/backlight` | already used by the vendor-kernel image |
 | Mainline target | `mediatek-drm` + DSI + panel driver | Q25 DSI handoff patch; itel panel notes |
-
 ## Touch and input
 
 | Item | T1101 | Reference |
