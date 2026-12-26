@@ -121,11 +121,12 @@
 			pmsg-size = <0x40000>;
 		};
 
-		/* T1101 vendor_boot DTB: ssmr-reserved-cma_memory (dynamic). */
+		/* T1101 live /reserved-memory/ssmr-reserved-cma_memory:
+		 * 608 MiB dynamic pool, alignment 16 MiB. */
 		ssmr_cma: ssmr-reserved-cma_memory {
 			compatible = "shared-dma-pool";
 			reusable;
-			size = <0 0x10000000>;
+			size = <0 0x26000000>;
 			alignment = <0 0x1000000>;
 		};
 
@@ -136,6 +137,19 @@
 
 		minirdump@48170000 {
 			reg = <0 0x48170000 0 0x10000>;
+			no-map;
+		};
+
+		/* LK framebuffer handoff region (live T1101 map). Display is
+		 * disabled, but the region must still stay reserved. */
+		framebuffer_mem: framebuffer@fe41a000 {
+			reg = <0 0xfe41a000 0 0x1bdd000>;
+			no-map;
+		};
+
+		/* LK/secure-world top-of-4G reservation (live T1101 map). */
+		tkv_reserved: tkv-reserved@ffff7000 {
+			reg = <0 0xffff7000 0 0x8000>;
 			no-map;
 		};
 
@@ -182,7 +196,7 @@
 		};
 
 		md2_mem: md_mem2@e0800000 {
-			reg = <0 0xe0800000 0 0x2c50000>;
+			reg = <0 0xe0800000 0 0x2e50000>;
 			compatible = "mediatek,md_mem_usage";
 			no-map;
 		};
@@ -194,7 +208,7 @@
 		};
 
 		md4_mem: md_mem4@de000000 {
-			reg = <0 0xde000000 0 0x13f0000>;
+			reg = <0 0xde000000 0 0x14d0000>;
 			compatible = "mediatek,md_mem_usage";
 			no-map;
 		};
@@ -221,8 +235,8 @@
 			no-map;
 		};
 
-		dfdmcu_mem: dfdmcu@ff000000 {
-			reg = <0 0xff000000 0 0x100000>;
+		dfdmcu_mem: dfdmcu@fe000000 {
+			reg = <0 0xfe000000 0 0x1000000>;
 			no-map;
 		};
 
@@ -232,27 +246,33 @@
 		};
 
 		tee_mem: tee@70000000 {
-			reg = <0 0x70000000 0 0x4600000>;
+			reg = <0 0x70000000 0 0x6000000>;
 			no-map;
 		};
 
-		tee_sec_mem: tee_sec@7ea00000 {
-			reg = <0 0x7ea00000 0 0x800000>;
+		tee_sec_mem: tee_sec@7de00000 {
+			reg = <0 0x7de00000 0 0x800000>;
 			no-map;
 		};
 
-		gz_log_mem: gz_log@7f200000 {
-			reg = <0 0x7f200000 0 0x41000>;
+		gz_log_mem: gz_log@7e600000 {
+			reg = <0 0x7e600000 0 0x41000>;
 			no-map;
 		};
 
-		mcupm_mem: mcupm@7feb0000 {
-			reg = <0 0x7feb0000 0 0x100000>;
+		mcupm_mem: mcupm@7fea0000 {
+			reg = <0 0x7fea0000 0 0x100000>;
 			no-map;
 		};
 
 		log_store_mem: log_store@7ffbf000 {
 			reg = <0 0x7ffbf000 0 0x40000>;
+			no-map;
+		};
+
+		/* Live T1101 mblock-8-tran_devmsg. */
+		tran_devmsg: tran_devmsg@7ffaf000 {
+			reg = <0 0x7ffaf000 0 0x10000>;
 			no-map;
 		};
 
@@ -271,13 +291,13 @@
 			no-map;
 		};
 
-		unmap_mem: unmap@7f400000 {
-			reg = <0 0x7f400000 0 0x400000>;
+		unmap_mem: unmap@7e800000 {
+			reg = <0 0x7e800000 0 0x400000>;
 			no-map;
 		};
 
-		gz_mem: gz@7f800000 {
-			reg = <0 0x7f800000 0 0x600000>;
+		gz_mem: gz@7ec00000 {
+			reg = <0 0x7ec00000 0 0x1200000>;
 			no-map;
 		};
 
