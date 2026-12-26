@@ -2,7 +2,7 @@
 
 `mt6789-t1101.dts` is a **draft** mainline board DTS based on the Advan X1
 android-mainline tree, with T1101 values from the stock live DT. It is not
-expected to boot yet.
+expected to boot yet. `mt6789.dtsi` is the corresponding GPL-2.0 SoC base.
 
 Starting points:
 
