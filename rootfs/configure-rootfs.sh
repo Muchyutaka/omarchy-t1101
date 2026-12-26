@@ -231,7 +231,7 @@ data = json.loads(p.read_text())
 data['idle'] = {'screensaver': 0, 'lock': 0}
 p.write_text(json.dumps(data, indent=2) + '\n')
 PY
-# Panel: native 60Hz (90Hz caused DSI reset loops), scale 1.5, rotation from
+# Panel: 90Hz (60Hz backup on the live tablet), scale 1.5, rotation from
 # tablet-transform; GDK_SCALE=1 so GTK/XWayland matches. Matches live tablet.
 # Host-side install/chown must use numeric hypr IDs (1001); the builder
 # host does not have the target's hypr user in /etc/passwd.

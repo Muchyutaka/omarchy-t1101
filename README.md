@@ -25,7 +25,7 @@ Arch Linux ARM with Omarchy for the **TECNO MegaPad 11** (T1101, MT6789/MT8781).
 
 | Area | Details |
 | --- | --- |
-| Display | GPU-accelerated Hyprland at 1920x1200, 60 Hz |
+| Display | GPU-accelerated Hyprland at 1920x1200, 90 Hz |
 | Input | Touch, three-finger workspace swipes, Squeekboard on-screen keyboard |
 | Screen control | Auto-rotation, brightness, lock screen, hall cover detection |
 | Connectivity | Wi-Fi, Bluetooth audio, USB debug/host switching |
@@ -43,7 +43,6 @@ For hardware notes, see [WORKING-STATE.md](docs/WORKING-STATE.md).
 | --- | --- |
 | Power | Suspend/resume is untested. |
 | Battery | The percentage is an estimate because the kernel's GM3.0 gauge has no NVRAM calibration. |
-| Display | 90 Hz causes a DSI reset loop, so the panel stays at 60 Hz. |
 | Boot logs | Nothing is shown on screen. Enabling the framebuffer console changes vendor module CRCs. |
 | Video | Hardware decode requires Arch Chromium and H.264; Google Chrome and Firefox fall back to software. |
 | Camera | Untested. |

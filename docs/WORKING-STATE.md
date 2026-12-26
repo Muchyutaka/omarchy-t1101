@@ -26,7 +26,7 @@ still boots normally.
 |---|---|---|
 | Boot chain | Works | GKI kernel, stage0, systemd, and the Omarchy desktop come up |
 | USB debug gadget | Works | Tablet `172.16.42.1`, host `172.16.42.2` |
-| Display | Works | 1920x1200 at 60 Hz, native rotation; backlight (LED-class `lcd-backlight`), brightness slider in the Display panel, and buttons work |
+| Display | Works | 1920x1200 at 90 Hz, native rotation; backlight (LED-class `lcd-backlight`), brightness slider in the Display panel, and buttons work |
 | Touch | Works | Requires the vendor firmware bind in `hw-up.sh` |
 | Wi-Fi | Works | `wlan0` connects and routes traffic |
 | Bluetooth | Works | Pairs and plays stereo to a soundcore R50i |
@@ -50,7 +50,6 @@ still boots normally.
 Not available or unverified:
 
 - Suspend/resume and camera.
-- 90 Hz display mode (causes DSI reset/blank loop; 60 Hz is stable).
 - On-screen boot logs (enabling `CONFIG_FB` / framebuffer console changed 46
   DRM/backlight symbol CRCs and broke the vendor ABI; reverted).
 - Battery health/current accuracy beyond the kernel GM3.0 estimate (NVRAM
@@ -77,7 +76,7 @@ fresh images:
 - `omarchy-battery-status` skip for `battery_tran_auto_test`.
 - `omarchy-hw-display` fallback to `/sys/class/leds/lcd-backlight` so the Display panel brightness slider and brightness keys work.
 - T1101 ALSA UCM and WirePlumber configs from `rootfs/audio/`.
-- `monitors.lua` (60 Hz, scale 1.5, tablet rotation), Chrome GPU flags, and
+- `monitors.lua` (90 Hz, scale 1.5, tablet rotation), Chrome GPU flags, and
   prebuilt open-source GPU payload.
 - `tablet-orientation`, `hall-cover.py`, `three-finger-workspace.py`, and
   `start-osk.sh`.
@@ -123,7 +122,8 @@ and update `~/.config/hypr/looknfeel.lua` (backup:
 `systemctl disable --now tablet-touch-boost`.
 
 Do not re-add `PANVK_KBASE_DRI3=1`; it causes the DSI blank-panel loop. Keep
-the panel at 60 Hz.
+the panel at 90 Hz (60 Hz backup on the live tablet:
+`monitors.lua.bak-60hz-20261226-091653`).
 
 ## Rollback to Android
 
