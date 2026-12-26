@@ -15,12 +15,12 @@ devicetree, the adapted kernel patch series, and a build/flash harness.
 | Area | Status |
 | --- | --- |
 | SoC support (MT6789 clocks, pinctrl, IOMMU, SMI, PMIC, cpufreq) | reference patch series identified |
-| Board devicetree | not written yet |
-| Display/DSI panel + 90 Hz modes | reference values not ported yet |
-| Touchscreen | reference driver choice pending |
-| Audio (MT6366 + Awinic amplifiers) | reference machine-driver work pending |
+| Board devicetree | draft exists (`dts/mt6789-t1101.dts`); drivers/timing still TODO |
+| Display/DSI panel + 90 Hz modes | `icnl9951r` node added; driver/timing TODO |
+| Touchscreen | Jadard SPI0 node added; driver TODO |
+| Audio (MT6366 + Awinic amplifiers) | four AW87xxx nodes added; driver/routing TODO |
 | Wi-Fi/BT (MT6631 CONNSYS) | out-of-tree modules expected to be reusable with adaptation |
-| Charger/fuel gauge/USB | reference drivers identified; T1101 PMIC/charger wiring pending |
+| Charger/fuel gauge/USB | SC8950 + RT1711 nodes added; drivers/gauge TODO |
 | Panfrost GPU | patch series exists; T1101 GPU integration pending |
 | Boot image / initramfs / rootfs | existing vendor-kernel flow unchanged; mainline harness pending |
 
