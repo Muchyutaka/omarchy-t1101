@@ -40,7 +40,7 @@ still boots normally.
 | Hall smart cover | Works | `hall-cover.py` reads `hall_1` (`/dev/input/event5`, 24-byte `<QQHHI` evdev); `0xFD DOWN` turns the screen off, `0xFC DOWN` turns it on |
 | Three-finger swipe | Works | `three-finger-workspace.py` reads `mtk-tpd` (`/dev/input/event4`); swipe left/right switches workspace with rotation-aware direction |
 | Battery reporting | Works | `fgd-kernel-mode` enables the in-kernel GM3.0 gauge; percentage/energy/rate reported |
-| Battery icon and capacity | Works | Patched `upowerd` 1.91.5 reports `fully-charged` when the charger terminates, uses nominal 3.85 V as design voltage (8 Ah × 3.85 V = 30.8 Wh), and `omarchy-battery-status` skips the 0 Wh `tran-auto-test` supply |
+| Battery icon and capacity | Works | Patched `upowerd` 1.91.5 reports `fully-charged` when the charger terminates, fixes the 10× small design capacity, and honors `UPowerIgnore` so the fake `tran-auto-test` battery and always-online `mtk-*` supplies no longer confuse the icon. Nominal 3.85 V gives 8 Ah × 3.85 V = 30.8 Wh. |
 | GPU compositor | Works | Hyprland uses Zink + PanVK on Mali-G57 MC2; light blur (`passes=1, size=2`) and animations enabled |
 | Chromium GPU | Works | Arch Chromium GPU process runs on the `panvk-apps` ICD with ANGLE/GLES-EGL and GPU rasterization |
 | Video decode | Works | Arch Chromium plays YouTube with H.264 software decode (`FFmpegVideoDecoder`) using the YouTube H.264 extension. The native MediaTek VCU runtime stays installed and active, but browser access is locked (`browser-enabled` absent, `/dev/video0` root-only) because the guarded hardware path hit decode ACK timeouts and stalled playback. Google Chrome is VA-API only and Firefox has no V4L2 stateful decoder, so both also fall back to software. |

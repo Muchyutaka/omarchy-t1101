@@ -9,8 +9,11 @@ Why: the T1101's vendor battery supply reports `status=Charging` with
 so stock UPower shows a charging icon indefinitely and `time to full` of 36 h.
 The patch cross-checks `/sys/class/power_supply/charger/status` and reports
 `fully-charged` (`battery-full-charged-symbolic`). It also corrects the 10× too
-small `charge_full_design` (0.8 Ah reported vs 8 Ah actual) so UPower's design
-energy and battery health are sane. The vendor gauge also exports no
+small `charge_full_design` (0.8 Ah reported vs 8 Ah actual) by scaling the
+design capacity, so UPower's design energy and battery health stay meaningful
+as the battery ages. It also honors the `UPowerIgnore` udev property, so the
+vendor's fake `tran-auto-test` battery and always-online `mtk-*` supplies no
+longer confuse the battery icon or aggregate state. The vendor gauge also exports no
 `voltage_*_design`, which made UPower fall back to `voltage_now` and drift
 `energy-full` between 33 and 35 Wh; the patch uses the nominal 3.85 V design
 voltage (the gauge OCV profile averages ~3.85 V; `constant_charge_voltage`
@@ -26,3 +29,5 @@ Requires `glib2-devel` (for `gdbus-codegen`), `meson`, `ninja`, `gcc`, `pkgconf`
 Verified on device: plugged in + charging → `charging`; charger `Full` →
 `fully-charged` (`battery-full-charged-symbolic`); unplugged → `discharging`,
 `energy-full-design = energy-full = 30.8 Wh` (stable across state of charge).
+Bogus `tran-auto-test` and `mtk-*` supplies are hidden from UPower by the
+`UPowerIgnore` rule.

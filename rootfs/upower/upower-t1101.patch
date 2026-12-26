@@ -23,10 +23,10 @@
  		info.energy.design = 0.0;
  	}
 +	/* T1101 (MT6789 GM3.0): charge_full_design is reported 10x too small
-+	 * (800000 uAh vs charge_full 8000000 uAh). Treat a design < full/5 as
-+	 * bogus and use full as the design so capacity/health are sane. */
++	 * (800000 uAh vs charge_full 8000000 uAh). Correct the known scaling
++	 * error instead of copying full, so aging still lowers battery health. */
 +	if (info.energy.design > 0.0 && info.energy.full > info.energy.design * 5.0)
-+		info.energy.design = info.energy.full;
++		info.energy.design *= 10.0;
  
  	technology = get_sysfs_attr_uncached (native, "technology");
  	info.technology = up_convert_device_technology (technology);
@@ -49,3 +49,15 @@
  	values.temperature = g_udev_device_get_sysfs_attr_as_double_uncached (native, "temp") / 10.0;
  
  	up_device_battery_report (battery, &values, reason);
+--- a/src/linux/up-enumerator-udev.c
++++ b/src/linux/up-enumerator-udev.c
+@@ -108,6 +108,9 @@
+ 	daemon = up_enumerator_get_daemon (UP_ENUMERATOR (self));
+ 
+ 	subsys = g_udev_device_get_subsystem (native);
++	if (g_strcmp0 (subsys, "power_supply") == 0 &&
++	    g_udev_device_get_property_as_boolean (native, "UPowerIgnore"))
++		return NULL;
+ 	if (g_strcmp0 (subsys, "power_supply") == 0) {
+ 		UpDevice *device;
+ 

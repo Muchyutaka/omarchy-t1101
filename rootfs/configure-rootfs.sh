@@ -261,7 +261,7 @@ fi
 # Patched upowerd: corrects the stuck charging icon when the charger terminates
 # (battery status stays Charging with current_now=0) and the 10x-small design
 # capacity. Built from pinned UPower 1.91.5 + rootfs/upower/upower-t1101.patch.
-UPower_SHA=17d682ec8da39df119989a0ecc66dc4259097dc8930c9779431f29883eb11dae
+UPower_SHA=a4571815da6f89c8ea1a3cb8162a1e935f2e32457f00ab9584616b52e5ce8385
 [[ $(sha256sum "$REPO/rootfs/prebuilt/upowerd-patched" | awk '{print $1}') == "$UPower_SHA" ]] || {
   echo "Patched upowerd checksum mismatch" >&2
   exit 1
