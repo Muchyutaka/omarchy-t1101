@@ -57,13 +57,21 @@ mainline/
   dts/               board devicetree work (not yet present)
   config/            kernel config work (not yet present)
   patches/           adapted patch series (not yet present)
-  scripts/           reference checkout / future build helpers
+  reference/q25/     imported GPL-2.0 Q25 patch/config reference
+  scripts/           reference checkout and FDT dump helpers
 ```
 
 The reference trees can be checked out locally (gitignored) with:
 
 ```sh
 mainline/scripts/fetch-references.sh
+```
+
+The stock vendor DTB can be inspected without installing `dtc`:
+
+```sh
+mainline/scripts/dump-fdt.py work/t1101/vendor_boot_unpacked/dtb
+mainline/scripts/dump-fdt.py work/t1101/dtbo.img
 ```
 
 The vendor-kernel branch remains `master`. The mainline work is intentionally
