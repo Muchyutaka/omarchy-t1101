@@ -51,7 +51,7 @@ For hardware notes, see [WORKING-STATE.md](docs/WORKING-STATE.md).
 
 | Shortcut | Action |
 | --- | --- |
-| <kbd>Super</kbd> + <kbd>K</kbd> | On-screen keyboard (Squeekboard) |
+| <kbd>Super</kbd> + <kbd>K</kbd> | Enable/disable on-screen keyboard (Squeekboard) |
 | <kbd>Super</kbd> + <kbd>R</kbd> | Flip screen rotation |
 | <kbd>Super</kbd> + <kbd>O</kbd> | Switch USB between debug and host mode |
 

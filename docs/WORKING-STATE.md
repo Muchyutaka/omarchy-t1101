@@ -31,7 +31,7 @@ still boots normally.
 | Wi-Fi | Works | `wlan0` connects and routes traffic |
 | Bluetooth | Works | Pairs and plays stereo to a soundcore R50i |
 | Internal speakers | Works | Stereo via the vendor Playback_3/DL3 route: DL3 feeds DACL/DACR, LOL Mux `Playback` + RCV Mux `Dual Voice Playback` to Ext_Speaker_Amp; both Awinic PA pairs in `Music`; LINEOUT and RCV analog gains at 10; left/right tones verified in matching speakers |
-| On-screen keyboard | Works | squeekboard 1.43.1 auto-shows on text fields; fcitx5 masked; Super+K toggles |
+| On-screen keyboard | Works | squeekboard 1.43.1 auto-shows on text fields; fcitx5 masked; Super+K enables/disables it; OTG cable mode changes no longer suppress it |
 | Lock screen | Works | PAM config created; desktop user has a password |
 | Root SSH | Works | Password access over USB gadget or Wi-Fi (default password `admin`) |
 | USB mouse | Works | Uses software cursor (`no_hardware_cursors=true`) to avoid a MediaTek cursor-plane bug |

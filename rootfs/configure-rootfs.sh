@@ -503,7 +503,7 @@ if ! grep -q otg-mode "$F"; then
   printf '%s\n' 'o.rebind("SUPER + O", "USB OTG host/device", "sudo -n /opt/omarchy-tablet/otg-mode.sh toggle")' >>"$F"
 fi
 if ! grep -q keyboard-toggle "$F"; then
-  printf '%s\n' 'o.rebind("SUPER + K", "On-screen keyboard", "/opt/omarchy-tablet/keyboard-toggle.sh")' >>"$F"
+  printf '%s\n' 'o.rebind("SUPER + K", "Toggle on-screen keyboard", "/opt/omarchy-tablet/keyboard-toggle.sh")' >>"$F"
 fi
 if ! grep -q tablet-orientation "$F"; then
   printf '%s\n' 'o.rebind("SUPER + R", "Flip display rotation", "/opt/omarchy-tablet/tablet-orientation flip")' >>"$F"

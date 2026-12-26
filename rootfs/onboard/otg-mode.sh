@@ -26,18 +26,6 @@ cur_role() { cat "$P/preferred_role" 2>/dev/null || echo '?'; }
 cur_udc()  { cat "$G/UDC" 2>/dev/null || echo ''; }
 data_role() { cat "$P/data_role" 2>/dev/null || echo '?'; }
 
-# When OTG host mode is active a physical keyboard/mouse may be attached, so
-# suppress squeekboard auto-show (and hide it immediately). Restore on device.
-osk_enable() {
-  runuser -u hypr -- env XDG_RUNTIME_DIR=/run/user/1001 \
-    DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1001/bus HOME=/home/hypr \
-    sh -c 'gsettings set org.gnome.desktop.a11y.applications screen-keyboard-enabled "$1";
-           if [ "$1" = false ]; then
-             gdbus call --session --dest sm.puri.OSK0 --object-path /sm/puri/OSK0 \
-               --method sm.puri.OSK0.SetVisible false >/dev/null 2>&1 || true
-           fi' _ "$1" >/dev/null 2>&1 || true
-}
-
 case "${1:-status}" in
 status)
 	echo "preferred_role=$(cur_role) data_role=$(data_role) UDC=$(cur_udc) otg_ctl=$(cat "$OTGCTL" 2>/dev/null || echo '?') manual_override=$([ -e "$MARK" ] && echo yes || echo no)"
@@ -69,12 +57,10 @@ device)
 		fi
 	fi
 	systemctl restart omarchy-usb-gadget.service 2>/dev/null || true
-	osk_enable true
 	[ "${2:-}" = auto ] || mark_manual
 	echo "device: preferred_role=$(cur_role) UDC=$(cur_udc)"
 	;;
 host)
-	osk_enable false
 	# The gadget watcher must not re-bind while we are in host mode.
 	systemctl stop omarchy-usb-gadget.service 2>/dev/null || true
 	[ -n "$(cur_udc)" ] && echo "" > "$G/UDC" 2>/dev/null
