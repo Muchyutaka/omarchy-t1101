@@ -1,14 +1,36 @@
 // SPDX-License-Identifier: GPL-2.0
 /*
  * Device Tree Source for the TECNO MegaPad 11 (T1101)
- * MediaTek MT6789 / MT8781 — first-milestone mainline draft.
+ * MediaTek MT6789 / MT8781 — milestone 1 board DTS.
  *
- * Base: itel RS4 S666LN mainline DTS (7.3.3), with the board layer to be
- * replaced by T1101 stock-DT values. Display/touch/audio/charger nodes are
- * still itel placeholders until their T1101 drivers and timing are ported.
+ * Base: itel RS4 S666LN mainline DTS (7.3.3). The board layer is being
+ * replaced by T1101 stock-DT values as each peripheral is ported.
  *
- * First milestone target: boot, UFS rootfs, USB NCM/SSH. Display/touch/audio
- * are not required for this draft to compile.
+ * Milestone 1 scope: boot, mount userdata (UFS), USB NCM + SSH.
+ * Display, touch, audio, charger/gauge and CONNSYS are explicitly disabled
+ * below; their T1101 nodes/drivers are ported after SSH works.
+ *
+ * Boot handoff: this DTB is embedded into the kernel image via head.S
+ * (mainline/patches/0001-arm64-embed-mt6789-t1101-dtb.patch), replacing LK's
+ * vendor DT. /chosen/void,dtb = "t1101-m1" is the runtime marker.
+ *
+ * Memory notes (see mainline/vendor-dt.md):
+ *  - T1101 vendor_boot DTB carries a placeholder /memory (0x40000000+1 GiB)
+ *    that LK patches at boot; the live /memory node was not captured in
+ *    work/. 8 GiB at 0x40000000 matches the board and the 8 GiB reference
+ *    carveout map; TODO confirm exact size against /proc/iomem on first boot.
+ *  - ramoops address/size match the live T1101 cmdline in
+ *    work/preflight-main/state.txt:
+ *      ramoops.mem_address=0x48090000 mem_size=0xe0000
+ *      ramoops.pmsg_size=0x40000 ramoops.console_size=0x40000
+ *    Do not pass ramoops.* on the kernel command line: the DT node must be
+ *    the only registration path.
+ *  - ssmr-reserved-cma_memory matches the T1101 vendor_boot DTB (size
+ *    0x10000000, alignment 0x1000000, reusable, no fixed reg).
+ *  - The remaining MT6789 no-map carveouts are the 8 GiB reference map
+ *    (Advan X1 / MT6789 8 GiB tree); they were NOT captured from the live
+ *    T1101 reserved-memory node. TODO confirm each address against the
+ *    tablet's live DT before enabling modem/TEE/SCP/display.
  */
 
 /dts-v1/;
@@ -46,30 +68,25 @@
 		ranges;
 
 		stdout-path = "serial0:921600n1";
-		/* marker: if this shows up in /proc/device-tree, the kernel is
-		 * running the DTB built from this file and not the vendor's */
-		void,dtb = "repo";
-		bootargs = "console=tty0 console=ttyGS0 loglevel=7 rdinit=/init panic=10 softlockup_panic=1 hardlockup_panic=1 clk_ignore_unused pd_ignore_unused arm64.nomte vt.global_cursor_default=0";
+		/* marker: if this shows up in /proc/device-tree/chosen/void,dtb
+		 * the kernel is running the DTB built from this file and not
+		 * the vendor's. Check with:
+		 *   cat /proc/device-tree/chosen/void,dtb */
+		void,dtb = "t1101-m1";
+		/* rdinit uses a T1101-specific path: stock vendor_boot ramdisk
+		 * overlays /init, /bin and /system on Android boot images. */
+		bootargs = "console=tty0 console=ttyGS0 loglevel=7 rdinit=/t1101-init panic=10 softlockup_panic=1 hardlockup_panic=1 clk_ignore_unused pd_ignore_unused arm64.nomte vt.global_cursor_default=0";
 		atag,boot = <0x10000000 0x2080041 0x00 0x2000000>;
 		atag,chipid = <0x18000000 0x8120000 0x8a0000 0xca0000 0x00>;
 		atag,masp = <0x58000000 0x66080041 0x11000000 0x22000000 0x00 0x00 0x46be1a9a 0x939bac1e 0x84107e 0xfb18ab69 0x31413532 0x41333637 0x43423132 0x43343538 0x00 0x00 0x00 0x00 0x00 0x00 0x00 0x00>;
-
-		framebuffer@ff97c000 {
-			compatible = "simple-framebuffer";
-			memory-region = <&framebuffer_mem>;
-			reg = <0 0xfb000000 0 (720 * 1612 * 4)>;
-			width = <720>;
-			height = <1612>;
-			stride = <(720 * 4)>;
-			format = "a8r8g8b8";
-		};
 	};
 
-	/* 8 GB board: LK maps DRAM from 0x40000000, 7 GB usable.
-	 * TODO: confirm against /proc/iomem once the kernel boots. */
+	/* 8 GiB board. The T1101 vendor_boot DTB only carries a 1 GiB
+	 * placeholder that LK patches at boot; the live /memory node was not
+	 * captured in work/. TODO: confirm against /proc/iomem once booted. */
 	memory@40000000 {
 		device_type = "memory";
-		reg = <0 0x40000000 1 0xC0000000>;
+		reg = <0 0x40000000 2 0>;
 	};
 
 	reserved-memory {
@@ -89,30 +106,27 @@
 			linux,cma-default;
 		};
 
-		/* Ramoops didaftarkan lewat DT saja. Kalau parameter cmdline
-		 * ( ikut dipasang, driver mendaftar dari
-		 * parameter lebih dulu lalu probe DT gagal -EINVAL, dan pstore
-		 * berakhir kosong tanpa satu pun catatan crash. */
+		/*
+		 * T1101 stock cmdline layout (work/preflight-main/state.txt):
+		 * mem_address=0x48090000 mem_size=0xe0000
+		 * pmsg_size=0x40000 console_size=0x40000 (record default 4 KiB).
+		 * Registered from DT only; no ramoops.* kernel parameters.
+		 */
 		ramoops@48090000 {
 			compatible = "ramoops";
 			reg = <0 0x48090000 0 0xe0000>;
 			no-map;
-			record-size = <0x10000>;
+			record-size = <0x1000>;
 			console-size = <0x40000>;
-			pmsg-size = <0x20000>;
+			pmsg-size = <0x40000>;
 		};
 
-		/* LK scans out of the display pool at 0xfb000000 (verified on the
-		 * device: /proc/iomem shows fb000000-feffffff reserved and the
-		 * pixels there are the boot logo). 720 x 1612 x 4, stride 2880. */
-		framebuffer_mem: framebuffer@fb000000 {
-			reg = <0 0xfb000000 0 0x470000>;
-			no-map;
-		};
-
-		ssmr_cma: ssmr-reserved-cma_memory@335000000 {
-			reg = <0x3 0x35000000 0 0x0a000000>;
-			no-map;
+		/* T1101 vendor_boot DTB: ssmr-reserved-cma_memory (dynamic). */
+		ssmr_cma: ssmr-reserved-cma_memory {
+			compatible = "shared-dma-pool";
+			reusable;
+			size = <0 0x10000000>;
+			alignment = <0 0x1000000>;
 		};
 
 		aee_debug_kinfo@48080000 {
@@ -272,13 +286,14 @@
 			no-map;
 		};
 
-		dram_rk0_mem: dramc_rk0@1bffff000 {
-			reg = <0x1 0xbffff000 0 0x1000>;
+		/* 8 GiB rank boundaries; TODO confirm against T1101 live DT. */
+		dram_rk0_mem: dramc_rk0@13ffff000 {
+			reg = <0x1 0x3ffff000 0 0x1000>;
 			no-map;
 		};
 
-		dram_rk1_mem: dramc_rk1@33ffff000 {
-			reg = <0x3 0x3ffff000 0 0x1000>;
+		dram_rk1_mem: dramc_rk1@23ffff000 {
+			reg = <0x2 0x3ffff000 0 0x1000>;
 			no-map;
 		};
 	};
@@ -1118,27 +1133,7 @@
 };
 
 &mmc1 {
-	status = "okay";
-
-	pinctrl-names = "default", "state_uhs";
-	pinctrl-0 = <&mmc1_pins_default>;
-	pinctrl-1 = <&mmc1_pins_default>;
-
-	bus-width = <4>;
-	max-frequency = <200000000>;
-
-	cap-sd-highspeed;
-	sd-uhs-sdr12;
-	sd-uhs-sdr25;
-	sd-uhs-sdr50;
-	sd-uhs-sdr104;
-	sd-uhs-ddr50;
-
-	cd-debounce-delay-ms = <0>;
-	cd-gpios = <&pio 7 GPIO_ACTIVE_LOW>;
-
-	vmmc-supply = <&mt6366_vmch_reg>;
-	vqmmc-supply = <&mt6366_vmc_reg>;
+	status = "disabled";	/* itel SD slot; T1101 card detect unverified */
 };
 
 &uart0 {
@@ -1168,32 +1163,33 @@
 };
 
 &disp_pwm0 {
-	status = "okay";
+	status = "disabled";	/* milestone 1: display deferred */
 };
 
 &mutex {
-	status = "okay";
+	status = "disabled";
 };
 
 &mipi_tx0 {
-	status = "okay";
+	status = "disabled";
 };
 
 &ovl0 {
-	status = "okay";
+	status = "disabled";
 };
 
 &rdma0 {
-	status = "okay";
+	status = "disabled";
 };
 
-/* Q20 720x720 60Hz MIPI DSI Video Panel */
+/* Milestone 1: no T1101 panel driver yet. Display is disabled. */
 &dsi0 {
-	status = "okay";
+	status = "disabled";
 	#address-cells = <1>;
 	#size-cells = <0>;
 
 	panel: panel@0 {
+		status = "disabled";	/* itel FT8057S placeholder; T1101 is icnl9951r */
 		compatible = "itel,s666ln-ft8057s";
 		reg = <0>;
 		reset-gpios = <&pio 85 GPIO_ACTIVE_HIGH>;
@@ -1237,6 +1233,27 @@
 	clock-frequency = <400000>;
 	status = "okay";
 
+	/*
+	 * T1101 live DT: Richtek TCPC usb_type_c@4e is on i2c@11e00000 (i2c0),
+	 * IRQ GPIO69. Kept enabled for USB-C role detection; MUSB itself is
+	 * forced to peripheral mode for the milestone 1 NCM/ACM gadget.
+	 */
+	typec: usb-typec@4e {
+		compatible = "richtek,rt1711h";
+		reg = <0x4e>;
+		interrupts-extended = <&pio 69 IRQ_TYPE_LEVEL_LOW>;
+		wakeup-source;
+
+		connector {
+			compatible = "usb-c-connector";
+			label = "USB-C";
+			data-role = "device";
+			power-role = "sink";
+			sink-pdos = <PDO_FIXED(5000, 3000, PDO_FIXED_USB_COMM)>;
+			op-sink-microwatt = <10000000>;
+		};
+	};
+
 	haptic: haptic@58 {
 		compatible = "awinic,aw8622x-haptic";
 		reg = <0x58>;
@@ -1277,10 +1294,10 @@
 		reg = <0x34>;
 		#sound-dai-cells = <0>;
 		sound-name-prefix = "Speaker";
-		/* GPIO151 = extamp_gpio vendor, aktif tinggi = amplifier hidup. */
+		/* GPIO151 = extamp_gpio vendor, aktive high = amplifier hidup. */
 		reset-gpios = <&pio 151 GPIO_ACTIVE_LOW>;
 		firmware-name = "foursemi/fs1599.fsm";
-		status = "okay";
+		status = "disabled";	/* itel amp; T1101 has four aw87xxx */
 	};
 };
 
@@ -1292,23 +1309,6 @@
 		compatible = "mediatek,i2c_lcd_bias";
 		reg = <0x3e>;
 		status = "disabled";	/* TODO: bias IC behind the gate-IC driver */
-	};
-
-	typec: usb-typec@4e {
-		compatible = "richtek,rt1711h";
-		reg = <0x4e>;
-		interrupts-extended = <&pio 69 IRQ_TYPE_LEVEL_LOW>;
-		wakeup-source;
-
-		connector {
-			compatible = "usb-c-connector";
-			label = "USB-C";
-			data-role = "device";
-			power-role = "sink";
-			sink-pdos = <PDO_FIXED(5000, 3000, PDO_FIXED_USB_COMM)>;
-			op-sink-microwatt = <10000000>;
-
-		};
 	};
 };
 
@@ -1322,7 +1322,7 @@
 		reg = <0x6b>;
 		interrupts-extended = <&pio 4 IRQ_TYPE_EDGE_FALLING>;
 		monitored-battery = <&battery>;
-		status = "okay";
+		status = "disabled";	/* itel charger node; T1101 uses sc8950 */
 	};
 
 	/*
@@ -1770,7 +1770,7 @@
 			pinctrl-1 = <&gpslna_pins_init>;
 			pinctrl-2 = <&gpslna_pins_oh>;
 			pinctrl-3 = <&gpslna_pins_ol>;
-			status = "okay";
+			status = "disabled";	/* milestone 1: CONNSYS deferred */
 		};
 
 		wifi: wifi@18000000 {
@@ -1782,20 +1782,19 @@
 			emi-size = <0x600000>;
 			emi-alignment = <0x1000000>;
 			emi-max-addr = <0xc0000000>;
+			status = "disabled";	/* milestone 1: CONNSYS deferred */
 		};
 	};
 };
 
-/* FocalTech FT8057S touch, SPI0. Protocol recovered from the vendor module:
- * 7 byte header [reg, 0, len_hi, len_lo, 0, 0, 0] then the payload.
- */
 &spi0 {
-	status = "okay";
+	status = "disabled";	/* itel FT8057S touch; T1101 touch is Jadard */
 	pinctrl-names = "default";
 	pinctrl-0 = <&spi0_touch_pins>;
 
 	touchscreen@0 {
 		compatible = "focaltech,ft8057s";
+		status = "disabled";	/* milestone 1: no T1101 touch driver yet */
 		reg = <0>;
 		spi-max-frequency = <8000000>;
 		interrupt-parent = <&pio>;
@@ -1806,30 +1805,16 @@
 	};
 };
 
-/* AFE MT6789 + codec MT6358/MT6366 (PMIC). Machine driver mt6789-mt6366 menyalin
- * node ini ke dai_link platform dan mengambil codec dari child speaker-codec.
- */
-/* Audio dimatikan sementara: node afe_sound membawa 50 clock yang bikin
- * kernel hang sebelum USB gadget hidup, jadi tidak ada log sama sekali.
- * Nyalakan lagi satu per satu setelah boot terbukti stabil.
- */
+/* Milestone 1: audio is deferred; the itel amp nodes are disabled above. */
 &afe_sound {
-	status = "okay";
-
-	/*
-	 * Pin I2S3 TIDAK diurus lewat pinctrl di sini. State "off" yang jadi
-	 * default state justru dipakai saat AFE runtime-suspend dan menimpa
-	 * GPIO50..52 balik ke mode 0 (terukur: 0x22244 -> 0x44 beberapa menit
-	 * setelah boot, speaker lalu bisu). Mux-nya ditulis langsung ke
-	 * register GPIO_MODE oleh miko-audio-init (lihat amux()).
-	 */
+	status = "disabled";
 };
 
 / {
 	sound: sound {
 		compatible = "mediatek,mt6789-mt6366-sound";
 		mediatek,platform = <&afe_sound>;
-		status = "okay";
+		status = "disabled";
 
 		mediatek,spk-i2s = <3 0>;
 
@@ -1851,7 +1836,7 @@
  * yaitu (row 0, col 0) dan (row 0, col 1).
  */
 &keypad {
-	status = "okay";
+	status = "disabled";	/* itel keymap; T1101 keys unverified for M1 */
 	keypad,num-rows = <8>;
 	keypad,num-columns = <9>;
 	/* (0,0) = volume down (114), (0,1) = volume up (115) */

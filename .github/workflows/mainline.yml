@@ -1,0 +1,42 @@
+name: Build T1101 mainline kernel
+on:
+  push:
+    branches: [mainline]
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Build target
+        type: choice
+        default: boot
+        options:
+          - dtbs
+          - image
+          - boot
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      JOBS: 4
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential bc bison flex libssl-dev libelf-dev \
+            curl cpio xz-utils python3 gcc-aarch64-linux-gnu
+      - name: Fetch verified mkbootimg
+        run: boot/fetch-mkbootimg.sh
+      - name: Build mainline target
+        run: mainline/scripts/build-t1101.sh "${{ inputs.target || 'boot' }}"
+      - name: Show artifacts
+        run: |
+          ls -lh work/mainline/out
+          cat work/mainline/out/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: t1101-mainline-${{ inputs.target || 'boot' }}
+          path: work/mainline/out/
+          retention-days: 30

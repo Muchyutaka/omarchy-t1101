@@ -1,0 +1,37 @@
+--- a/arch/arm64/kernel/head.S	2026-12-26 16:06:02.582340142 +0700
++++ b/arch/arm64/kernel/head.S	2026-12-26 16:06:02.616969843 +0700
+@@ -173,6 +173,7 @@
+ 	adr_l	x0, boot_args			// record the contents of
+ 	stp	x21, x1, [x0]			// x0 .. x3 at kernel entry
+ 	stp	x2, x3, [x0, #16]
++	adr_l	x21, __t1101_dtb_start		// use embedded T1101 mainline DTB
+ 
+ 	cbnz	x19, 0f				// skip cache invalidation if MMU is on
+ 	dmb	sy				// needed before dc ivac with
+@@ -184,6 +185,13 @@
+ 	ret
+ SYM_CODE_END(preserve_boot_args)
+ 
++	.pushsection ".rodata", "a"
++	.balign	8
++SYM_DATA_START(__t1101_dtb_start)
++	.incbin	"arch/arm64/boot/dts/mediatek/mt6789-t1101.dtb"
++SYM_DATA_END(__t1101_dtb_start)
++	.popsection
++
+ 	/*
+ 	 * Initialize CPU registers with task-specific and cpu-specific context.
+ 	 *
+--- a/arch/arm64/kernel/pi/map_kernel.c	2026-12-26 16:06:02.587441084 +0700
++++ b/arch/arm64/kernel/pi/map_kernel.c	2026-12-26 16:06:02.617396553 +0700
+@@ -203,6 +203,10 @@
+ 	phys_addr_t efdt = fdt + MAX_FDT_SIZE;
+ 	phys_addr_t ptep = (phys_addr_t)ptes; /* We're idmapped when called */
+ 
++	/* Embedded DTB lives inside the kernel image and is already idmapped. */
++	if (fdt >= (u64)_text && fdt < (u64)_end)
++		return (void *)fdt;
++
+ 	/*
+ 	 * Map up to MAX_FDT_SIZE bytes, but avoid overlap with
+ 	 * the kernel image.
