@@ -1,15 +1,15 @@
 # Board devicetree
 
-`mt6789-t1101.dts` is a **draft** mainline board DTS based on the Advan X1
-android-mainline tree, with T1101 values from the stock live DT. It is not
-expected to boot yet. `mt6789.dtsi` is the corresponding GPL-2.0 SoC base.
+`mt6789-t1101.dts` is a **draft** mainline board DTS based on the itel RS4
+S666LN tree, with T1101 model/battery values applied. It is not expected to
+boot yet. `mt6789.dtsi` is the corresponding itel GPL-2.0 SoC base.
 
 Starting points:
 
-- `refs/advan-x1-android-mainline/dts/mt6789-advan-x1.dts`
-- `refs/advan-x1-android-mainline/dts/mt6789.dtsi`
-- `refs/zinwa-q25-linux/devicetree/mt8781-zinwa-q25.dts`
 - `refs/itel-rs4-linux/devicetree/mt6789-itel-s666ln.dts`
+- `refs/itel-rs4-linux/devicetree/mt6789.dtsi`
+- `refs/advan-x1-android-mainline/dts/mt6789-advan-x1.dts`
+- `refs/zinwa-q25-linux/devicetree/mt8781-zinwa-q25.dts`
 
 The draft currently changes:
 

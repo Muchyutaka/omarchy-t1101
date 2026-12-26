@@ -7,6 +7,10 @@ on `master`, and nothing on this branch is ready to flash or boot yet.
 The goal is a mainline Linux kernel with Panfrost, the MT6789 SoC patch series,
 and the T1101 board devices, booted through the existing LK/`boot_a` chain.
 
+Primary base: **itel RS4 Linux 7.3.3**, commit
+`89db53fbb9a9fd518bc84b550d39c3dc272567cc`, with the T1101 board layer from
+the stock DTB/DTBO. Q25/Advan X1 are reference trees for SoC/driver ideas.
+
 ## Status
 
 **Scaffold / porting notes only.** The next deliverables are the T1101 board

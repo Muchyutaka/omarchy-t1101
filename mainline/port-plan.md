@@ -17,11 +17,9 @@ Start from the Q25 `patches/mt6789-soc/0001-0023` series (derived from
 `mtk_g99-mainline`) and the relevant 7.3 hardware fixes. Carry only generic SoC
 changes; keep Q25 board patches out of the T1101 tree.
 
-A closer board-level reference is `sysretq0/advan-x1-android-mainline`:
-AOSP `android-mainline` 7.3.0, MT6789, Chipone SPI0 touch, RT1711H USB-C,
-MT6366 audio, and a full staged patch series. Use it as the primary DTS/build
-base; use Q25 for the extra MT6789 SoC/board-fix ideas. Advan is a phone, so
-do not copy its display/charger/audio wiring unchanged.
+A closer board-level reference is `sysretq0/advan-x1-android-mainline`, but the
+T1101 mainline base is now the **itel RS4 Linux 7.3.3 tree**. Use Advan/Q25
+only for missing SoC/driver ideas, not as the board base.
 
 Deliverable: a patch queue that applies cleanly to Linux 7.3.3 and builds
 `Image.gz` + DTBs for `mt6789`.
