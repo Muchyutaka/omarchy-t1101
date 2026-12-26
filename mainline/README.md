@@ -1,0 +1,70 @@
+# T1101 mainline Linux port
+
+This branch is a **separate mainline-kernel track** for the TECNO MegaPad 11
+(T1101, MT6789/MT8781). It does not replace the known-good vendor-kernel image
+on `master`, and nothing on this branch is ready to flash or boot yet.
+
+The goal is a mainline Linux kernel with Panfrost, the MT6789 SoC patch series,
+and the T1101 board devices, booted through the existing LK/`boot_a` chain.
+
+## Status
+
+**Scaffold / porting notes only.** The next deliverables are the T1101 board
+devicetree, the adapted kernel patch series, and a build/flash harness.
+
+| Area | Status |
+| --- | --- |
+| SoC support (MT6789 clocks, pinctrl, IOMMU, SMI, PMIC, cpufreq) | reference patch series identified |
+| Board devicetree | not written yet |
+| Display/DSI panel + 90 Hz modes | reference values not ported yet |
+| Touchscreen | reference driver choice pending |
+| Audio (MT6366 + Awinic amplifiers) | reference machine-driver work pending |
+| Wi-Fi/BT (MT6631 CONNSYS) | out-of-tree modules expected to be reusable with adaptation |
+| Charger/fuel gauge/USB | reference drivers identified; T1101 PMIC/charger wiring pending |
+| Panfrost GPU | patch series exists; T1101 GPU integration pending |
+| Boot image / initramfs / rootfs | existing vendor-kernel flow unchanged; mainline harness pending |
+
+## References
+
+These are the upstream/reference trees this branch is based on:
+
+- <https://github.com/hanxthvy/itel-rs4-linux>
+  — itel RS4 (MT6789/MT8781), close-to-mainline 7.3.3, Panel/Touch/Audio/WiFi
+  bring-up, embedded-DTB boot trick, extensive subsystem notes.
+- <https://github.com/wolf109909/zinwa-q25-linux>
+  — Zinwa Q25 (MT6789), Linux 7.3.3, MT6789 SoC patch series, Arch ARM rootfs,
+  mainline board DTS, out-of-tree MTK drivers, kernel/flash documentation.
+- <https://gitlab.nura.eco/ellyq/mtk_g99-mainline>
+  — base MT6789 mainline SoC support used by the Q25 port.
+
+Their licenses are GPL-2.0 unless a file says otherwise. This branch links to
+them as references; it does not vendor their trees.
+
+## Important safety rule
+
+Do not flash, wipe, or modify partitions while working on this branch. The
+mainline kernel changes `boot_a` and may break recovery/LK; the vendor-kernel
+image must remain recoverable from `master`/the existing backups. Testing needs
+an explicit boot-slot/recovery plan before anything is written.
+
+## Workspace layout
+
+```
+mainline/
+  README.md          this file
+  hardware.md        T1101 hardware and reference-driver map
+  port-plan.md       ordered bring-up plan
+  dts/               board devicetree work (not yet present)
+  config/            kernel config work (not yet present)
+  patches/           adapted patch series (not yet present)
+  scripts/           reference checkout / future build helpers
+```
+
+The reference trees can be checked out locally (gitignored) with:
+
+```sh
+mainline/scripts/fetch-references.sh
+```
+
+The vendor-kernel branch remains `master`. The mainline work is intentionally
+isolated so a bad kernel experiment cannot silently become the default image.
