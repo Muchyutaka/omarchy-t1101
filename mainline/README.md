@@ -19,14 +19,14 @@ devicetree, the adapted kernel patch series, and a build/flash harness.
 | Area | Status |
 | --- | --- |
 | SoC support (MT6789 clocks, pinctrl, IOMMU, SMI, PMIC, cpufreq) | reference patch series identified |
-| Board devicetree | draft exists (`dts/mt6789-t1101.dts`); drivers/timing still TODO |
-| Display/DSI panel + 90 Hz modes | `icnl9951r` node added; driver/timing TODO |
-| Touchscreen | Jadard SPI0 node added; driver TODO |
-| Audio (MT6366 + Awinic amplifiers) | four AW87xxx nodes added; driver/routing TODO |
-| Wi-Fi/BT (MT6631 CONNSYS) | out-of-tree modules expected to be reusable with adaptation |
-| Charger/fuel gauge/USB | SC8950 + RT1711 nodes added; drivers/gauge TODO |
-| Panfrost GPU | patch series exists; T1101 GPU integration pending |
-| Boot image / initramfs / rootfs | existing vendor-kernel flow unchanged; mainline harness pending |
+| Board devicetree | milestone 1 DTS compiles and is embedded in the built image |
+| Display/DSI panel + 90 Hz modes | disabled for milestone 1; `icnl9951r` driver/timing TODO |
+| Touchscreen | disabled for milestone 1; Jadard SPI0 driver TODO |
+| Audio (MT6366 + Awinic amplifiers) | disabled for milestone 1; four AW87xxx driver/routing TODO |
+| Wi-Fi/BT (MT6631 CONNSYS) | disabled for milestone 1; vendor modules need porting |
+| Charger/fuel gauge/USB | disabled/itel charger; SC8950 + gauge TODO; RT1711 enabled |
+| Panfrost GPU | enabled in DTS/patch series; untested |
+| Boot image / initramfs / rootfs | CI builds `boot-mainline.img` with embedded DTB + minimal initramfs; not booted |
 
 ## References
 

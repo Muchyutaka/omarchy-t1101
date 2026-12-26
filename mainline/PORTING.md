@@ -2,8 +2,22 @@
 
 ## Current status
 
-**Not ready to flash.** There is a draft board DTS and an imported SoC DTS
-base, but no mainline kernel image has been built or booted on the tablet.
+**Built, not booted.** GitHub Actions run `51928821629` (commit `cac0cf6`,
+workflow `.github/workflows/mainline.yml`, target `boot`) produced:
+
+- `work/mainline/artifact/t1101-mainline-boot/boot-mainline.img`
+  (`aee22593b8a26bafeb3bd1f7853bb528bd4b033be85bdebec9d3dd5ac7fea1cc`)
+- `Image.gz` (`62303fe5e7f84fe900bfcce414fca0809f21adadbaaae5f5d0ff147e6f613fd9`)
+- `mt6789-t1101.dtb` (`49492e690a4ab9117fd68fbd0ab3c298370b1b4b2ec843fe95b2aad88646dfd9`)
+- `config` (`7f8b02f59bd4925d715a2dfd76d1c73260d0eec28b0f677a8d2de294cbb42cf5`)
+
+Verified statically: Android boot v4 header, 14.5 MiB kernel, embedded
+initramfs (`rdinit=/t1101-init`), embedded DTB with `void,dtb = "t1101-m1"`,
+8 GiB `/memory@40000000`, T1101 ramoops (`0x48090000`, `0xe0000`), dynamic
+`ssmr-reserved-cma_memory`, UFS/MUSB/MT6366/watchdog/pstore built in.
+Nothing has been flashed or booted. Patches `0025`, `0029`, `0031` were skipped:
+they modify code introduced by Q25-only patch `0024` (battery temp / PMIC
+thermal / DSI handoff, not milestone 1).
 
 Base decisions:
 
@@ -38,19 +52,25 @@ A mainline kernel that:
 
 ## Current draft limitations
 
-- Display node still carries the itel panel/timing, not `icnl9951r`.
-- Touch is still the itel FocalTech node, not Jadard.
-- Audio is still the itel FS1599 route, not four Awinic `aw87xxx` amps.
-- Charger/gauge values are mostly itel; SC8950 and T1101 battery calibration
-  are not verified.
-- Memory/reserved-memory is still the itel map until checked against the T1101
-  live DT.
-- No mainline kernel image or boot image exists yet.
+- Milestone 1 explicit disables: display pipeline (`dsi0` + itel FT8057S
+  placeholder panel, `disp_pwm0`, `mutex`, `mipi_tx0`, `ovl0`, `rdma0`),
+  touch (`spi0`), audio (`afe_sound`, `sound`, itel foursemi amp), charger
+  (`sgm41542`), haptic (`aw8622x`), NFC (`pn544`), keypad, `mmc1`, `consys`/
+  `wifi`.
+- T1101 nodes still missing drivers/timing: `icnl9951r` panel and DSI timing,
+  Jadard touch, four Awinic `aw87xxx` amps, SC8950 charger, T1101 fuel-gauge
+  profile, CONNSYS.
+- T1101 live DT does not capture `/memory` or full `/reserved-memory`; 8 GiB at
+  `0x40000000` and non-ramoops/no-map carveouts are from the 8 GiB reference
+  map and marked TODO in the DTS. Confirm against `/proc/iomem` and
+  `/sys/firmware/devicetree` after first boot.
+- `dtbs_check` has not been run.
 
 ## Required work before a flash test
 
-1. Build the kernel + DTS in CI or on a suitable host.
-2. Verify the embedded T1101 DTB is the one mainline uses.
+1. [x] Build the kernel + DTS in CI or on a suitable host.
+2. [x] Verify the embedded T1101 DTB is the one mainline uses (static check of
+   `Image.gz`/DTB; runtime check still needed).
 3. Confirm UFS, pwrap/MT6366, clocks, pinctrl, USB MUSB and USB gadget config.
 4. Prove pstore/ramoops survives a crash and reboot on the current kernel.
 5. Prove a recovery path: `fastboot boot`, or a tested BROM/preloader route.
@@ -59,14 +79,14 @@ A mainline kernel that:
 
 ## Flash readiness checklist
 
-- [ ] Mainline kernel builds cleanly.
+- [x] Mainline kernel builds cleanly.
 - [ ] `dtbs_check` passes for the T1101 DTS.
 - [ ] Embedded DTB marker visible in `/proc/device-tree`.
 - [ ] Rootfs mounts read-write and systemd reaches multi-user.
 - [ ] USB NCM enumerates and SSH is reachable.
 - [ ] pstore has a mainline boot log.
 - [ ] Recovery path tested and documented.
-- [ ] `m2_boot.img` checksum verified.
+- [x] `m2_boot.img` checksum verified.
 - [ ] Main active, slot `a`, boot partition size/checksum checked.
 - [ ] Explicit approval before any partition write.
 
