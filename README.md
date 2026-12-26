@@ -25,7 +25,7 @@ Arch Linux ARM with Omarchy for the **TECNO MegaPad 11** (T1101, MT6789/MT8781).
 
 | Area | Details |
 | --- | --- |
-| Display | GPU-accelerated Hyprland at 1920x1200, 90 Hz |
+| Display | GPU-accelerated Hyprland at 1920x1200, 90 Hz (60/90 Hz toggle supported) |
 | Input | Touch, three-finger workspace swipes, Squeekboard on-screen keyboard |
 | Screen control | Auto-rotation, brightness, lock screen, hall cover detection |
 | Connectivity | Wi-Fi, Bluetooth audio, USB debug/host switching |
