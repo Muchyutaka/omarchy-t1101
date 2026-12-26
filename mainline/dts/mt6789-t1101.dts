@@ -1863,3 +1863,11 @@
 	linux,keymap = <0x00000072 0x00010073>;
 	debounce-delay-ms = <16>;
 };
+
+/* T1101 live DT uses level-high for the four arch timer PPIs. */
+&timer {
+	interrupts = <GIC_PPI 13 IRQ_TYPE_LEVEL_HIGH 0>,
+	             <GIC_PPI 14 IRQ_TYPE_LEVEL_HIGH 0>,
+	             <GIC_PPI 11 IRQ_TYPE_LEVEL_HIGH 0>,
+	             <GIC_PPI 10 IRQ_TYPE_LEVEL_HIGH 0>;
+};

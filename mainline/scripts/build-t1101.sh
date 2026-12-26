@@ -152,7 +152,8 @@ prepare_initramfs() {
 	for a in sh ls cat echo sleep grep sed mount umount mkdir mknod \
 	         switch_root dmesg blkid tr cut head tail sync poweroff reboot \
 	         insmod modprobe ip ifconfig udhcpc find awk printf readlink \
-	         basename dirname chmod cp mv rm ln touch wc uname free date; do
+	         basename dirname chmod cp mv rm ln touch wc uname free date nc \
+	         mountpoint; do
 		ln -sf busybox "$INITRAMFS_DIR/t1101/bin/$a"
 		[ "$a" = sh ] || ln -sf busybox "$INITRAMFS_DIR/t1101/sbin/$a"
 	done

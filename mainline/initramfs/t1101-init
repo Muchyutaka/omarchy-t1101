@@ -4,9 +4,12 @@
 export PATH=/t1101/bin:/t1101/sbin
 BB=/t1101/bin/busybox
 
-	log() { echo "<2>t1101-m1: $*" > /dev/kmsg 2>/dev/null; }
-	# Make sure mount points exist even if the cpio staging missed them.
-	$BB mkdir -p /proc /sys /dev /run /newroot /tmp /sys/kernel/config
+log() {
+	echo "<2>t1101-m1: $*" > /dev/kmsg 2>/dev/null
+	echo "t1101-m1: $*" > /dev/pmsg0 2>/dev/null
+}
+# Make sure mount points exist even if the cpio staging missed them.
+$BB mkdir -p /proc /sys /dev /run /newroot /tmp /sys/kernel/config
 
 $BB mount -t proc proc /proc
 $BB mount -t sysfs sysfs /sys
@@ -58,5 +61,46 @@ if [ -n "$dev" ] && $BB mount -t ext4 -o rw,noatime "$dev" /newroot; then
 	exec $BB switch_root /newroot /sbin/init
 fi
 
-log "root mount failed; staying in initramfs rescue shell"
-exec $BB sh
+usb_gadget_up() {
+	CFG=/sys/kernel/config
+	$BB mountpoint -q $CFG || $BB mount -t configfs configfs $CFG 2>/dev/null
+	[ -d $CFG/usb_gadget ] || { log "no configfs usb_gadget"; return 1; }
+	G=$CFG/usb_gadget/t1101
+	$BB mkdir -p $G/strings/0x409 $G/configs/c.1/strings/0x409 \
+		$G/functions/ncm.usb0 || return 1
+	echo 0x1d6b > $G/idVendor
+	echo 0x0104 > $G/idProduct
+	echo 0x0200 > $G/bcdUSB
+	echo 0x0100 > $G/bcdDevice
+	echo 0xEF > $G/bDeviceClass
+	echo 0x02 > $G/bDeviceSubClass
+	echo 0x01 > $G/bDeviceProtocol
+	echo t1101 > $G/strings/0x409/serialnumber
+	echo t1101 > $G/strings/0x409/manufacturer
+	echo "T1101 mainline rescue" > $G/strings/0x409/product
+	echo "NCM" > $G/configs/c.1/strings/0x409/configuration
+	echo 500 > $G/configs/c.1/MaxPower
+	echo 02:a1:b2:c3:d4:01 > $G/functions/ncm.usb0/dev_addr
+	echo 02:a1:b2:c3:d4:02 > $G/functions/ncm.usb0/host_addr
+	ln -sf $G/functions/ncm.usb0 $G/configs/c.1/ncm.usb0
+	UDC=
+	for u in /sys/class/udc/*; do
+		[ -e "$u" ] && { UDC=$($BB basename "$u"); break; }
+	done
+	[ -n "$UDC" ] || { log "rescue gadget: no UDC"; return 1; }
+	echo "$UDC" > $G/UDC 2>/dev/null || { log "rescue gadget: bind $UDC failed"; return 1; }
+	IF=
+	for n in /sys/class/net/*; do
+		a=$($BB cat "$n/address" 2>/dev/null)
+		[ "$a" = "02:a1:b2:c3:d4:01" ] && IF=$($BB basename "$n")
+	done
+	[ -n "$IF" ] || { log "rescue gadget: no netdev"; return 1; }
+	$BB ifconfig "$IF" 172.16.42.1 netmask 255.255.255.0 up
+	log "rescue gadget up: if=$IF udc=$UDC; nc shell on 172.16.42.1:2323"
+	$BB nc -lk -p 2323 -e "$BB sh" </dev/null >/dev/null 2>&1 &
+}
+
+log "root mount failed; starting USB rescue shell"
+usb_gadget_up
+log "rescue wait; udc=[$($BB ls /sys/class/udc 2>/dev/null)] net=[$($BB ls /sys/class/net 2>/dev/null | $BB tr '\n' ' ')]"
+while true; do $BB sleep 3600; done
