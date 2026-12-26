@@ -411,7 +411,6 @@ install -m 0644 "$REPO/rootfs/overlay/etc/systemd/system/omarchy-tablet-vcu.serv
   "$ROOT/etc/systemd/system/omarchy-tablet-vcu.service"
 install -m 0644 "$REPO/rootfs/overlay/etc/udev/rules.d/71-omarchy-tablet-vcu-root-only.rules" \
   "$ROOT/etc/udev/rules.d/71-omarchy-tablet-vcu-root-only.rules"
-install -m 0600 /dev/null "$ROOT/opt/omarchy-tablet/video/browser-enabled"
 systemctl --root="$ROOT" enable omarchy-tablet-vcu.service >/dev/null
 
 # Prebuilt open-source GPU payload: panvk-fourfect (compositor/shell),

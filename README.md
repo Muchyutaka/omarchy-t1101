@@ -31,7 +31,7 @@ Arch Linux ARM with Omarchy for the **TECNO MegaPad 11** (T1101, MT6789/MT8781).
 | Connectivity | Wi-Fi, Bluetooth audio, USB debug/host switching |
 | Audio | Built-in stereo speakers and microphone through PipeWire |
 | Power | Battery and charging status through a patched `upowerd` |
-| Video | Hardware H264 decode in Arch Chromium through the MediaTek VCU stack |
+| Video | Arch Chromium plays YouTube with H.264 software decode; the MediaTek VCU runtime is installed but browser access stays locked (see known issues) |
 | Access | Root SSH over USB and Wi-Fi |
 | Storage | Root filesystem grows to fill `userdata` on first boot |
 
@@ -44,7 +44,7 @@ For hardware notes, see [WORKING-STATE.md](docs/WORKING-STATE.md).
 | Power | Suspend/resume is untested. |
 | Battery | The percentage is an estimate because the kernel's GM3.0 gauge has no NVRAM calibration. |
 | Boot logs | Nothing is shown on screen. Enabling the framebuffer console changes vendor module CRCs. |
-| Video | Hardware decode requires Arch Chromium and H.264; Google Chrome and Firefox fall back to software. |
+| Video | Chromium uses software H.264 decode; VCU browser access is locked because the hardware path caused decode ACK timeouts and playback stalls. Forcing Cloudflare DNS broke YouTube playback around 0:45 on this network; keep DHCP DNS. |
 | Camera | Untested. |
 
 ## Keyboard shortcuts

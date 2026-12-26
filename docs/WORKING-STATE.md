@@ -1,4 +1,4 @@
-# T1101 Linux — current working state (2026-12-25)
+# T1101 Linux — current working state (2026-12-26)
 
 Known-good state after hardware bring-up. This is a snapshot; see the open
 items at the end for what is still unverified.
@@ -43,7 +43,8 @@ still boots normally.
 | Battery icon and capacity | Works | Patched `upowerd` 1.91.5 reports `fully-charged` when the charger terminates, uses nominal 3.85 V as design voltage (8 Ah × 3.85 V = 30.8 Wh), and `omarchy-battery-status` skips the 0 Wh `tran-auto-test` supply |
 | GPU compositor | Works | Hyprland uses Zink + PanVK on Mali-G57 MC2; light blur (`passes=1, size=2`) and animations enabled |
 | Chromium GPU | Works | Arch Chromium GPU process runs on the `panvk-apps` ICD with ANGLE/GLES-EGL and GPU rasterization |
-| Video decode | Works | Arch Chromium selects `V4L2VideoDecoder` (`kIsPlatformVideoDecoder=true`) for H.264 (360p and above) through the native MediaTek VCU stack; local 720p and YouTube verified. Google Chrome is VA-API only and Firefox has no V4L2 stateful decoder, so both fall back to software. |
+| Video decode | Works | Arch Chromium plays YouTube with H.264 software decode (`FFmpegVideoDecoder`) using the YouTube H.264 extension. The native MediaTek VCU runtime stays installed and active, but browser access is locked (`browser-enabled` absent, `/dev/video0` root-only) because the guarded hardware path hit decode ACK timeouts and stalled playback. Google Chrome is VA-API only and Firefox has no V4L2 stateful decoder, so both also fall back to software. |
+| YouTube reliability | Works | Keep Wi-Fi DNS on automatic DHCP. Forcing Cloudflare DNS caused YouTube to fail around 0:45 with `Something went wrong`; switching the NetworkManager profile back to automatic DHCP DNS fixed full-video playback. |
 | Vendor modules | Works | 84 modules load without failures |
 | Rootfs grow | Works | First boot expands ext4 to the full `userdata` partition |
 
@@ -54,9 +55,9 @@ Not available or unverified:
   DRM/backlight symbol CRCs and broke the vendor ABI; reverted).
 - Battery health/current accuracy beyond the kernel GM3.0 estimate (NVRAM
   calibration daemon is absent, so the gauge runs in fallback mode).
-- Hardware video decode is H.264-only and requires Arch Chromium; clips below
-  360p height are intentionally left to software decoding by Chromium's
-  decoder priority.
+- Chromium VCU hardware H.264 decode: the runtime and guarded module are
+  still installed, but browser access is disabled because the hardware path
+  stalled/failed on YouTube.
 
 ## Fixes baked into the rootfs build
 
