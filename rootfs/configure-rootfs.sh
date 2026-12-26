@@ -59,6 +59,9 @@ if ! grep -q '^en_US.UTF-8 UTF-8$' "$ROOT/etc/locale.gen"; then
 fi
 printf '%s\n' 'LANG=en_US.UTF-8' >"$ROOT/etc/locale.conf"
 chroot_target /usr/bin/locale-gen
+# Keep a non-UTC timezone. YouTube's BotGuard PO token stays unattested when
+# the browser runs in UTC, and SABR playback then fails around 0:45.
+ln -sf ../usr/share/zoneinfo/Asia/Jakarta "$ROOT/etc/localtime"
 
 # Arch Linux ARM's resolv.conf points at resolved's non-stub file. Omarchy uses
 # systemd-resolved's loopback stub, while NetworkManager owns wlan0.

@@ -44,7 +44,7 @@ still boots normally.
 | GPU compositor | Works | Hyprland uses Zink + PanVK on Mali-G57 MC2; light blur (`passes=1, size=2`) and animations enabled |
 | Chromium GPU | Works | Arch Chromium GPU process runs on the `panvk-apps` ICD with ANGLE/GLES-EGL and GPU rasterization |
 | Video decode | Works | Arch Chromium plays YouTube with H.264 software decode (`FFmpegVideoDecoder`) using the YouTube H.264 extension. The native MediaTek VCU runtime stays installed and active, but browser access is locked (`browser-enabled` absent, `/dev/video0` root-only) because the guarded hardware path hit decode ACK timeouts and stalled playback. Google Chrome is VA-API only and Firefox has no V4L2 stateful decoder, so both also fall back to software. |
-| YouTube reliability | Works | Keep Wi-Fi DNS on automatic DHCP. Forcing Cloudflare DNS caused YouTube to fail around 0:45 with `Something went wrong`; switching the NetworkManager profile back to automatic DHCP DNS fixed full-video playback. |
+| YouTube reliability | Works | YouTube's SABR PO-token attestation rejects playback around 0:45 when the browser runs in UTC. The image timezone is `Asia/Jakarta` (UTC+7); with a non-UTC timezone, software H.264/AV1 playback runs past the old cutoff. |
 | Vendor modules | Works | 84 modules load without failures |
 | Rootfs grow | Works | First boot expands ext4 to the full `userdata` partition |
 
@@ -66,6 +66,8 @@ fresh images:
 
 - `/vendor/firmware` bind-mounted read-only at `/lib/firmware/updates` in
   `hw-up.sh`, so `request_firmware()` finds touch and amplifier firmware.
+- Timezone symlink to `Asia/Jakarta` in `/etc/localtime`; UTC breaks YouTube
+  playback around 0:45 via SABR PO-token attestation.
 - Wi-Fi bring-up runs once; Bluetooth runs only after Wi-Fi succeeds. A second
   WMT `SOC_HW_INIT` panics the kernel in `wmt_drv`.
 - `omarchy-hw.service` no longer orders after `local-fs.target`.
