@@ -1,0 +1,12 @@
+[Unit]
+Description=Correct a stale T1101 battery UI SOC after gauge initialisation
+After=fgd-kernel-mode.service
+ConditionPathExists=/sys/class/power_supply/battery
+ConditionPathExists=/sys/devices/platform/soc/10026000.pwrap/10026000.pwrap:mt6366/mt6358-gauge/power_supply/mtk-gauge
+
+[Service]
+Type=oneshot
+ExecStart=/opt/omarchy-tablet/battery-ui-sync.py
+
+[Install]
+WantedBy=multi-user.target

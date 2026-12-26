@@ -125,6 +125,10 @@ install -m 0755 "$REPO/connectivity/out/mtk-bt-bridge" "$ROOT/opt/omarchy-tablet
 install -m 0755 "$REPO/power/out/fgd-kernel-mode" "$ROOT/opt/omarchy-tablet/fgd-kernel-mode"
 install -m 0644 "$REPO/power/systemd/fgd-kernel-mode.service" \
   "$ROOT/etc/systemd/system/fgd-kernel-mode.service"
+install -m 0755 "$REPO/rootfs/onboard/battery-ui-sync.py" \
+  "$ROOT/opt/omarchy-tablet/battery-ui-sync.py"
+install -m 0644 "$REPO/rootfs/overlay/etc/systemd/system/t1101-battery-ui-sync.service" \
+  "$ROOT/etc/systemd/system/t1101-battery-ui-sync.service"
 install -m 0644 "$REPO/rootfs/onboard/omarchy-hw.service" \
   "$ROOT/etc/systemd/system/omarchy-hw.service"
 
@@ -161,7 +165,8 @@ for unit in NetworkManager.service systemd-resolved.service systemd-timesyncd.se
   systemd-oomd.service power-profiles-daemon.service omarchy-usb-gadget.service omarchy-hw.service \
   omarchy-tablet-grow-root.service omarchy-tablet-ssh-hostkeys.service \
   omarchy-tablet-screenshot-key.service tablet-touch-boost.service \
-  omarchy-provision-hardware.service otg-auto.service fgd-kernel-mode.service; do
+  omarchy-provision-hardware.service otg-auto.service fgd-kernel-mode.service \
+  t1101-battery-ui-sync.service; do
   systemctl --root="$ROOT" enable "$unit"
 done
 # fcitx5 claims Hyprland's single input-method slot, which stops squeekboard
