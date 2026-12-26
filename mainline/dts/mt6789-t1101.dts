@@ -144,7 +144,6 @@
 		 * disabled, but the region must still stay reserved. */
 		framebuffer_mem: framebuffer@fe41a000 {
 			reg = <0 0xfe41a000 0 0x1bdd000>;
-			no-map;
 		};
 
 		/* LK/secure-world top-of-4G reservation (live T1101 map). */

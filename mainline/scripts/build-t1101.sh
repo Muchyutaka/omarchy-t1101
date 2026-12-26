@@ -95,6 +95,11 @@ prepare_tree() {
 		done
 		echo "== $(basename "$LOCAL_PATCH")"
 		patch -Np1 --quiet -i "$LOCAL_PATCH"
+		for p in "$MAINLINE"/patches/0002-*.patch; do
+			[ -e "$p" ] || continue
+			echo "== $(basename "$p")"
+			patch -Np1 --quiet -i "$p"
+		done
 		: > .t1101-prepared
 	)
 }

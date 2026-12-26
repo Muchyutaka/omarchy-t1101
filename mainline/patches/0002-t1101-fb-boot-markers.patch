@@ -1,0 +1,101 @@
+--- a/init/main.c	2026-11-07 01:18:30.000000000 +0700
++++ b/init/main.c	2026-12-26 22:08:10.263104372 +0700
+@@ -144,6 +144,21 @@
+ void (*__initdata late_time_init)(void);
+ 
+ /* Untouched command line saved by arch-specific code. */
++/* T1101 temporary boot-progress markers (framebuffer at 0xfe41a000). */
++#define T1101_FB_PHYS 0xfe41a000UL
++#define T1101_FB_STRIDE 4800u
++#define T1101_FB_WIDTH 1200u
++
++static void __init t1101_fb_mark(unsigned int row, u32 color)
++{
++	u32 *fb = (u32 *)__va(T1101_FB_PHYS + (u64)row * T1101_FB_STRIDE);
++	unsigned int i;
++
++	for (i = 0; i < T1101_FB_WIDTH * 32; i++)
++		writel(color, fb + i);
++	wmb();
++}
++
+ char __initdata boot_command_line[COMMAND_LINE_SIZE];
+ /* Untouched saved command line (eg. for /proc) */
+ char *saved_command_line __ro_after_init;
+@@ -1007,6 +1022,7 @@
+ 	page_address_init();
+ 	pr_notice("%s", linux_banner);
+ 	setup_arch(&command_line);
++	t1101_fb_mark(64, 0x0000ff00);
+ 	mm_core_init_early();
+ 	/* Static keys and static calls are needed by LSMs */
+ 	jump_label_init();
+@@ -1092,6 +1108,7 @@
+ 	/* init some links before init_ISA_irqs() */
+ 	early_irq_init();
+ 	init_IRQ();
++	t1101_fb_mark(96, 0x000000ff);
+ 	tick_init();
+ 	rcu_init_nohz();
+ 	timers_init();
+@@ -1125,6 +1142,7 @@
+ 	 * this. But we do want output early, in case something goes wrong.
+ 	 */
+ 	console_init();
++	t1101_fb_mark(128, 0x00ffff00);
+ 	if (panic_later)
+ 		panic("Too many boot %s vars at `%s'", panic_later,
+ 		      panic_param);
+@@ -1656,15 +1674,18 @@
+ 	rcu_assign_pointer(cad_pid, get_pid(task_pid(current)));
+ 
+ 	smp_prepare_cpus(setup_max_cpus);
++	t1101_fb_mark(160, 0x00ff00ff);
+ 
+ 	workqueue_init();
+ 
+ 	init_mm_internals();
+ 
+ 	do_pre_smp_initcalls();
++	t1101_fb_mark(192, 0x0000ffff);
+ 	lockup_detector_init();
+ 
+ 	smp_init();
++	t1101_fb_mark(224, 0x00ffffff);
+ 	sched_init_smp();
+ 
+ 	workqueue_init_topology();
+@@ -1672,11 +1693,14 @@
+ 	padata_init();
+ 	page_alloc_init_late();
+ 
++	t1101_fb_mark(256, 0x00ff8000);
+ 	do_basic_setup();
++	t1101_fb_mark(288, 0x008000ff);
+ 
+ 	kunit_run_all_tests();
+ 
+ 	wait_for_initramfs();
++	t1101_fb_mark(320, 0x00ff0080);
+ 	console_on_rootfs();
+ 
+ 	/*
+--- a/arch/arm64/kernel/head.S	2026-11-07 01:18:30.000000000 +0700
++++ b/arch/arm64/kernel/head.S	2026-12-26 22:08:10.263379482 +0700
+@@ -83,6 +83,16 @@
+ 	 *  x21        primary_entry() .. start_kernel()        FDT pointer passed at boot in x0
+ 	 */
+ SYM_CODE_START(primary_entry)
++	/* T1101 debug: red bar at framebuffer row 0 before MMU. */
++	movz	x9, #0xa000
++	movk	x9, #0xfe41, lsl #16
++	movz	w10, #0x0000
++	movk	w10, #0x00ff, lsl #16
++	mov	w11, #1200
++1:	str	w10, [x9], #4
++	subs	w11, w11, #1
++	b.ne	1b
++	dsb	sy
+ 	bl	record_mmu_state
+ 	bl	preserve_boot_args
+ 
