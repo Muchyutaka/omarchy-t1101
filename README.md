@@ -44,7 +44,7 @@ For hardware notes, see [WORKING-STATE.md](docs/WORKING-STATE.md).
 | Power | Suspend/resume is untested. |
 | Battery | The percentage is an estimate because the kernel's GM3.0 gauge has no NVRAM calibration. |
 | Boot logs | Nothing is shown on screen. Enabling the framebuffer console changes vendor module CRCs. |
-| Video | Chromium uses software H.264 decode; VCU browser access is locked because the hardware path caused decode ACK timeouts and playback stalls. YouTube stops around 0:45 if the system timezone is UTC (PO-token attestation); the image defaults to a non-UTC timezone. |
+| Video | Chromium uses software H.264 decode; VCU browser access is locked because the hardware path caused decode ACK timeouts and playback stalls. YouTube stops around 0:45 if the system timezone is UTC (PO-token attestation); the timezone is auto-detected from the network on connection. |
 | Camera | Untested. |
 
 ## Keyboard shortcuts

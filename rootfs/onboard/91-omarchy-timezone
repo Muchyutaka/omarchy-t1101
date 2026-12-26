@@ -1,0 +1,42 @@
+#!/bin/bash
+# Set the system timezone from the network's location on connection up.
+# Follows a moved device while the current timezone still matches the last
+# auto-detected one; if the user picked a different timezone manually, keep it.
+iface=${1:-}
+action=${2:-}
+state=${OMARCHY_TIMEZONE_STATE:-/var/lib/omarchy-tablet/timezone-auto}
+
+[[ $action == "up" ]] || exit 0
+
+has_gateway() {
+  [[ -n $1 && $1 != "0.0.0.0" && $1 != "::" ]]
+}
+has_gateway "${IP4_GATEWAY:-}" || has_gateway "${IP6_GATEWAY:-}" || exit 0
+
+target=$(readlink -f /etc/localtime 2>/dev/null || true)
+current=
+if [[ $target == */zoneinfo/* ]]; then
+  current=${target#*/zoneinfo/}
+fi
+last=$(cat "$state" 2>/dev/null || true)
+if [[ -e $state && -n $current && $current != "$last" ]]; then
+  exit 0
+fi
+
+tz=
+for url in https://ipinfo.io/timezone https://ipapi.co/timezone/; do
+  for try in 1 2 3; do
+    tz=$(/usr/bin/curl -fsS --max-time 5 "$url" 2>/dev/null | tr -d '\r\n')
+    [[ -n $tz ]] && break 2
+    sleep 2
+  done
+done
+[[ $tz =~ ^[A-Za-z][A-Za-z0-9_+-]*(/[A-Za-z0-9_+-]+)*$ ]] || exit 0
+[[ -f /usr/share/zoneinfo/$tz ]] || exit 0
+
+mkdir -p "$(dirname "$state")"
+if [[ $tz != "$current" ]]; then
+  /usr/bin/timedatectl set-timezone "$tz" || exit 0
+  logger -t omarchy-timezone "timezone set to $tz"
+fi
+printf '%s\n' "$tz" >"$state"
