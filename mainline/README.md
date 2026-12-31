@@ -1,9 +1,5 @@
 # T1101 mainline Linux port
 
-> **Read first:** [HANDOFF-T1101-MAINLINE.md](../HANDOFF-T1101-MAINLINE.md)
-> for state, test history, hashes and next steps. Implementation-level details
-> are in [IMPLEMENTATION.md](IMPLEMENTATION.md).
-
 This branch is a **separate mainline-kernel track** for the TECNO MegaPad 11
 (T1101, MT6789/MT8781). It does not replace the known-good vendor-kernel image
 on `master`, and nothing on this branch is ready to flash or boot yet.
