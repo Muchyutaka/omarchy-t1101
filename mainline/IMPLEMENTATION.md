@@ -6,7 +6,21 @@ vendor-kernel Omarchy installation is `master`; it has its own
 `HANDOFF-T1101-MASTER.md` and `docs/IMPLEMENTATION.md`.
 
 Read `HANDOFF-T1101-MAINLINE.md` first for the current status and test history.
-This file explains how the port is built and where every part lives.
+This file explains the cross-cutting architecture. Subsystem manuals:
+
+- [Boot chain](docs/boot-chain.md)
+- [Devicetree](docs/devicetree.md)
+- [Kernel build](docs/kernel-build.md)
+- [USB / NCM rescue](docs/usb.md)
+- [Storage / UFS](docs/storage.md)
+- [Audio](docs/audio.md)
+- [Graphics/display/GPU](docs/graphics.md)
+- [Touch](docs/touch.md)
+- [Power/charger/battery](docs/power-charger.md)
+- [CONNSYS/Wi-Fi/BT](docs/connectivity.md)
+- [Debugging/QEMU/markers](docs/debugging-qemu.md)
+- [Recovery/safety](docs/recovery-safety.md)
+- [Docs index](docs/README.md)
 
 ## Scope and current result
 
