@@ -20,16 +20,18 @@ the two.
 Read these in order:
 
 1. [`README.md`](README.md) — project overview, install, build, safety.
-2. [`docs/INSTALL.md`](docs/INSTALL.md) — full install/build/flash/first-boot
+2. [`docs/IMPLEMENTATION.md`](docs/IMPLEMENTATION.md) — implementation-level
+   architecture: boot chain, kernel/initramfs/rootfs internals, file map, CI.
+3. [`docs/INSTALL.md`](docs/INSTALL.md) — full install/build/flash/first-boot
    flow, including Morpheus multiboot and rollback.
-3. [`docs/WORKING-STATE.md`](docs/WORKING-STATE.md) — what works/does not work
+4. [`docs/WORKING-STATE.md`](docs/WORKING-STATE.md) — what works/does not work
    on the current Omarchy installation.
-4. [`docs/FLASHING.md`](docs/FLASHING.md) — exact partition/flash procedure and
+5. [`docs/FLASHING.md`](docs/FLASHING.md) — exact partition/flash procedure and
    warnings.
-5. [`docs/T1101-SAFETY.md`](docs/T1101-SAFETY.md) — write scope, rescue mode,
+6. [`docs/T1101-SAFETY.md`](docs/T1101-SAFETY.md) — write scope, rescue mode,
    recovery rules.
-6. [`docs/02-kernel.md`](docs/02-kernel.md) — stock GKI kernel/stage0 details.
-7. [`docs/03-boot-and-rootfs.md`](docs/03-boot-and-rootfs.md) — boot chain and
+7. [`docs/02-kernel.md`](docs/02-kernel.md) — stock GKI kernel/stage0 details.
+8. [`docs/03-boot-and-rootfs.md`](docs/03-boot-and-rootfs.md) — boot chain and
    rootfs layout.
 
 ## Master build/recovery entry points
