@@ -10,8 +10,6 @@ Arch Linux ARM with Omarchy for the **TECNO MegaPad 11** (T1101, MT6789/MT8781).
 
 **New here?** Start with the [installation guide](docs/INSTALL.md). It covers Morpheus setup, backups, building (locally or with GitHub Actions), flashing, first boot and rollback.
 
-> **Handoff context:** see [HANDOFF-T1101-MASTER.md](HANDOFF-T1101-MASTER.md) for the current vendor-kernel Omarchy branch, build/recovery entry points, stock-ROM hash and safety rules. The separate Linux 7.3.3 mainline port is documented only on the `mainline` branch.
-
 ## Contents
 
 - [What works](#what-works)
