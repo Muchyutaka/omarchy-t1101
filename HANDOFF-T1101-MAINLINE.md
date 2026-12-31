@@ -3,7 +3,8 @@
 Last updated: 2026-12-31. This file is the context handoff for a fresh session
 with no prior conversation. The local checkout under `~/t1101linux` is being
 deleted except for the stock ROM zip; this document and the GitHub branches are
-the durable state.
+the durable state. This file lives on `mainline`; `master` has its own
+`HANDOFF-T1101-MASTER.md`.
 
 ## Repository and branches
 
