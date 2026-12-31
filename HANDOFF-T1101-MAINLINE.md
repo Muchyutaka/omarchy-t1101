@@ -256,5 +256,5 @@ for the Linux installation.
 - If a flash is ever approved, first record live partition names/sizes and
   verify a rollback image on the host. Do not rely on deleted `work/` backups.
 - The tablet's USB debug link is `172.16.42.1` (tablet), host `.2`;
-  vendor rootfs SSH password was `admin` for milestone testing. Do not publish
-  private keys or serials.
+  vendor rootfs SSH credentials are in the `master` documentation; do not
+  publish private keys, serials or credentials here.
