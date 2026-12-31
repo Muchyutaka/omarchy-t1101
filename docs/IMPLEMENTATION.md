@@ -7,7 +7,19 @@ port is only on the `mainline` branch and is described by
 `HANDOFF-T1101-MAINLINE.md` / `mainline/IMPLEMENTATION.md` there.
 
 If you only read one thing, read `HANDOFF-T1101-MASTER.md`; this file explains
-how the pieces are implemented and where they live.
+the cross-cutting architecture. Subsystem implementation manuals:
+
+- [Audio](06-audio.md)
+- [Graphics/display/GPU](07-graphics.md)
+- [Touch and tablet UI](08-touch-and-ui.md)
+- [Power, charger and battery](09-power-battery.md)
+- [Wi-Fi/Bluetooth](10-connectivity.md)
+- [Initramfs, boot and recovery](11-initramfs-recovery.md)
+- [Build and CI](12-build-and-ci.md)
+- Existing deep dives: [device/backups](01-device-and-backups.md),
+  [kernel](02-kernel.md), [boot/rootfs](03-boot-and-rootfs.md),
+  [Omarchy](04-omarchy.md), [Wi-Fi/BT](05-wifi-bluetooth.md),
+  [install](INSTALL.md), [flashing](FLASHING.md), [safety](T1101-SAFETY.md).
 
 ## Branch model
 
